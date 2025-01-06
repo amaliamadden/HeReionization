@@ -44,14 +44,18 @@ _mass_array = _mf100.m
 class cluster_model:
     def __init__(self, Me, zarray, zre=3.0, deltay=2.0, sigma=0.5, critical_ratio=1):
         self.Me = Me
-        self.zarray=np.atleast_1d(zarray)
+        z_unsorted=np.atleast_1d(zarray)
+        self.zarray = np.sort(z_unsorted)[::-1]
+        print("redshift ordered to earliest first")
         self.zre = zre
         self.deltay = deltay
         self.sigma = sigma
         self.xe = xe_history(self.zarray, zre, deltay)
         self.ps = Power_Spectra()
-        self.dndm = mass_function_interp(self.zarray)
-        self.m = _mass_array
+        self.dndm = deepcopy(mass_function_interp(self.zarray))
+        self.dndlogm = deepcopy(log_mass_function_interp(self.zarray))
+        self.m = deepcopy(_mass_array)
+        self.log10m = deepcopy(np.log10(_mass_array))
     
         #bubble number density
         self.i_Me = find_closest_index(Me, self.m)[0]
@@ -125,15 +129,19 @@ class random_model:
 
     def __init__(self, Me, zarray, Rion, zre=3, deltay=2, sigma=0.5, critical_ratio=1):
         self.Me = Me
-        self.zarray=np.atleast_1d(zarray)
+        z_unsorted=np.atleast_1d(zarray)
+        self.zarray = np.sort(z_unsorted)[::-1]
+        print("redshift ordered to earliest first")
         self.Rion = Rion #ionisation radius of quasar
         self.zre = zre
         self.deltay = deltay
         self.sigma = sigma
         self.xe = xe_history(zarray, zre, deltay)
         self.ps = Power_Spectra()
-        self.m = _mass_array
-        self.dndm = mass_function_interp(zarray)
+        self.dndm = deepcopy(mass_function_interp(self.zarray))
+        self.dndlogm = deepcopy(log_mass_function_interp(self.zarray))
+        self.m = deepcopy(_mass_array)
+        self.log10m = deepcopy(np.log10(_mass_array))
         self.nb = -np.log(1-self.xe)*3 / (4 * np.pi * self.Rion**3)
 
         # #threshold where bubbles overlap and model breaks down:

@@ -31,7 +31,7 @@ from matplotlib import rc
 rcParams['font.family'] = 'sans-serif'
 font_manager.findfont('serif', rebuild_if_missing=True)
 rcParams.update({'font.size':fontsize})
-rc('text', usetex=True)
+#rc('text', usetex=True)
 
 from hmf import MassFunction 
 import camb

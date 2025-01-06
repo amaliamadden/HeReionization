@@ -196,3 +196,77 @@ def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
 
     return karray, Pgv
 
+
+#-------------------------------------#
+    
+#### SNR ####
+
+def KSZ_coeff(bubble_model):
+    xe = bubble_model.xe
+    z = bubble_model.zarray
+    tau = 0.038 #does not currently include z dependence of tau
+    return -TCMB0 * SigmaThompson * nH * (2+xe) * np.exp(-tau) * (1 + z)**2
+
+
+def Pge_w_error(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kLmin=10**(-3)*Mpc**(-1), kLmax = 0.1*Mpc**(-1) ):
+    
+    zarray = bubble_model.zarray
+    nz = len(zarray)
+
+    ##### k short part starts here!
+    
+    lmin = 3000
+    lmax = 15000
+
+    kSmin = lmin/chi(np.max(zarray))
+    kSmax = lmax/chi(np.min(zarray))
+
+    nkpoints=30 # number of k points per ks bin
+    kvecsize = nkpoints*nbins
+
+    ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
+    ksmatrix = ksvector.reshape((nbins, nkpoints))
+    ksav = np.mean(ksmatrix, axis=1)
+
+    Pgg_tot =  Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1] + Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1]
+    #Pge0 = Pge_0(ksav, 1, 5*10**12 * MSolar, 0.5*Mpc) #need to add redshift dependence here
+
+    l = chi(zarray)[:,np.newaxis]*ksvector[np.newaxis,:]
+    ClTT = cmb_experiment.noise(l)
+    PgeHe = bubble_model.Pge(ksav, galaxy_survey)+bubble_model.Pge_2h(ksav, galaxy_survey)
+    
+
+    y_vals = ksvector[np.newaxis, :] * (ClTT)**-1 * Pgg_tot**-1
+    y_vals = y_vals.reshape(nz, nbins, nkpoints)
+    ksmatrix_reshaped = ksmatrix[np.newaxis,:,:]
+    integrated_yvalues = simpson(y=y_vals, x=ksmatrix_reshaped, axis=2)
+
+    ks_z_array = (PgeHe**2 * integrated_yvalues)
+
+    ###### k long part starts here!
+
+    kl_space = np.logspace(np.log10(kLmin), np.log10(kLmax), 50)
+    Pgg_totkl =  Pgg1h(kLmin, kLmax, galaxy_survey, zarray, n=50)[1] + Pgg2h(kLmin, kLmax, galaxy_survey, zarray, n=50)[1]
+    Pgv = Pgv2h(kLmin, kLmax, galaxy_survey, zarray, n=50)[1]
+    kl_space = kl_space[np.newaxis, :]
+    kl_integrand = kl_space**2 * Pgv**2 / Pgg_totkl
+    kl_int = simpson(y=kl_integrand, x=kl_space, axis=1)
+            
+    outer_zarray = (KSZ_coeff(bubble_model=bubble_model)**2 * 1/H(zarray)* kl_int)
+
+    ##### putting everything together
+
+    integrand = outer_zarray[:, np.newaxis]*ks_z_array
+    # Find rows with nan values in the integrand
+    nan_rows_data = np.isnan(integrand).any(axis=1)
+    # Remove nan rows from both data and zarray
+    integrand_cleaned = integrand[~nan_rows_data]
+    zarray_cleaned = zarray[~nan_rows_data]
+
+    ks_bins_integrated = np.trapz(integrand_cleaned, zarray_cleaned, axis=0)
+    
+    SNR2_bin = galaxy_survey.fsky / (12*np.pi**3) * -ks_bins_integrated
+
+
+    return SNR2_bin
+

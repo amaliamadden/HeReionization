@@ -3,108 +3,51 @@ from core.my_units import *
 from core.hmf_wrapper import *
 from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
 from core.camb_wrapper import *
+from core.kszfunctions import *
+import QLFmodel.bubble_pdf_func as bubble_pdf_func
 import scipy
+from scipy.interpolate import RegularGridInterpolator
 
 
 L_sun = 3.828*10**26*Watt
 
-L_0 = 78.3359* L_sun #solar luminosity units
+def read_qlf(filename):
+    """Returns pair of 1-d numpy arrays (L_B/Lsol, dPhi/d(log L_B)."""
 
-def Mbol(L):
-    return -2.5 * np.log10(L/L_0)
+    a = np.loadtxt(filename)
+    LB = 10**a[:,0] * (erg/Second)           # convert ergs/sec -> L
+    dPhi_dlogLB = a[:,4] / np.log(10.) * Mpc**-3   # convert dPhi/d(log10 L) -> dPhi/d(ln L)
+    return LB, dPhi_dlogLB
 
-def apparent_mag(L, z): #apparent magnitude as a function of luminosity and redshift
-    M = Mbol(L)
-    dl = (1+z)*chi(z)/Mpc
-    return M + 5*np.log10(dl)+25
-    
-def invert_mag(m, z): #invert apparent magnitude to get luminosity back
-    dl = (1+z)*chi(z)/Mpc 
-    Mbol = m - 5*np.log10(dl)-25
-    return L_0 *10**(-Mbol/2.5)   
+redshifts = [2, 3, 4, 5, 6]  # etc...
+filenames = ["qc/qlf_z2.txt", "qc/qlf_z3.txt", "qc/qlf_z4.txt", "qc/qlf_z5.txt", "qc/qlf_z6.txt"]
 
+# Read everything into Python
+all_LB   = []
+all_dPhi = []
+for fn in filenames:
+    LB, dPhi = read_qlf(fn)
+    all_LB.append(LB)
+    all_dPhi.append(dPhi)
 
-### QLF PARAMETERS: ###
+all_LB   = np.array(all_LB)     # shape = (N, ?) 
+all_dPhi = np.array(all_dPhi)   # shape = (N, ?)
+redshifts = np.array(redshifts)
 
-#Best fit A: coeffs from hopkins fit to QLF;
-
-a0 = 0.8569; a1 = -0.2614; a2 = 0.0200; 
-b0 = 2.5375; b1 = -1.0425; b2 = 1.1201; 
-c0 = 13.0088; c1 = -0.5759; c2 = 0.4554; 
-d0 = -3.5426; d1 = -0.3936; 
-zref = 2; 
-
-
-# #Best fit B: coeffs from hopkins fit to QLF;
-
-# a0 = 0.3563; a1 = -0.6006; a2 = 0; 
-# b0 = 2.4709; b1 = -0.9963; b2 = 1.0716; 
-# c0 = 12.9656; c1 = -0.5758; c2 = 0.4698; 
-# d0 = -3.6276; d1 = -0.3444; 
-# zref = 2; 
-
-
-def gamma1(z, a0, a1, a2):
-    return a0 + a1*(1+z) + a2*(2*(1+z)**2-1)
-
-def gamma2(z, zref, b0, b1, b2):
-    return 2 * b0 / (((1+z)/(1+zref))**b1 + ((1+z) / (1+zref))**b2)
-
-def Log10Lstar(z, zref, c0, c1, c2):
-    return 2 * c0 / (((1+z)/(1+zref))**c1 + ((1+z) / (1+zref))**c2)
-
-def Log10phistar(z, d0, d1):
-    return d0+d1*(1+z)
-
-def phibol_log(z, L):
-    phistar = 10**(Log10phistar(z,d0,d1)) / Mpc**3
-    Lstar = 10**(Log10Lstar(z, zref, c0, c1, c2)) * L_sun
-    return phistar / ((L/Lstar)**gamma1(z,a0,a1,a2)+(L/Lstar)**gamma2(z, zref, b0, b1, b2))
-
-def phibol(z, L):
-    phistar = 10**(Log10phistar(z,d0,d1)) / Mpc**3
-    phistar_prime = phistar/np.log(10)
-    alpha = -(gamma1(z,a0,a1,a2)+1)
-    beta = -(gamma2(z, zref, b0, b1, b2)+1)
-    Lstar = 10**(Log10Lstar(z, zref, c0, c1, c2)) * L_sun
-    return (phistar_prime/Lstar) / ((L/Lstar)**(-alpha)+(L/Lstar)**(-beta))
-
-#Convert bolometric luminosity to B-band luminosity, following eq.5 in Shen et al. 2020
-def L_bol2band(Lbol, C1=1.862, C2=4.870, K1=-0.361, K2=-0.0063):
-    return (C1*(Lbol/(10**10*L_sun))**K1+ C2*(Lbol/(10**10*L_sun))**K2)**(-1) * Lbol
-
-def dLbol_dLband(Lbol, C1=3.759, C2=9.830, K1=-0.361, K2=-0.0063):
-    Lref = 10**10*L_sun
-    term1 = C1 * (Lbol / Lref)**K1
-    term2 = C2 * (Lbol / Lref)**K2
-
-    numerator = -(term1 + term2)**2
-    denominator = C1 * (-1 + K1) * (Lbol / Lref)**K1 + C2 * (-1 + K2) * (Lbol / Lref)**K2
-
-    return numerator / denominator
+# Define the grid points
+LB_points = (redshifts, all_LB[0])
+dPhi_interpolator = RegularGridInterpolator(LB_points, all_dPhi)
 
 #L in solar luminosity, R in Mpc
-def R_ion(L, x_uni=1):
-    Lbband = L_bol2band(L)
-    return 14*(1/x_uni * Lbband/(10**12*L_sun))**(1/3)*Mpc
+def R_ion(L, x_uni=1): #for B band
+    return 14*(1/x_uni * L/(10**12*L_sun))**(1/3)*Mpc
 
-def V_ion(L, x_uni=1):
-    Lbband = L_bol2band(L)
-    4/3 * np.pi * (14*Mpc)**3*(1/x_uni * L/(10**12*L_sun))
+def V_ion(L, x_uni=1): #for B band
+    return 4/3 * np.pi * (14*Mpc)**3*(1/x_uni * L/(10**12*L_sun))
 
 def photon_rate(L):
-    #L = L_bol2band(L)
-    return 1.4*10**55*Second**-1*(L/(10**12*L_sun)) # per second 
-
-def dLbol_dLband(Lbol, C1=3.759, C2=9.830, K1=-0.361, K2=-0.0063):
-    Lref = 10**10*L_sun
-    term1 = C1 * (Lbol / Lref)**K1
-    term2 = C2 * (Lbol / Lref)**K2
-
-    numerator = -(term1 + term2)**2
-    denominator = C1 * (-1 + K1) * (Lbol / Lref)**K1 + C2 * (-1 + K2) * (Lbol / Lref)**K2
-
-    return numerator / denominator
+    #for B band
+    return 2*10**55*Second**-1*(L/(10**12*L_sun)) # per second 
 
 alpha_a = 2.18*10**(-12)*CentiMeter**3*Second**-1
 OmegaB = 0.0457
@@ -115,10 +58,9 @@ def ion_rate(z, xe, C, abs):
     ne = ((1+xe)*nHe + nH) * (1+z)**3
     # Integrate phibol
     def integrand(Lbol):        
-        Lband = L_bol2band(Lbol)
-        return phibol(z, Lbol)*photon_rate(Lband)
-    L_vals = np.logspace(0, np.log10(10**20*L_sun), 100)
-    dL = np.diff(L_vals)
+        return dPhi_interpolator((z, Lbol))*photon_rate(Lbol)
+    L_vals = np.logspace(np.log10(all_LB[0][0]), np.log10(all_LB[0][-1]), 1000)
+    dL = np.diff(np.log(L_vals/L_sun))
     L_mid = 0.5 * (L_vals[:-1] + L_vals[1:])
     integral = np.sum(integrand(L_mid) * dL)
     dz_conv = -(1+z)*H(z)
@@ -130,7 +72,7 @@ def ion_rate(z, xe, C, abs):
 
 xe0 = 0.0   # Initial condition
 
-z_vals = np.linspace(7, 2.0, 100)
+z_vals = np.linspace(6, 2.0, 100)
 
 C_values = [0, 1, 2, 3]
 
@@ -138,37 +80,40 @@ x_solutions = [solve_ivp(ion_rate, [z_vals[0], z_vals[-1]], [xe0], args=(C,1), t
 
 xe_history = scipy.interpolate.RegularGridInterpolator((C_values, z_vals), x_solutions)
 
+def xe_capped(C, z_values):
+    z_unsorted=np.atleast_1d(z_values)
+    z_sorted = np.sort(z_unsorted)[::-1]
+    print("redshift ordered to earliest first")
+    xe_vals = xe_history((C, z_sorted))
+    # Create a boolean mask where elements are <= 1
+    mask = xe_vals <= 1
+
+    # Apply the mask to filter the array
+    filtered_xe = xe_vals[mask]
+    filtered_z = z_sorted[mask]
+
+    return filtered_z, filtered_xe
 
 ### GENERATE N_b(V): ###
 
-L_bolvalues=np.logspace(np.log10(10**1*L_sun),np.log10(10**30*L_sun), 1000)
-L_bandvalues = L_bol2band(L_bolvalues)
-
-#invert to get Lband from Lbol
-L_band2bol = interp1d(L_bandvalues, L_bolvalues, kind='linear', fill_value="extrapolate")
-
 def V_to_L(V_ion, t_q, x_uni=1, L_threshold = 10**8*L_sun):
-    L =  3/(4*np.pi) * V_ion * (14*Mpc)**-3 * x_uni * (10**12*L_sun) * 1/(t_q/(10**7*Year))
-    L = L_band2bol(L)
-    # #L THRESHOLD is the minimum possible quasar luminosity. Bubbles can't exist below this!
-    #L[L < L_threshold] = 0
-    return L
+    Lbol =  3/(4*np.pi) * V_ion * (14*Mpc)**-3 * x_uni * (10**12*L_sun) * 1/(t_q/(10**7*Year))
+    #L = L_band2bol(L)
+    return Lbol
 
-def Nb_V(Vmin, Vmax, nbins, zi, zf, t_q, Me): #bubble number per halo per bubble volume
+def Nb_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per bubble volume
 
     Vbins = np.logspace(np.log10(Vmin), np.log10(Vmax), nbins+1)
     Lbins = V_to_L(Vbins, t_q)
     zlist = np.linspace(zi, zf, 50)
-
-    dLdV = 10**12*L_sun * 10**7*Year / (t_q*14*Mpc**3)
-
-    Z, L = np.meshgrid(zlist, Lbins, indexing='ij')
-    integrand_matrix = phibol(Z, L) / t_q  * dLdV  * (dt2dz(Z))**-1 
-
+    zlist_capped = xe_capped(C, zlist)[0]
+    #dLogLdV = 1 / V_ion(L)
+    Z, L = np.meshgrid(zlist_capped, Lbins, indexing='ij')
+    integrand_matrix = dPhi_interpolator((Z, L)) / t_q  * 1 / V_ion(L)  * (dt2dz(Z))**-1 
 
     mf = Mass_Function()
     nh_list = []
-    for z in zlist:
+    for z in zlist_capped:
         mf.update(z=z)
         i = int(find_closest_index(Me, mf.m))
         Nthreshold2 =  simps(mf.dndm[i:], mf.m[i:])
@@ -178,9 +123,100 @@ def Nb_V(Vmin, Vmax, nbins, zi, zf, t_q, Me): #bubble number per halo per bubble
     N_b_z = integrand_matrix / nh_list[:, np.newaxis]
 
     # Integrate over z
-    z_integral = simps(N_b_z, zlist, axis=0)
+    z_integral = simps(N_b_z, zlist_capped, axis=0)
 
     return Vbins, z_integral
+
+
+
+
+### QLF BUBBLE MODEL ####
+
+class QLF_model:
+    def __init__(self, data_file, Me, zarray, cluster_coeff):
+        self.Me = Me #CONSIDER SELECTING THIS FROM DATA FILE
+        z_unsorted=np.atleast_1d(zarray)
+        self.zarray = np.sort(z_unsorted)[::-1]
+        print("redshift ordered to earliest first")
+        self.xe = xe_history((cluster_coeff, self.zarray))
+        self.ps = Power_Spectra()
+        self.dndm = deepcopy(mass_function_interp(self.zarray))
+        self.dndlogm = deepcopy(log_mass_function_interp(self.zarray))
+        self.m = deepcopy(_mass_array)
+        self.log10m = deepcopy(np.log10(_mass_array))
+        self.b = halo_bias(self.zarray, self.m)
+        i_Me = np.argmin(np.abs(self.m- self.Me))
+        if i_Me > 0:
+            self.dndm[:, :i_Me-1] = 0
+            self.dndlogm[:, :i_Me-1] = 0
+            self.m[:i_Me-1] = 0
+            self.log10m[:i_Me-1] = 0
+    
+        self.eps = 0.068
+        self.xtot = (1-self.eps)+self.eps*self.xe
+
+        self.interp_PV = bubble_pdf_func.extract_bubble_pdf(data_file, dV=0.1, nV=10**6, verbose=False)
+        
+
+    def Pge1h(self, karray, experiment, intpoints=1000):
+
+        prefactor = self.eps / self.xtot * (1-self.xe)
+
+        karray=np.atleast_1d(karray)
+
+        ### First lets do the integral over M:
+        Ng = experiment.ng(self.zarray)
+        Mg = experiment.Mg(self.zarray)
+
+        #Make all fge entries 1 for now, since this is the case is Me < Mg
+        fge = np.ones_like(Mg)
+
+        # Identify the indices where Mg <= Me (only these will require performing the integration)
+        valid_indices = Mg <= self.Me
+
+        if np.any(valid_indices):  # Check if there are any valid indices
+            fge[valid_indices] = simpson(y=self.dndm * self.m[np.newaxis, :] / (Mg[valid_indices, np.newaxis] * Ng[valid_indices, np.newaxis]), x=self.m, axis=1)
+        
+        ### Now for the integral over R!
+        R_integral = np.zeros((len(self.zarray),len(karray)))
+        for i, k in enumerate(karray):
+            R_values = np.logspace(np.log10(0.01*Mpc), np.log10(10*Mpc), num=intpoints) 
+            integrand_values = 4/3 * np.pi * W(k, R_values) * R_values**3 * bubble_pdf_func.P_R(self.interp_PV, R_values, self.zarray)
+            integral = simpson(y=integrand_values, x=R_values, axis=1)
+            R_integral[:,i] = integral
+        
+        return prefactor[:, np.newaxis]*fge[:, np.newaxis]*R_integral
+    
+    
+    def beta_He(self, karray, intpoints=1000):
+        karray=np.atleast_1d(karray)
+        M_numerator = simpson(y=self.dndm * self.b, x=self.m, axis=1)
+        M_denominator = simpson(y=self.dndm, x=self.m, axis=1)
+
+        b_b = M_numerator / M_denominator
+
+        W_average = np.zeros((len(self.zarray),len(karray)))
+        for i, k in enumerate(karray):
+            R_values = np.logspace(np.log10(0.01*Mpc), np.log10(30*Mpc), num=intpoints)
+            V = 4/3 * np.pi * R_values**3 
+            P_Rb = bubble_pdf_func.P_R(self.interp_PV, R_values, self.zarray)
+            n_b = M_denominator[:, np.newaxis] * P_Rb
+            numerator_integrand = V * W(k, R_values) * n_b
+            denominator_integrand = V* n_b
+            numerator = simpson(y=numerator_integrand, x=R_values, axis=1)
+            denominator = simpson(y=denominator_integrand, x=R_values, axis=1)
+            W_average[:,i] = numerator / denominator 
+
+        return  (-(1-self.xe)*np.log(1-self.xe)*b_b)[:,np.newaxis]*W_average
+    
+
+    def Pge2h(self, karray, experiment):
+        karray=np.atleast_1d(karray)
+        betag = beta_g(self.zarray, karray, experiment)
+        betaHe = self.beta_He(karray)
+        ps = self.ps.lin_spec(self.zarray, np.min(karray), np.max(karray), n=len(karray))
+        return self.eps/ self.xtot[:,np.newaxis] *betaHe * betag*ps[1] 
+
 
 
 

@@ -257,16 +257,72 @@ def Pge_w_error(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kLmin=10**
     ##### putting everything together
 
     integrand = outer_zarray[:, np.newaxis]*ks_z_array
-    # Find rows with nan values in the integrand
-    nan_rows_data = np.isnan(integrand).any(axis=1)
-    # Remove nan rows from both data and zarray
-    integrand_cleaned = integrand[~nan_rows_data]
-    zarray_cleaned = zarray[~nan_rows_data]
-
-    ks_bins_integrated = np.trapz(integrand_cleaned, zarray_cleaned, axis=0)
-    
+    ks_bins_integrated = np.trapz(integrand, zarray, axis=0)
     SNR2_bin = galaxy_survey.fsky / (12*np.pi**3) * -ks_bins_integrated
 
 
     return SNR2_bin
 
+
+
+
+#### DELTA PGE #####
+
+def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7):
+
+    def KSZ_coeff(bubble_model):
+        xe = bubble_model.xe
+        z = bubble_model.zarray
+        tau = 0.038 #does not currently include z dependence of tau
+        return -TCMB0 * SigmaThompson * nH * (2+xe) * np.exp(-tau) * (1 + z)**2
+    
+    zarray = bubble_model.zarray
+    nz = len(zarray)
+    lmax = 15000
+
+
+    ##### k short part starts here!
+
+    kSmin = 10**(-2)*Mpc**(-1)
+    kSmax = lmax/chi(np.min(zarray))
+
+    nkpoints=30 # number of k points per ks bin
+    kvecsize = nkpoints*nbins
+
+    ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
+    ksmatrix = ksvector.reshape((nbins, nkpoints))
+    ksav = np.mean(ksmatrix, axis=1)
+    kLmax = np.min(ksmatrix, axis=1)/3
+    kLmin = 10**(-3)*Mpc**(-1)
+
+    Pgg_tot =  Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1] + Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1]
+    #Pge0 = Pge_0(ksav, 1, 5*10**12 * MSolar, 0.5*Mpc) #need to add redshift dependence here
+
+    l = chi(zarray)[:,np.newaxis]*ksvector[np.newaxis,:]
+    ClTT = cmb_experiment.noise(l)
+    PgeHe = bubble_model.Pge(ksav, galaxy_survey)+bubble_model.Pge_2h(ksav, galaxy_survey)
+
+    y_vals = ksvector[np.newaxis, :] * (ClTT)**-1 * Pgg_tot**-1
+    y_vals = y_vals.reshape(nz, nbins, nkpoints)
+    ksmatrix_reshaped = ksmatrix[np.newaxis,:,:]
+    ks_z_array = simpson(y=y_vals, x=ksmatrix_reshaped, axis=2)
+
+    ###### k long part starts here!
+
+    kLmaxmax = np.max(kLmax)
+    kl_space = np.logspace(np.log10(kLmin), np.log10(kLmaxmax), 50)
+    Pgg_totkl =  Pgg1h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)[1] + Pgg2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)[1]
+    Pgv = Pgv2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)[1]
+    kl_integrand = kl_space[np.newaxis, :]**2 * Pgv**2 / Pgg_totkl
+    kl_integrand_repeated = np.tile(kl_integrand[:, np.newaxis, :], (1, nbins, 1))
+    mask = kl_space < kLmax[:,np.newaxis]
+    masked_array = kl_integrand_repeated * mask[np.newaxis, :, :]
+    kl_int = simpson(y=masked_array, x=kl_space, axis=2)           
+    outer_zarray = (KSZ_coeff(bubble_model=bubble_model)**2 * 1/H(zarray))[:,np.newaxis] * kl_int
+
+    ##### putting everything together
+
+    k_part = outer_zarray*ks_z_array
+    delta = (galaxy_survey.fsky / (12*np.pi**3) * k_part)**(-1/2)
+
+    return ksav, PgeHe, delta

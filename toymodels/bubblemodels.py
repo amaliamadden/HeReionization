@@ -26,13 +26,11 @@ def PBubble(R, sigma, R0):
 
 #Volume averaged window function now for a range of k:
 def AverageW(k_values, sigma, R0, intpoints=1000):     
-    results = np.zeros(len(k_values))
-    for i, k in enumerate(k_values):
-        #note to amalia for your memory, logspace will make array start at 1e-6 not log(1e-6) etc.
-        R_values = np.logspace(np.log10(1e-6), np.log10(1/Hubble0), num=intpoints) 
-        integrand_values = 4/3 * np.pi * W(k, R_values) * R_values**3 * PBubble(R_values, sigma, R0)
-        results[i] = simpson(y=integrand_values, x=R_values)
-    return results / (4/3 * np.pi * R0**3)
+    R_values = np.logspace(np.log10(1e-6), np.log10(1/Hubble0), num=intpoints) 
+    factor = R_values**3 * PBubble(R_values, sigma, R0)
+    W_matrix = W(k_values[:, np.newaxis], R_values[np.newaxis, :])
+    results = simpson(factor[np.newaxis,:]*W_matrix, x=R_values, axis=1)
+    return results / (R0**3)
 
 _mf100 = Mass_Function()
 _mass_array = _mf100.m
@@ -59,31 +57,22 @@ class cluster_model:
     
         #bubble number density
         self.i_Me = find_closest_index(Me, self.m)[0]
-        self.nb =  simpson(y=self.dndm[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
+        self.dndm[:, :self.i_Me] = 0
+        self.m[:self.i_Me] = 0
+        self.nb =  simpson(y=self.dndm, x=self.m, axis=1)
     
         #bubble radius
         self.Rb =  (np.log(1-self.xe)*3 / (4 * np.pi * -self.nb))**(1/3)
 
-        # #threshold where bubbles overlap and model breaks down:
-        # ratio = 2*self.Rb/self.nb**(-1/3)
-        # indices = np.where(ratio > critical_ratio)
-        # self.Rb[indices] = np.nan
-        # self.nb[indices] = np.nan
-        # self.dndm[indices, :] = np.nan
-        # self.xe[indices] = np.nan
 
     def Pge(self, k, experiment):
         Ng = experiment.ng(self.zarray)
         Mg = experiment.Mg(self.zarray)
 
         #min_index = np.argmin(np.abs(self.m - self.Me))
-        dndm = self.dndm
-        m = self.m
-        dndm[:, :self.i_Me-1] = 0
-        m[:self.i_Me-1] = 0
 
         #note, the line below currently calculates the integral for all indices and not just the ones we need! can definitely improve here
-        fge0 = simpson(y=dndm * m[np.newaxis, :] / (Mg[:,np.newaxis]*Ng[:,np.newaxis]), x=m, axis=1)
+        fge0 = simpson(y=self.dndm * self.m[np.newaxis, :] / (Mg[:,np.newaxis]*Ng[:,np.newaxis]), x=self.m, axis=1)
         fge = np.where(self.Me < Mg, 1, fge0)
         
         W = []
@@ -98,17 +87,16 @@ class cluster_model:
     
 
     def beta_He(self, k):
-        Me = self.Me
-        min_index = np.argmin(np.abs(self.m-Me))
-        dndm = self.dndm[:, min_index:]
-        b = halo_bias(self.zarray, self.m[min_index:])
+        b = halo_bias(self.zarray, self.m)
 
-        numerator = simpson(y=dndm * b, x=self.m[min_index:], axis=1)
-        denominator = simpson(y=dndm, x=self.m[min_index:])
+        numerator = simpson(y=(self.dndm * b)[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
+        denominator = simpson(y=self.dndm[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
         W = []
         for i,R in enumerate(self.Rb):
             W.append(AverageW(k, self.sigma, R))
         W=np.array(W)
+
+        print(-(1-self.xe)*np.log(1-self.xe))
        
         return  (-(1-self.xe)*np.log(1-self.xe)*(numerator/denominator))[:,np.newaxis]*W
     
@@ -144,15 +132,15 @@ class random_model:
         self.log10m = deepcopy(np.log10(_mass_array))
         self.nb = -np.log(1-self.xe)*3 / (4 * np.pi * self.Rion**3)
 
-        # #threshold where bubbles overlap and model breaks down:
-        # ratio = 2*self.Rion/self.nb**(-1/3)
-        # indices = np.where(ratio > critical_ratio)
-        # self.nb[indices] = np.nan
-        # self.dndm[indices, :] = np.nan
-        # self.xe[indices] = np.nan
-    
-        self.min_index = np.argmin(np.abs(self.m - self.Me))
-        nthreshold =  simpson(y=self.dndm[:,self.min_index:], x=self.m[self.min_index:])
+        self.i_Me = np.argmin(np.abs(self.m - self.Me))
+        self.dndm[:, :self.i_Me] = 0
+        self.m[:self.i_Me] = 0
+
+        self.nh = simpson(y=self.dndm, x=self.m, axis=1)
+        if np.any(self.nb/self.nh) > 1:
+            print("warning, reaching $n_b > n_h$")
+
+        nthreshold =  simpson(y=self.dndm, x=self.m, axis=1)
         self.fhb = np.minimum(self.nb/nthreshold, 1)
 
     
@@ -160,13 +148,8 @@ class random_model:
         Ng = experiment.ng(self.zarray)
         Mg = experiment.Mg(self.zarray)
 
-        dndm = self.dndm
-        m = self.m
-        dndm[:, :self.min_index-1] = 0
-        m[:self.min_index-1] = 0
-
         #note, the line below currently calculates the integral for all indices and not just the ones we need! can definitely improve here
-        fge0 = simpson(y=dndm * m[np.newaxis, :] / (Mg[:,np.newaxis]*Ng[:,np.newaxis]),x=m,axis=1)
+        fge0 = simpson(y=self.dndm * self.m[np.newaxis, :] / (Mg[:,np.newaxis]*Ng[:,np.newaxis]),x=self.m,axis=1)
         fge = np.where(self.Me < Mg, 1, fge0)
         W = AverageW(k, self.sigma, self.Rion)[np.newaxis,:]
         pge0 = self.fhb*fge*Yp / (4+Yp*(self.xe-3))*(1-self.xe)*4 * np.pi * self.Rion**3 / 3
@@ -174,13 +157,9 @@ class random_model:
         return pge
     
     def beta_He(self, k):
-        Me = self.Me
-        min_index = np.argmin(np.abs(self.m-Me))
-        dndm = mass_function_interp(self.zarray)[:, min_index:]
-        b = halo_bias(self.zarray, self.m[min_index:])
-
-        numerator = simpson(y=dndm * b, x=self.m[min_index:], axis=1)
-        denominator = simpson(y=dndm, x=self.m[min_index:])
+        b = halo_bias(self.zarray, self.m)
+        numerator = simpson(y=(self.dndm * b)[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
+        denominator = simpson(y=self.dndm[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
         W = AverageW(k, self.sigma, self.Rion)       
         return  (-(1-self.xe)*np.log(1-self.xe)*(numerator/denominator))[:,np.newaxis]*W
     

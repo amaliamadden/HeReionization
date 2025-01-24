@@ -20,7 +20,7 @@ def read_qlf(filename):
     return LB, dPhi_dlogLB
 
 redshifts = [2, 3, 4, 5, 6]  # etc...
-filenames = ["qc/qlf_z2.txt", "qc/qlf_z3.txt", "qc/qlf_z4.txt", "qc/qlf_z5.txt", "qc/qlf_z6.txt"]
+filenames = ["QLFmodel/qc/qlf_z2.txt", "QLFmodel/qc/qlf_z3.txt", "QLFmodel/qc/qlf_z4.txt", "QLFmodel/qc/qlf_z5.txt", "QLFmodel/qc/qlf_z6.txt"]
 
 # Read everything into Python
 all_LB   = []
@@ -133,7 +133,7 @@ def Nb_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per b
 ### QLF BUBBLE MODEL ####
 
 class QLF_model:
-    def __init__(self, data_file, Me, zarray, cluster_coeff):
+    def __init__(self, data_file, Me, zarray, cluster_coeff, dV=0.1, nV=10**6):
         self.Me = Me #CONSIDER SELECTING THIS FROM DATA FILE
         z_unsorted=np.atleast_1d(zarray)
         self.zarray = np.sort(z_unsorted)[::-1]
@@ -155,9 +155,18 @@ class QLF_model:
         self.eps = 0.068
         self.xtot = (1-self.eps)+self.eps*self.xe
 
-        self.interp_PV = bubble_pdf_func.extract_bubble_pdf(data_file, dV=0.1, nV=10**6, verbose=False)
+        self.interp_PV = bubble_pdf_func.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
         
 
+    def x_e_2(self):
+        R_values = np.logspace(np.log10(0.01*Mpc), np.log10(30*Mpc), num=1000)
+        P_Rb = bubble_pdf_func.P_R(self.interp_PV, R_values, self.zarray)
+        n_m = simpson(y=self.dndm, x=self.m, axis=1)
+        integ = n_m * simpson(P_Rb * 4/3*np.pi*R_values**3, x=R_values, axis=1)
+        print(integ)
+        return 1-np.exp(-integ)
+
+    
     def Pge1h(self, karray, experiment, intpoints=1000):
 
         prefactor = self.eps / self.xtot * (1-self.xe)

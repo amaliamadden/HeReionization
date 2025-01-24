@@ -10,7 +10,9 @@ from core.my_units import *
 from core.kszfunctions import *
 
 
-#### GALAXY SURVEY ####
+#### GALAXY SURVEYS ####
+
+#Currently works by inputting the selected ng and bg values from Selim's paper and interpolating
 
 class GalaxySurvey:
     def __init__(self, z_values, ng_values, bg_values, fsky):
@@ -38,20 +40,56 @@ class GalaxySurvey:
         self.mginterplist = np.array(self.mginterplist)
 
     def Mg(self, z):
-        mg_interp = interp1d(self.zarray, self.mginterplist, kind='linear')
+        mg_interp = interp1d(self.zarray, self.mginterplist, kind='linear', bounds_error=False, fill_value='extrapolate')
         return mg_interp(z)
         
     def ng(self, z):
-        ngal_interp = interp1d(self.zarray, self.ngarray, kind='linear')
+        ngal_interp = interp1d(self.zarray, self.ngarray, kind='linear', bounds_error=False, fill_value='extrapolate')
         return ngal_interp(z)
     
     def bg(self, z):
-        bg_interp = interp1d(self.zarray, self.bgarray, kind="linear")
+        bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=False, fill_value='extrapolate')
         return bg_interp(z)
     
+#MegaMapper parameters from #2207.07660
+MM_z = np.array([1.9,2.6,3.45,4.45])
+MM_ngal = np.array([11.7,3.4,1,0.2])*10**-4/Mpc**3
+MM_bg = np.array([1.92,3.18,4.71,6.51])
+
+#VRO parameters from #2207.07660
+VRO_z = np.array([1.9,2.6,3.45,4.45])
+VRO_ngal = np.array([14.9,2.9,0.34,0.02])*10**-4/Mpc**3
+VRO_bg = np.array([1.81,2.47, 3.28, 4.23])
+
+megamapper = GalaxySurvey(MM_z, MM_ngal, MM_bg, 0.5)
+VRO = GalaxySurvey(VRO_z, VRO_ngal, VRO_bg, 0.5)
 
 
-#### CMB EXPERIMENT ####
+
+#### CMB EXPERIMENTS ####
+
+import pandas as pd
+
+def load_and_process(filepath):
+    df = pd.read_csv(filepath)
+    x, y = df.iloc[:, 0].values, df.iloc[:, 1].values * 1e-12 * Kelvin**2
+    y = 2 * np.pi * y / (x * (x + 1))
+    return interp1d(x, y, kind='linear', bounds_error=False, fill_value="extrapolate")
+
+# File paths for data points from fig 1 of 2108.02207
+files = {
+    "cmb_lensed": "core/cmb/lensing.csv",
+    "cmb_late_ksz": "core/cmb/late-ksz.csv",
+    "cmb_reio_ksz": "core/cmb/reio-ksz.csv"
+}
+
+# Create interpolators
+cmb_lensed, cmb_late_ksz, cmb_reio_ksz = (load_and_process(fp) for fp in files.values())
+
+def cmb_combined(x):
+    return (cmb_lensed(x) 
+            + cmb_late_ksz(x) 
+            + cmb_reio_ksz(x))
 
 class CMB_experiment:
     def __init__(self, DeltaT, theta_FWHM):
@@ -61,9 +99,7 @@ class CMB_experiment:
     def noise(self, l):
         return self.DeltaT**2*np.exp((l*(l+1)*(self.theta_FWHM)**2) / (8 * np.log(2)))
     
+    def ClTT(self, l):
+        return cmb_combined(l)+self.noise(l)
 
-    # def noise(self, larray):
-    #     CMB_noise_array = np.ones(len(larray))
-    #     for i,l in enumerate(larray):
-    #         CMB_noise_array[i] = self.DeltaT**2*np.exp((l*(l+1)*(self.theta_FWHM)**2) / (8 * np.log(2)))
-    #     return CMB_noise_array
+

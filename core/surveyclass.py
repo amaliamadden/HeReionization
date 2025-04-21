@@ -3,7 +3,9 @@ import sys
 import os
 
 #parent directory
-sys.path.insert(0, os.path.abspath('..'))
+#sys.path.insert(0, os.path.abspath('..'))
+
+os.chdir(os.pardir)
 
 from core.preamble import *
 from core.my_units import *

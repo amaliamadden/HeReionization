@@ -89,7 +89,19 @@ def growth_factor2(z): #alternative code check?
 
 #Window function
 def W(k, R):
-    return 3 * (np.sin(k * R) - k * R * np.cos(k * R)) / ((k * R) ** 3)
+    x = k * R
+    # compute the generic expression safely (we'll never actually use the x==0 slots)
+    numer = 3 * (np.sin(x) - x * np.cos(x))
+    denom = x**3
+    
+    # temporarily ignore divide-by-zero and invalid-value warnings
+    with np.errstate(divide='ignore', invalid='ignore'):
+        W_full = numer / denom
+    
+    # now override exactly the entries where x==0
+    return np.where(x == 0,
+                    1,        # value of W at x==0
+                    W_full)   # the usual formula everywhere else
 
 #find closest index to a target number in an array
 def find_closest_index(targets, arr):

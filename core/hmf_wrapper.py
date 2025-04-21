@@ -44,7 +44,7 @@ class Mass_Function:
 _mf100 = Mass_Function()
 _mass_array = _mf100.m
 _logmass_array = np.log10(_mass_array)
-_z_interp_values = np.linspace(2.0,5.0,500)
+_z_interp_values = np.linspace(0.5,8.0,100)
 _dndm_arrays = []
 _dndlog10m_arrays = []
 

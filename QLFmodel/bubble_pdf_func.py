@@ -12,8 +12,8 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
     Vpow0 = 10.0
     Vpow1 = 10**6
 
-    Rfile = rows[:,3]
-    Nfile = rows[:,4]
+    Rfile = rows[:,4]
+    Nfile = rows[:,5]
     is_sorted = np.all(Rfile[:-1] < Rfile[1:])
     assert is_sorted
     
@@ -252,19 +252,24 @@ def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False
     row_names = rows[0]
     if verbose:
         print(f'Row names: {row_names}')
-    assert row_names == ['tq', 'Me', 'zf', 'bubble radius', 'N_b(V)']
+    assert row_names == ['tq', 'Me', 'zf', 'xe', 'bubble radius', 'N_b(V)']
 
     rows = np.array(rows[1:], dtype=float)
     if verbose:
         print(f'{rows.shape = }')
 
+    M_e = rows[0, 1] * MSolar
+
     z_switch=[]
     z_list = []
+    x_e = [] 
     z_list.append(rows[0,2])
+    x_e.append(rows[0, 3])
     for i in range(len(rows)-1):
         if rows[i,2] != rows[i+1,2]:
             z_switch.append(i+1)
             z_list.append(rows[i+1,2])
+            x_e.append(rows[i + 1, 3])
         else:
             continue
 
@@ -286,23 +291,5 @@ def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False
     z_values = np.array(z_list)
     V_values = np.array(V_list[0])
 
-    return scipy.interpolate.RegularGridInterpolator((z_values, V_values), P_values)
-
-
-def P_V(data_interp, zarray, Varray):
-     ##EXPECTED INPUT FOR DATA = the output of extract_bubble_pdf
-
-    V_pairs = np.zeros((len(zarray), len(Varray), 2))
-    for i,z in enumerate(zarray):
-        pair = np.column_stack((np.full_like(Varray, z), Varray))
-        V_pairs[i] = pair
-
-    return data_interp(V_pairs)
-
-
-def P_R(data_interp, R_values, z_values):
-    z_values = np.atleast_1d(z_values)
-    R_values = np.atleast_1d(R_values)
-    V_values = 4/3 * np.pi*R_values**3
-    P_R = P_V(data_interp, z_values, V_values) * 4 *np.pi*R_values[np.newaxis:,]**2
-    return P_R
+    #return scipy.interpolate.RegularGridInterpolator((z_values, V_values), P_values, bounds_error=False, fill_value=0.0)
+    return M_e, z_values, np.array(x_e), V_values, P_values

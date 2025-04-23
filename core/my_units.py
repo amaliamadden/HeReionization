@@ -43,6 +43,7 @@ MassDensityEarth = 5.59 * Kg/(10 * CentiMeter)**3;
 RadiusEarth = 6371 * 10**3 * Meter;
 SigmaThompson = 6.652 * 10 **-29 * Meter**2;
 nH = 16.8*10**-2 * Meter**-3;
+L_sun = 3.828*10**26*Watt;
 
 Hubble0 = 67.8*1e3*Meter/Second/Mpc
 zeq = 3250

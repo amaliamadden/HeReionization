@@ -20,10 +20,6 @@ def read_qlf(filename):
     dPhi_dlogLB = a[:,4] / np.log(10.) * Mpc**-3   # convert dPhi/d(log10 L) -> dPhi/d(ln L)
     return LB, dPhi_dlogLB
 
-def plot_qlf(filename, label):
-    LB, dPhi_dlogLB = read_qlf(filename)
-    plt.plot(LB, LB * dPhi_dlogLB, label=label)
-
 redshifts = [2, 3, 4, 5, 6]  # etc...
 #filenames = ["QLFmodel/qc/qlf_z2.txt", "QLFmodel/qc/qlf_z3.txt", "QLFmodel/qc/qlf_z4.txt", "QLFmodel/qc/qlf_z5.txt", "QLFmodel/qc/qlf_z6.txt"]
 filenames = [

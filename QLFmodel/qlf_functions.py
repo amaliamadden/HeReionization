@@ -9,9 +9,6 @@ import QLFmodel.bubble_pdf_func as bubble_pdf_func
 import scipy
 from scipy.interpolate import RegularGridInterpolator
 
-
-L_sun = 3.828*10**26*Watt
-
 def read_qlf(filename):
     """Returns pair of 1-d numpy arrays (L_B/Lsol, dPhi/d(log L_B)."""
 
@@ -19,6 +16,10 @@ def read_qlf(filename):
     LB = 10**a[:,0] * (erg/Second)           # convert ergs/sec -> L
     dPhi_dlogLB = a[:,4] / np.log(10.) * Mpc**-3   # convert dPhi/d(log10 L) -> dPhi/d(ln L)
     return LB, dPhi_dlogLB
+
+def plot_qlf(filename, label):
+    LB, dPhi_dlogLB = read_qlf(filename)
+    plt.plot(LB, LB * dPhi_dlogLB, label=label)
 
 redshifts = [2, 3, 4, 5, 6]  # etc...
 #filenames = ["QLFmodel/qc/qlf_z2.txt", "QLFmodel/qc/qlf_z3.txt", "QLFmodel/qc/qlf_z4.txt", "QLFmodel/qc/qlf_z5.txt", "QLFmodel/qc/qlf_z6.txt"]
@@ -65,11 +66,9 @@ def ion_rate(z, xe, C, abs):
     # Integrate phibol
     phi = dPhi_interpolator((z, L_mid))
     integral = np.dot(phi * Ndot, dlogL) 
-    dz_conv = (dt2dz(z))
     recomb = C * alpha_a * ne * xe
-    return dz_conv**-1 * (integral/nHe - recomb)
-
-
+    return (dt2dz(z))**-1 * (integral/nHe - recomb)
+    
 
 ### SOLVE ODE TO GET IONISATION HISTORY ###
 
@@ -104,29 +103,49 @@ def xe_capped(C, z_values):
 
 ### GENERATE N_b(V): ###
 
-
 #L in solar luminosity, R in Mpc
-def R_ion(L,tq=10**7*Year, x_uni=1): #for B band
+def R_ion_0(L,tq=10**7*Year, x_uni=1): #for B band at time t=0
     return 14*((t_q/(10**7*Year)) * 1/x_uni * L/(10**12*L_sun))**(1/3)*Mpc
 
-def V_ion(L, tq=10**7*Year, x_uni=1): #for B band
+def V_ion_0(L, tq=10**7*Year, x_uni=1): #for B band at time t=0
     return 4/3 * np.pi * (14*Mpc)**3*((t_q/(10**7*Year))*1/x_uni * L/(10**12*L_sun))
 
-def V_to_L(V_ion, t_q, x_uni=1):
-    Lb =  (3/(4*np.pi) * V_ion * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]* x_uni[:, np.newaxis]
+def y(C, zi, zf):
+    ne = ((1+xe)*nHe + nH) * (1+z)**3
+    def integrand(z):
+        return -(1+z)**2*C / H(z)
+    integral, error = quad(integrand, zi, zf)
+    return alpha_a * ne * integral
+
+def V_ion_t(L, C, xe, zi, zf, tq=10**7*Year): #time dependent version, for B band
+    exp_factor = np.exp(-y(C, xe, zi, zf))
+    return exp_factor * 4/3 * np.pi * (14*Mpc)**3*((t_q/(10**7*Year)) * L/(10**12*L_sun))
+
+def V_to_L(V_ion, t_q):
+    Lb =  (3/(4*np.pi) * V_ion * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]
+    return Lb
+
+def V_to_L_t(V_ion, t_q, zi, zf, xe, C): #time dependent version
+    exp_factor = np.exp(y(C, xe, zi, zf))
+    Lb =  exp_factor*(3/(4*np.pi) * V_ion * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]
     return Lb
 
 def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per bubble volume
-
+    
     zlist = np.linspace(zi, zf, 100)
     xe = xe_capped(C, zlist)
+
+    ne = ((1+xe[1])*nHe + nH)
+    y_integral = simps(-(1+xe[0])**2 / H(xe[0]), xe[0])
+    y_t = alpha_a * ne * C * y_integral
+    exp_factor = np.exp(y_t)
+
     Z = np.tile(xe[0].reshape(-1, 1), (1, nbins))
     Vedges = np.logspace(np.log10(Vmin), np.log10(Vmax), nbins+1)
     dV = np.diff(Vedges)
-    #V_center_geo = 1/2*(Vedges[:-1] + Vedges[1:]) #i don't think this is correct binning
     V_center_geo = np.sqrt(Vedges[:-1] * Vedges[1:])
-    L = V_to_L(V_center_geo, t_q, x_uni=np.ones(len(xe[0])))
-    #dLogLdV = 1 / V_ion(L) used below
+    L =  exp_factor[:,np.newaxis]*(3/(4*np.pi) * V_center_geo * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]
+
     integrand_matrix = dPhi_interpolator((Z, L)) / t_q  * 1 / V_center_geo[np.newaxis,:]  * (dt2dz(Z))**-1 
     z_integral = simps(integrand_matrix, Z, axis=0) # Integrate over z
 
@@ -145,17 +164,28 @@ def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per 
 ### QLF BUBBLE MODEL ####
 
 class QLF_model:
-    def __init__(self, data_file, cluster_coeff, dV=0.01, nV=10**6):
+    def __init__(self, data_file, dV=0.01, nV=10**6):
         
-        self.Me, self.z, self.xe, self.V_values, self.PV = bubble_pdf_func.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
+        self.Me, self.z, self.C, self.xe, self.V_values, self.PV0 = bubble_pdf_func.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
         self.dV = dV * Mpc**3
-        self.V_edges = np.arange(self.PV.shape[1] + 1) * self.dV
+        self.V_edges = np.arange(self.PV0.shape[1] + 1) * self.dV
         self.R_edges = (3*self.V_edges / (4*np.pi))**(1/3)
         self.R_values = (3*self.V_values/ (4*np.pi))**(1/3)
         self.dR  = np.diff(self.R_edges)                 # width per bin
-        self.PR  = self.PV * (self.dV / self.dR)
-        #print('V Normalization =', self.dV * np.sum(self.PV, axis=1)) #for testing
-        #print('R Normalization =', np.sum(self.PR * self.dR, axis=1)) #for testing
+        self.PR0  = self.PV0 * (self.dV / self.dR)
+        #print('V Normalization =', self.dV * np.sum(self.PV0, axis=1)) #for testing
+        #print('R Normalization =', np.sum(self.PR0 * self.dR0, axis=1)) #for testing
+        self.F = -self.xe / np.log(1-self.xe)
+        self.R_eff = self.F[:,np.newaxis] * self.R_values[np.newaxis,:]
+        self.R_eff_edges = self.F[:,np.newaxis] * self.R_edges[np.newaxis,:]
+        self.dR_eff = np.diff(self.R_eff_edges)   
+        
+        self.PR = np.empty_like(self.PR0)    # shape (z, R)
+        for im in range(self.PR0.shape[0]):
+            # 1D interp along radius for each redshift
+            P0_slice   = self.PR0[im, :]
+            P0_eff     = np.interp(self.R_eff[im,:], self.R_values, P0_slice, left=0.0, right=0.0)
+            self.PR[im,:] = self.F[im] * P0_eff
 
         self.ps = Power_Spectra()
         self.dndm = deepcopy(mass_function_interp(self.z))
@@ -171,7 +201,6 @@ class QLF_model:
             self.log10m[:i_Me] = 0
     
         self.eps = 0.068
-
         self.xtot = (1-self.eps)+self.eps*self.xe
 
         self.n_m = simpson(y=self.dndm, x=self.m, axis=1)

@@ -5,7 +5,7 @@ from core.hmf_wrapper import *
 from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
 from core.camb_wrapper import *
 from core.kszfunctions import *
-import QLFmodel.bubble_pdf_func as bubble_pdf_func
+import QLFmodel.bubble_pdf as bubble_pdf
 import scipy
 from scipy.interpolate import RegularGridInterpolator
 import QLFmodel.qlf_interpolated as qlfi 
@@ -109,7 +109,7 @@ def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per 
 class QLF_model:
     def __init__(self, data_file, dV=0.01, nV=10**6):
         
-        self.Me, self.z, self.C, self.xe, self.V_values, self.PV0 = bubble_pdf_func.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
+        self.Me, self.z, self.C, self.xe, self.V_values, self.PV0 = bubble_pdf.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
         self.dV = dV * Mpc**3
         self.V_edges = np.arange(self.PV0.shape[1] + 1) * self.dV
         self.R_edges = (3*self.V_edges / (4*np.pi))**(1/3)

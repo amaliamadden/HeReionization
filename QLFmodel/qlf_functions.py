@@ -8,41 +8,8 @@ from core.kszfunctions import *
 import QLFmodel.bubble_pdf_func as bubble_pdf_func
 import scipy
 from scipy.interpolate import RegularGridInterpolator
+import QLFmodel.qlf_interpolated as qlfi 
 
-def read_qlf(filename):
-    """Returns pair of 1-d numpy arrays (L_B/Lsol, dPhi/d(log L_B)."""
-
-    a = np.loadtxt(filename)
-    LB = 10**a[:,0] * (erg/Second)           # convert ergs/sec -> L
-    dPhi_dlogLB = a[:,4] / np.log(10.) * Mpc**-3   # convert dPhi/d(log10 L) -> dPhi/d(ln L)
-    return LB, dPhi_dlogLB
-
-def plot_qlf(filename, label):
-    LB, dPhi_dlogLB = read_qlf(filename)
-    plt.plot(LB, LB * dPhi_dlogLB, label=label)
-
-redshifts = [2, 3, 4, 5, 6]  # etc...
-#filenames = ["QLFmodel/qc/qlf_z2.txt", "QLFmodel/qc/qlf_z3.txt", "QLFmodel/qc/qlf_z4.txt", "QLFmodel/qc/qlf_z5.txt", "QLFmodel/qc/qlf_z6.txt"]
-filenames = [
-    f"qc/qlf_z{z}.txt"
-    for z in redshifts
-]
-
-# Read everything into Python
-all_LB   = []
-all_dPhi = []
-for fn in filenames:
-    LB, dPhi = read_qlf(fn)
-    all_LB.append(LB)
-    all_dPhi.append(dPhi)
-
-all_LB   = np.array(all_LB)     # shape = (N, ?) 
-all_dPhi = np.array(all_dPhi)   # shape = (N, ?)
-redshifts = np.array(redshifts)
-
-# Define the grid points
-LB_points = (redshifts, all_LB[0])
-dPhi_interpolator = RegularGridInterpolator(LB_points, all_dPhi, bounds_error=False, fill_value=None)
 
 def photon_rate(L):
     #for B band
@@ -57,29 +24,30 @@ nbins=100
 Lmin = L_sun
 Lmax = 10**16*L_sun
 L_vals = np.logspace(np.log10(Lmin), np.log10(Lmax), nbins+1)
-dlogL = np.diff(np.log(L_vals/L_sun)) #I think the output of the black box is dphi/dlogL... hence the log here
-L_mid = np.sqrt(L_vals[:-1]*L_vals[1:])
-Ndot = photon_rate(L_mid)
+dlogL = np.diff(np.log(L_vals/L_sun))
+L_mid = np.sqrt(L_vals[:-1]*L_vals[1:]).copy()
+Ndot = photon_rate(L_mid).copy()
 
-def ion_rate(z, xe, C, abs):
-    ne = ((1+xe)*nHe + nH) * (1+z)**3
+def ion_rate(zvals, xe, C):
+    ne = ((1+xe)*nHe + nH) * (1+zvals)**3
     # Integrate phibol
-    phi = dPhi_interpolator((z, L_mid))
+    phi = (qlfi.dndlogL(zvals, L_mid).copy()[0])
     integral = np.dot(phi * Ndot, dlogL) 
     recomb = C * alpha_a * ne * xe
-    return (dt2dz(z))**-1 * (integral/nHe - recomb)
+    sol = (dt2dz(zvals))**-1 * (integral/nHe - recomb)
+    return sol
     
 
-### SOLVE ODE TO GET IONISATION HISTORY ###
+## SOLVE ODE TO GET IONISATION HISTORY ###
 
 xe0 = 0.0   # Initial condition
 
-z_vals = np.linspace(6, 2.0, 1000)
+z_vals = np.linspace(6.0, 2.0, 100)
 
 C_values = [0, 1, 2, 3, 4, 5]
 
-x_solutions = [solve_ivp(ion_rate, [z_vals[0], z_vals[-1]], [xe0], args=(C,1), t_eval=z_vals).y[0] for C in C_values]
- 
+x_solutions = [solve_ivp(ion_rate, (6, 2), [xe0], args=(C,), t_eval=z_vals).y[0] for C in C_values]
+
 xe_history = scipy.interpolate.RegularGridInterpolator((C_values, z_vals), x_solutions)
 
 
@@ -101,34 +69,8 @@ def xe_capped(C, z_values):
 
 
 
-### GENERATE N_b(V): ###
+### GENERATE N(M,V): ###
 
-#L in solar luminosity, R in Mpc
-def R_ion_0(L,tq=10**7*Year, x_uni=1): #for B band at time t=0
-    return 14*((t_q/(10**7*Year)) * 1/x_uni * L/(10**12*L_sun))**(1/3)*Mpc
-
-def V_ion_0(L, tq=10**7*Year, x_uni=1): #for B band at time t=0
-    return 4/3 * np.pi * (14*Mpc)**3*((t_q/(10**7*Year))*1/x_uni * L/(10**12*L_sun))
-
-def y(C, zi, zf):
-    ne = ((1+xe)*nHe + nH) * (1+z)**3
-    def integrand(z):
-        return -(1+z)**2*C / H(z)
-    integral, error = quad(integrand, zi, zf)
-    return alpha_a * ne * integral
-
-def V_ion_t(L, C, xe, zi, zf, tq=10**7*Year): #time dependent version, for B band
-    exp_factor = np.exp(-y(C, xe, zi, zf))
-    return exp_factor * 4/3 * np.pi * (14*Mpc)**3*((t_q/(10**7*Year)) * L/(10**12*L_sun))
-
-def V_to_L(V_ion, t_q):
-    Lb =  (3/(4*np.pi) * V_ion * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]
-    return Lb
-
-def V_to_L_t(V_ion, t_q, zi, zf, xe, C): #time dependent version
-    exp_factor = np.exp(y(C, xe, zi, zf))
-    Lb =  exp_factor*(3/(4*np.pi) * V_ion * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]
-    return Lb
 
 def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per bubble volume
     
@@ -145,8 +87,7 @@ def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per 
     dV = np.diff(Vedges)
     V_center_geo = np.sqrt(Vedges[:-1] * Vedges[1:])
     L =  exp_factor[:,np.newaxis]*(3/(4*np.pi) * V_center_geo * (14*Mpc)**-3 * (10**12*L_sun) * 1/(t_q/(10**7*Year)))[np.newaxis,:]
-
-    integrand_matrix = dPhi_interpolator((Z, L)) / t_q  * 1 / V_center_geo[np.newaxis,:]  * (dt2dz(Z))**-1 
+    integrand_matrix = qlfi.dndlogL(Z, L) / t_q  * 1 / V_center_geo[np.newaxis,:]  * (dt2dz(Z))**-1 
     z_integral = simps(integrand_matrix, Z, axis=0) # Integrate over z
 
     mf = Mass_Function()
@@ -155,6 +96,8 @@ def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per 
     n_h =  simps(mf.dndm[i:], mf.m[i:])
 
     Nq = 1/n_h * z_integral
+
+    Nq = np.clip(Nq, 0, None) #set any negative values to 0 (this can happen from recombs)
 
     #print(np.sum(z_integral*V_center_geo*dV)) #for testing purposes
 
@@ -173,19 +116,19 @@ class QLF_model:
         self.R_values = (3*self.V_values/ (4*np.pi))**(1/3)
         self.dR  = np.diff(self.R_edges)                 # width per bin
         self.PR0  = self.PV0 * (self.dV / self.dR)
-        #print('V Normalization =', self.dV * np.sum(self.PV0, axis=1)) #for testing
-        #print('R Normalization =', np.sum(self.PR0 * self.dR0, axis=1)) #for testing
-        self.F = -self.xe / np.log(1-self.xe)
-        self.R_eff = self.F[:,np.newaxis] * self.R_values[np.newaxis,:]
-        self.R_eff_edges = self.F[:,np.newaxis] * self.R_edges[np.newaxis,:]
-        self.dR_eff = np.diff(self.R_eff_edges)   
-        
-        self.PR = np.empty_like(self.PR0)    # shape (z, R)
-        for im in range(self.PR0.shape[0]):
-            # 1D interp along radius for each redshift
-            P0_slice   = self.PR0[im, :]
-            P0_eff     = np.interp(self.R_eff[im,:], self.R_values, P0_slice, left=0.0, right=0.0)
-            self.PR[im,:] = self.F[im] * P0_eff
+        print('V Normalization =', self.dV * np.sum(self.PV0, axis=1)) #for testing
+        print('R Normalization =', np.sum(self.PR0 * self.dR, axis=1)) #for testing
+
+        self.F = (-self.xe / np.log(1-self.xe))
+        # R_values = (1-d array indexed by R0)
+        # PR0 = (2-d indexed by z, P_0(R0))
+        # F = (1-d indexed by redshift)
+        # 2d array indexed by (z, R)
+        self.R_eff = self.R_values[np.newaxis,:] / self.F[:,np.newaxis]**(1/3)
+        self.V_eff = self.V_values[np.newaxis,:] / self.F[:,np.newaxis]
+        self.dR_eff = np.diff(self.R_edges / self.F[:,np.newaxis]**(1/3))
+        # PR = (2d indexed by z, P(R))
+        self.PR = self.F[:,np.newaxis]**(1/3) * self.PR0
 
         self.ps = Power_Spectra()
         self.dndm = deepcopy(mass_function_interp(self.z))
@@ -204,7 +147,7 @@ class QLF_model:
         self.xtot = (1-self.eps)+self.eps*self.xe
 
         self.n_m = simpson(y=self.dndm, x=self.m, axis=1)
-        self.X_poisson =  self.n_m * np.sum(self.PR * self.V_values * self.dR, axis=1)
+        self.X_poisson =  self.n_m * np.sum(self.PR * self.V_eff * self.dR_eff, axis=1)
         self.xe_poisson = 1-np.exp(-self.X_poisson)
 
     

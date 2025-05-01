@@ -1,11 +1,13 @@
 
 import sys
 import os
+from pathlib import Path
 
 #parent directory
-#sys.path.insert(0, os.path.abspath('..'))
+sys.path.insert(0, os.path.abspath('..'))
 
-os.chdir(os.pardir)
+
+#os.chdir(os.pardir)
 
 from core.preamble import *
 from core.my_units import *
@@ -68,7 +70,11 @@ VRO = GalaxySurvey(VRO_z, VRO_ngal, VRO_bg, 0.5)
 
 
 
-#### CMB EXPERIMENTS ####
+#### CMB SPECTRUM NOISE ####
+
+BASE_DIR = Path(__file__).resolve().parent        # .../core
+DATA_DIR = BASE_DIR / "cmb"                       # .../core/cmb
+
 
 import pandas as pd
 
@@ -80,9 +86,9 @@ def load_and_process(filepath):
 
 # File paths for data points from fig 1 of 2108.02207
 files = {
-    "cmb_lensed": "core/cmb/lensing.csv",
-    "cmb_late_ksz": "core/cmb/late-ksz.csv",
-    "cmb_reio_ksz": "core/cmb/reio-ksz.csv"
+    "cmb_lensed":  DATA_DIR / "lensing.csv",
+    "cmb_late_ksz": DATA_DIR / "late-ksz.csv",
+    "cmb_reio_ksz": DATA_DIR / "reio-ksz.csv",
 }
 
 # Create interpolators
@@ -93,15 +99,64 @@ def cmb_combined(x):
             + cmb_late_ksz(x) 
             + cmb_reio_ksz(x))
 
+
+
+
+#### CMB EXPERIMENT ####
+
+# class CMB_experiment:
+#     def __init__(self, DeltaT, theta_FWHM):
+#         self.DeltaT = DeltaT
+#         self.theta_FWHM = theta_FWHM
+
+#     def noise(self, l):
+#         return self.DeltaT**2*np.exp((l*(l+1)*(self.theta_FWHM)**2) / (8 * np.log(2)))
+    
+#     def ClTT(self, l):
+#         return cmb_combined(l)+self.noise(l)
+
+
 class CMB_experiment:
     def __init__(self, DeltaT, theta_FWHM):
-        self.DeltaT = DeltaT
-        self.theta_FWHM = theta_FWHM
+        """
+            deltaT_uK : 1-D array  [μK·rad]
+            theta_fwhm : 1-D array [rad]
+        """
 
-    def noise(self, l):
-        return self.DeltaT**2*np.exp((l*(l+1)*(self.theta_FWHM)**2) / (8 * np.log(2)))
+        self.DeltaT = np.atleast_1d(DeltaT)
+        self.theta = np.atleast_1d(theta_FWHM) 
+
+    def noise(self, ells):
+        """
+        Return combined N_ell with inverse sum over channels.
+            ells : 1-D array of multipoles
+        """
+
+        # Broadcast: (n_chan, 1)  × (1, n_ell)
+        expo = np.exp(np.outer(self.theta**2, ells*(ells+1)) / (8*np.log(2)))
+        N_ell_array =  self.DeltaT[:, None]**2 * expo                            # μK²
+
+        return 1 / np.sum(1 / N_ell_array, axis=0)
     
     def ClTT(self, l):
         return cmb_combined(l)+self.noise(l)
+
+# CMB experiment parameters from    # 2207.07660
+#freqs_GHz                 = np.array([39, 93, 145, 225, 280])
+
+#SIMONS OBSERVATORY 
+theta_fwhm_SO      = np.array([5.1, 2.2, 1.4, 1.0, 0.9])*arcmin
+deltaT_uK_SO       = np.array([36 , 8 , 10 , 22 , 54])*arcmin*(10**-6*Kelvin)
+#S4 
+theta_fwhm_S4      = np.array([5.1, 2.2, 1.4, 1.0, 0.9])*arcmin
+deltaT_uK_S4       = np.array([12.4 , 2 , 2 , 6.9 , 16.7])*arcmin*(10**-6*Kelvin)
+#HD 
+theta_fwhm_HD      = np.array([36.3, 15.3, 10.0, 6.6, 5.4])*arcsec
+deltaT_uK_HD       = np.array([3.4 , 0.6 , 0.6 , 1.9 , 4.6])*arcmin*(10**-6*Kelvin)
+
+CMB_SO = CMB_experiment(deltaT_uK_SO, theta_fwhm_SO)
+CMB_S4 = CMB_experiment(deltaT_uK_S4, theta_fwhm_S4)
+CMB_HD = CMB_experiment(deltaT_uK_HD, theta_fwhm_HD)
+
 
 

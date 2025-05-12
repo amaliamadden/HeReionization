@@ -44,15 +44,17 @@ class GalaxySurvey:
         self.mginterplist = np.array(self.mginterplist)
 
     def Mg(self, z):
-        mg_interp = interp1d(self.zarray, self.mginterplist, kind='linear', bounds_error=False, fill_value='extrapolate')
+        mg_interp = interp1d(self.zarray, self.mginterplist, kind='linear', bounds_error=False, fill_value="extrapolate")
         return mg_interp(z)
         
     def ng(self, z):
-        ngal_interp = interp1d(self.zarray, self.ngarray, kind='linear', bounds_error=False, fill_value='extrapolate')
-        return ngal_interp(z)
+        ngal_interp = interp1d(self.zarray, self.ngarray, kind='linear', bounds_error=False, fill_value="extrapolate")
+        ng =  ngal_interp(z)
+        ng[ng < 0] = np.nan
+        return ng
     
     def bg(self, z):
-        bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=False, fill_value='extrapolate')
+        bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=False, fill_value="extrapolate")
         return bg_interp(z)
     
 #MegaMapper parameters from #2207.07660

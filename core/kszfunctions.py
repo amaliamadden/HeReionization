@@ -10,6 +10,9 @@ from scipy.interpolate import RegularGridInterpolator
 from core.camb_wrapper import *
 from core. hmf_wrapper import *
 from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
+
+_mass_array = deepcopy(_mass_array)
+_dndlog10m_arrays = deepcopy(_dndlog10m_arrays)
     
 #### NFW PROFILE ####
 
@@ -148,7 +151,7 @@ def beta_g(zarray, kspace, experiment):
 def Pgg1h(kmin, kmax, experiment, zarray, n=100):
     zarray = np.sort(zarray)[::-1]
     kspace = np.logspace(np.log10(kmin), np.log10(kmax), n)
-    m =_mass_array
+    m =deepcopy(_mass_array)
     dndm = mass_function_interp(zarray)
 
     ng = experiment.ng(zarray)
@@ -203,14 +206,23 @@ def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
 
 def KSZ_coeff(bubble_model):
     xe = bubble_model.xe
-    z = bubble_model.zarray
+    z = bubble_model.z
     tau = 0.038 #does not currently include z dependence of tau
     return -TCMB0 * SigmaThompson * nH * (2+xe) * np.exp(-tau) * (1 + z)**2
 
 
-def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*Mpc**(-1), kSmax = 3*Mpc**(-1), logbins=False):
+def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*Mpc**(-1), kSmax = 3*Mpc**(-1), logbins=True):
     
-    zarray = bubble_model.zarray
+    zarray = bubble_model.z
+    ng = galaxy_survey.ng(zarray)
+
+    # Create mask where ng(zarray) > 0
+    mask = ng > 0
+
+
+    # Slice zarray using the mask
+    zarray = zarray[mask]
+
     nz = len(zarray)
 
     ##### k short part starts here!
@@ -232,8 +244,9 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*M
     #Pge0 = Pge_0(ksav, 1, 5*10**12 * MSolar, 0.5*Mpc) #need to add redshift dependence here
 
     l = chi(zarray)[:,np.newaxis]*ksvector[np.newaxis,:]
-    ClTT = cmb_experiment.ClTT(l)
-    PgeHe = bubble_model.Pge(ksav, galaxy_survey)+bubble_model.Pge_2h(ksav, galaxy_survey)
+    ClTT = cmb_experiment.ClTT(l.ravel()).reshape(l.shape)
+    PgeHe = bubble_model.Pge1h(ksav, galaxy_survey)+bubble_model.Pge2h(ksav, galaxy_survey)
+    PgeHe = PgeHe[mask]
     
     y_vals = ksvector[np.newaxis, :] * (ClTT)**-1 * Pgg_tot**-1
     y_vals = y_vals.reshape(nz, nbins, nkpoints)
@@ -251,10 +264,12 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*M
     kl_integrand = kl_space[np.newaxis, :]**2 * Pgv**2 / Pgg_totkl
     kl_integrand_repeated = np.tile(kl_integrand[:, np.newaxis, :], (1, nbins, 1))
     
-    mask = kl_space < kLmax[:,np.newaxis]
-    masked_array = kl_integrand_repeated * mask[np.newaxis, :, :]
+    mask2 = kl_space < kLmax[:,np.newaxis]
+    masked_array = kl_integrand_repeated * mask2[np.newaxis, :, :]
     kl_int = simpson(y=masked_array, x=kl_space, axis=2)  
-    outer_zarray = (KSZ_coeff(bubble_model=bubble_model)**2 * 1/H(zarray))[:,np.newaxis] * kl_int
+    coeff = KSZ_coeff(bubble_model=bubble_model)
+    coeff = coeff[mask]
+    outer_zarray = (coeff**2 * 1/H(zarray))[:,np.newaxis] * kl_int
 
     ##### putting everything together
 
@@ -272,7 +287,7 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*M
 
 def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*Mpc**(-1), kSmax = 3*Mpc**(-1), logbins=False):
 
-    zarray = bubble_model.zarray
+    zarray = bubble_model.z
     nz = len(zarray)
 
     ##### k short part starts here!
@@ -290,13 +305,14 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**
     kLmax = np.min(ksmatrix, axis=1)/3
     kLmin = 10**(-3)*Mpc**(-1)
 
+    # print("Pgg1h", Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1])
+    # print("Pgg2h", Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1])
     Pgg_tot =  Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1] + Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1]
     #Pge0 = Pge_0(ksav, 1, 5*10**12 * MSolar, 0.5*Mpc) #need to add redshift dependence here
 
     l = chi(zarray)[:,np.newaxis]*ksvector[np.newaxis,:]
-    #ClTT = cmb_experiment.noise(l)
-    ClTT = cmb_experiment.ClTT(l)
-    PgeHe = bubble_model.Pge(ksav, galaxy_survey)+bubble_model.Pge_2h(ksav, galaxy_survey)
+    ClTT = cmb_experiment.ClTT(l.ravel()).reshape(l.shape)
+    PgeHe = bubble_model.Pge1h(ksav, galaxy_survey)+bubble_model.Pge2h(ksav, galaxy_survey)
 
     y_vals = ksvector[np.newaxis, :] * (ClTT)**-1 * Pgg_tot**-1
     y_vals = y_vals.reshape(nz, nbins, nkpoints)
@@ -314,7 +330,7 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**
 
     mask = kl_space < kLmax[:,np.newaxis]
     masked_array = kl_integrand_repeated * mask[np.newaxis, :, :]
-    kl_int = simpson(y=masked_array, x=kl_space, axis=2)           
+    kl_int = simpson(y=masked_array, x=kl_space, axis=2)
     outer_zarray = (KSZ_coeff(bubble_model=bubble_model)**2 * 1/H(zarray))[:,np.newaxis] * kl_int
 
     ##### putting everything together

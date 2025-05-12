@@ -43,15 +43,15 @@ class cluster_model:
     def __init__(self, Me, zarray, zre=3.0, deltay=2.0, sigma=0.5, critical_ratio=1):
         self.Me = Me
         z_unsorted=np.atleast_1d(zarray)
-        self.zarray = np.sort(z_unsorted)[::-1]
+        self.z = np.sort(z_unsorted)[::-1]
         print("redshift ordered to earliest first")
         self.zre = zre
         self.deltay = deltay
         self.sigma = sigma
-        self.xe = xe_history(self.zarray, zre, deltay)
+        self.xe = xe_history(self.z, zre, deltay)
         self.ps = Power_Spectra()
-        self.dndm = deepcopy(mass_function_interp(self.zarray))
-        self.dndlogm = deepcopy(log_mass_function_interp(self.zarray))
+        self.dndm = deepcopy(mass_function_interp(self.z))
+        self.dndlogm = deepcopy(log_mass_function_interp(self.z))
         self.m = deepcopy(_mass_array)
         self.log10m = deepcopy(np.log10(_mass_array))
     
@@ -65,9 +65,9 @@ class cluster_model:
         self.Rb =  (np.log(1-self.xe)*3 / (4 * np.pi * -self.nb))**(1/3)
 
 
-    def Pge(self, k, experiment):
-        Ng = experiment.ng(self.zarray)
-        Mg = experiment.Mg(self.zarray)
+    def Pge1h(self, k, experiment):
+        Ng = experiment.ng(self.z)
+        Mg = experiment.Mg(self.z)
 
         #min_index = np.argmin(np.abs(self.m - self.Me))
 
@@ -87,7 +87,7 @@ class cluster_model:
     
 
     def beta_He(self, k):
-        b = halo_bias(self.zarray, self.m)
+        b = halo_bias(self.z, self.m)
 
         numerator = simpson(y=(self.dndm * b)[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
         denominator = simpson(y=self.dndm[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
@@ -96,16 +96,16 @@ class cluster_model:
             W.append(AverageW(k, self.sigma, R))
         W=np.array(W)
 
-        print(-(1-self.xe)*np.log(1-self.xe))
+        #print(-(1-self.xe)*np.log(1-self.xe))
        
         return  (-(1-self.xe)*np.log(1-self.xe)*(numerator/denominator))[:,np.newaxis]*W
     
     
-    def Pge_2h(self, k, experiment):
+    def Pge2h(self, k, experiment):
         xtot = (1-epsHe) + epsHe*self.xe
-        betag = beta_g(self.zarray, k, experiment)
+        betag = beta_g(self.z, k, experiment)
         betaHe = self.beta_He(k)
-        ps = self.ps.lin_spec(self.zarray, np.min(k), np.max(k), n=len(k))
+        ps = self.ps.lin_spec(self.z, np.min(k), np.max(k), n=len(k))
         return epsHe* self.xe[:,np.newaxis] / xtot[:,np.newaxis] * betag*betaHe*ps[1] 
     
     
@@ -118,16 +118,16 @@ class random_model:
     def __init__(self, Me, zarray, Rion, zre=3, deltay=2, sigma=0.5, critical_ratio=1):
         self.Me = Me
         z_unsorted=np.atleast_1d(zarray)
-        self.zarray = np.sort(z_unsorted)[::-1]
+        self.z = np.sort(z_unsorted)[::-1]
         print("redshift ordered to earliest first")
         self.Rion = Rion #ionisation radius of quasar
         self.zre = zre
         self.deltay = deltay
         self.sigma = sigma
-        self.xe = xe_history(zarray, zre, deltay)
+        self.xe = xe_history(self.z, zre, deltay)
         self.ps = Power_Spectra()
-        self.dndm = deepcopy(mass_function_interp(self.zarray))
-        self.dndlogm = deepcopy(log_mass_function_interp(self.zarray))
+        self.dndm = deepcopy(mass_function_interp(self.z))
+        self.dndlogm = deepcopy(log_mass_function_interp(self.z))
         self.m = deepcopy(_mass_array)
         self.log10m = deepcopy(np.log10(_mass_array))
         self.nb = -np.log(1-self.xe)*3 / (4 * np.pi * self.Rion**3)
@@ -144,9 +144,9 @@ class random_model:
         self.fhb = np.minimum(self.nb/nthreshold, 1)
 
     
-    def Pge(self, k, experiment):
-        Ng = experiment.ng(self.zarray)
-        Mg = experiment.Mg(self.zarray)
+    def Pge1h(self, k, experiment):
+        Ng = experiment.ng(self.z)
+        Mg = experiment.Mg(self.z)
 
         #note, the line below currently calculates the integral for all indices and not just the ones we need! can definitely improve here
         fge0 = simpson(y=self.dndm * self.m[np.newaxis, :] / (Mg[:,np.newaxis]*Ng[:,np.newaxis]),x=self.m,axis=1)
@@ -157,15 +157,15 @@ class random_model:
         return pge
     
     def beta_He(self, k):
-        b = halo_bias(self.zarray, self.m)
+        b = halo_bias(self.z, self.m)
         numerator = simpson(y=(self.dndm * b)[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
         denominator = simpson(y=self.dndm[:,self.i_Me:], x=self.m[self.i_Me:], axis=1)
         W = AverageW(k, self.sigma, self.Rion)       
         return  (-(1-self.xe)*np.log(1-self.xe)*(numerator/denominator))[:,np.newaxis]*W
     
-    def Pge_2h(self, k, experiment):
+    def Pge2h(self, k, experiment):
         xtot = (1-epsHe) + epsHe*self.xe
-        betag = beta_g(self.zarray, k, experiment)
+        betag = beta_g(self.z, k, experiment)
         betaHe = self.beta_He(k)
-        ps = self.ps.lin_spec(self.zarray, np.min(k), np.max(k), n=len(k))
+        ps = self.ps.lin_spec(self.z, np.min(k), np.max(k), n=len(k))
         return epsHe* self.xe[:,np.newaxis] / xtot[:,np.newaxis] * betag*betaHe*ps[1] 

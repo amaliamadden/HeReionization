@@ -13,7 +13,8 @@ import QLFmodel.qlf_interpolated as qlfi
 
 def photon_rate(L):
     #for B band
-    return 2*10**55*Second**-1*(L/(10**12*L_sun)) # per second 
+    return 1*10**55*Second**-1*(L/(10**12*L_sun)) # per second  
+    #NOTE: I HAVE MODIFIED THIS TO BE LARGER THAN THE FIDUCIAL SCALING TO SEE WHAT PARAMETER SPACE WORKS
 
 alpha_a = 2.18*10**(-12)*CentiMeter**3*Second**-1
 OmegaB = 0.0457
@@ -75,14 +76,21 @@ def xe_capped(C, z_values):
 def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per bubble volume
     
     zlist = np.linspace(zi, zf, 100)
-    xe = xe_capped(C, zlist)
+    z, xe = xe_capped(C, zlist)
+    ne = ((1)*nHe + nH) # we are going to ignore the correction from HeII reionization for now
 
-    ne = ((1+xe[1])*nHe + nH)
-    y_integral = simps(-(1+xe[0])**2 / H(xe[0]), xe[0])
-    y_t = alpha_a * ne * C * y_integral
+    #chat gpt made this very smart and fast version of my for loop code. 
+    # the code below does the integral from t_0 to t_f for all t_0
+    f   = -(1 + z)**2 / H(z)            # integrand
+    dz  = np.diff(z)                    # Δz between grid points
+    trap_seg = 0.5 * (f[1:] + f[:-1]) * dz   # area of each trapezoid
+    # cumulative sum from the right:
+    I = np.concatenate(([0], np.cumsum(trap_seg[::-1])))[::-1]
+
+    y_t = alpha_a * ne * C * I
     exp_factor = np.exp(y_t)
 
-    Z = np.tile(xe[0].reshape(-1, 1), (1, nbins))
+    Z = np.tile(z.reshape(-1, 1), (1, nbins))
     Vedges = np.logspace(np.log10(Vmin), np.log10(Vmax), nbins+1)
     dV = np.diff(Vedges)
     V_center_geo = np.sqrt(Vedges[:-1] * Vedges[1:])
@@ -99,9 +107,8 @@ def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per 
 
     Nq = np.clip(Nq, 0, None) #set any negative values to 0 (this can happen from recombs)
 
-    #print(np.sum(z_integral*V_center_geo*dV)) #for testing purposes
 
-    return V_center_geo, Nq, xe[1][-1]
+    return V_center_geo, Nq, xe[-1]
 
 
 ### QLF BUBBLE MODEL ####
@@ -116,8 +123,6 @@ class QLF_model:
         self.R_values = (3*self.V_values/ (4*np.pi))**(1/3)
         self.dR  = np.diff(self.R_edges)                 # width per bin
         self.PR0  = self.PV0 * (self.dV / self.dR)
-        print('V Normalization =', self.dV * np.sum(self.PV0, axis=1)) #for testing
-        print('R Normalization =', np.sum(self.PR0 * self.dR, axis=1)) #for testing
 
         self.F = (-self.xe / np.log(1-self.xe))
         # R_values = (1-d array indexed by R0)
@@ -173,14 +178,14 @@ class QLF_model:
         ### Now for the integral over R!
         R_integral = np.zeros((len(self.z),len(karray)))
         for i, k in enumerate(karray):
-            integrand_values = 4/3 * np.pi * W(k, self.R_values) * self.R_values**3 * self.PR
-            integral = simpson(y=integrand_values, x=self.R_values, axis=1)
+            integrand_values = 4/3 * np.pi * W(k, self.R_eff) * self.R_eff**3 * self.PR
+            integral = np.sum(integrand_values*self.dR_eff, axis=1)
             R_integral[:,i] = integral
         
         return prefactor[:, np.newaxis]*fge[:, np.newaxis]*R_integral
     
     
-    def beta_He(self, karray, intpoints=1000):
+    def beta_He(self, karray, intpoints=100):
         karray=np.atleast_1d(karray)
         M_numerator = simpson(y=self.dndm * self.b, x=self.m, axis=1)
         M_denominator = simpson(y=self.dndm, x=self.m, axis=1)
@@ -190,10 +195,10 @@ class QLF_model:
         W_average = np.zeros((len(self.z),len(karray)))
         for i, k in enumerate(karray):
             n_b = M_denominator[:, np.newaxis] * self.PR
-            numerator_integrand = self.V_values * W(k, self.R_values) * n_b
+            numerator_integrand = self.V_values * W(k, self.R_eff) * n_b
             denominator_integrand = self.V_values * n_b
-            numerator = simpson(y=numerator_integrand, x=self.R_values, axis=1)
-            denominator = simpson(y=denominator_integrand, x=self.R_values, axis=1)
+            numerator = np.sum(numerator_integrand*self.dR_eff, axis=1)
+            denominator = np.sum(denominator_integrand*self.dR_eff, axis=1)
             W_average[:,i] = numerator / denominator 
 
         return  (-(1-self.xe)*np.log(1-self.xe)*b_b)[:,np.newaxis]*W_average

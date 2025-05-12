@@ -11,10 +11,10 @@ from scipy.interpolate import RegularGridInterpolator
 import QLFmodel.qlf_interpolated as qlfi 
 
 
-def photon_rate(L):
+def photon_rate(L, alpha=1.9):
     #for B band
-    return 1*10**55*Second**-1*(L/(10**12*L_sun)) # per second  
-    #NOTE: I HAVE MODIFIED THIS TO BE LARGER THAN THE FIDUCIAL SCALING TO SEE WHAT PARAMETER SPACE WORKS
+    prefactor = 0.421644* 8.48349*10**56 * Second**-1 * 1/alpha * (228/1050)**alpha
+    return prefactor*(L/(10**12*L_sun)) # per second  
 
 alpha_a = 2.18*10**(-12)*CentiMeter**3*Second**-1
 OmegaB = 0.0457

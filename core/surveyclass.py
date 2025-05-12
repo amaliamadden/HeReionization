@@ -1,4 +1,3 @@
-
 import sys
 import os
 from pathlib import Path
@@ -101,21 +100,6 @@ def cmb_combined(x):
             + cmb_late_ksz(x) 
             + cmb_reio_ksz(x))
 
-
-
-
-#### CMB EXPERIMENT ####
-
-# class CMB_experiment:
-#     def __init__(self, DeltaT, theta_FWHM):
-#         self.DeltaT = DeltaT
-#         self.theta_FWHM = theta_FWHM
-
-#     def noise(self, l):
-#         return self.DeltaT**2*np.exp((l*(l+1)*(self.theta_FWHM)**2) / (8 * np.log(2)))
-    
-#     def ClTT(self, l):
-#         return cmb_combined(l)+self.noise(l)
 
 
 class CMB_experiment:

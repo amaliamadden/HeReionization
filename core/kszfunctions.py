@@ -230,10 +230,11 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*M
     nkpoints=30 # number of k points per ks bin
     kvecsize = nkpoints*nbins
 
-    if logbins:
-        ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
-    else:
-        ksvector = np.linspace(kSmin, kSmax, nkpoints*nbins)
+    #if logbins:
+        #ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
+    #else:
+        #ksvector = np.linspace(kSmin, kSmax, nkpoints*nbins)
+    ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
     ksmatrix = ksvector.reshape((nbins, nkpoints))
     ksav = np.mean(ksmatrix, axis=1)
     
@@ -285,7 +286,7 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*M
 
 #### DELTA PGE #####
 
-def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*Mpc**(-1), kSmax = 3*Mpc**(-1), logbins=False):
+def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**(-2)*Mpc**(-1), kSmax = 3*Mpc**(-1), logbins=True):
 
     zarray = bubble_model.z
     nz = len(zarray)
@@ -295,10 +296,12 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**
     nkpoints=30 # number of k points per ks bin
     kvecsize = nkpoints*nbins
 
-    if logbins:
-        ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
-    else:
-        ksvector = np.linspace(kSmin, kSmax, nkpoints*nbins)
+    # #linear binning is currently broken
+    #if logbins:
+        #ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
+    #else:
+        #ksvector = np.linspace(kSmin, kSmax, nkpoints*nbins)
+    ksvector = np.logspace(np.log10(kSmin), np.log10(kSmax), nkpoints*nbins)
     ksmatrix = ksvector.reshape((nbins, nkpoints))
     ksav = np.mean(ksmatrix, axis=1)
 
@@ -307,7 +310,11 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, nbins=7, kSmin = 10**
 
     # print("Pgg1h", Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1])
     # print("Pgg2h", Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1])
-    Pgg_tot =  Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1] + Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)[1]
+    pgg1h = Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)
+    pgg2h = Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)
+    npt.assert_allclose(ksvector, pgg1h[0])   # raises AssertionError if different
+    npt.assert_allclose(ksvector, pgg2h[0])
+    Pgg_tot =  pgg1h[1] + pgg2h[1]
     #Pge0 = Pge_0(ksav, 1, 5*10**12 * MSolar, 0.5*Mpc) #need to add redshift dependence here
 
     l = chi(zarray)[:,np.newaxis]*ksvector[np.newaxis,:]

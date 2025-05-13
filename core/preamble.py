@@ -1,4 +1,5 @@
 import numpy as np
+import numpy.testing as npt
 import scipy
 from scipy import stats
 from scipy.interpolate import interp1d

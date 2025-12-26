@@ -17,12 +17,12 @@ def read_qlf(filename):
     dPhi_dlogLB = a[:,4] / np.log(10.) / Mpc**3   # convert dPhi/d(log10 L) -> dPhi/d(ln L)
     return LB, dPhi_dlogLB
 
-redshifts = [2, 3, 4, 5, 6]  # etc...
-#filenames = ["QLFmodel/qc/qlf_z2.txt", "QLFmodel/qc/qlf_z3.txt", "QLFmodel/qc/qlf_z4.txt", "QLFmodel/qc/qlf_z5.txt", "QLFmodel/qc/qlf_z6.txt"]
-filenames = [
-    f"qc/qlf_z{z}.txt"
-    for z in redshifts
-]
+from pathlib import Path
+
+redshifts = [2, 3, 4, 5, 6]
+
+_data_dir = Path(__file__).resolve().parent / "qc"
+filenames = [_data_dir / f"qlf_z{z}.txt" for z in redshifts]
 
 # Read everything into Python
 all_LB   = []

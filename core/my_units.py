@@ -57,6 +57,7 @@ v0DM = 235*1000*Meter/Second
 SigmavDM = v0DM/math.sqrt(2)
 OmegaM = 0.315
 OmegaLambda = 0.685
+OmegaB = 0.048
 Yp = 0.245
 t0 = 6.586 * 10**32 * eV**-1 
 TCMB0 = 2.726*Kelvin

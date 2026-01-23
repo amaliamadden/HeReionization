@@ -41,14 +41,14 @@ def get_output_dir():
 
 def critical_density(z):
     """
-    Critical density at redshift z in M_sun / Mpc^3
+    Critical density at redshift z
     """
     rho_c = (3 * H(z)**2) / (8 * np.pi * GN)
     return rho_c
 
 def r200c(M200c, z):
     """
-    Virial radius R_200c(M,z) in Mpc, defined by:
+    Virial radius R_200c(M,z), defined by:
 
         M200c = (4π/3) * 200 * ρ_c(z) * R_200c^3
     """
@@ -161,13 +161,13 @@ def alpha_simba50(M200c):
 
 def gas_density_profile(r, M200c, z):
     """
-    Physical gas density profile ρ_gas(r | M,z) in Msun/Mpc^3
+    Comoving gas density profile ρ_gas(r | M,z)
     using the Sorini+24 fit (Simba-50).
 
     Parameters
     ----------
     r : float or array
-        Radius in Mpc.
+        Radius.
     M200c : float
         Halo mass in Msun.
     z : float
@@ -186,7 +186,7 @@ def gas_density_profile(r, M200c, z):
     logA0 = logA0_simba50(M200c)
     alpha = alpha_simba50(M200c)
     logA = logA0 + alpha * np.log10(1.0 + z)  # eq. (5)
-    rho_R = critical_density(z) * 10.0**logA
+    rho_R = critical_density(z) * (1+z)**(-3) * 10.0**logA
 
     rho = rho_R * (r / R) ** (-eta)
     if np.isscalar(r):
@@ -292,73 +292,55 @@ def baryon_mass_in_halo(M_200c, z):
     return integrated_mass
 
 
+def mass_mask_sorini(m, logM_min=11.5, logM_max=13.5):
+    logm = np.log10(m / MSolar)
+    return (logm >= logM_min) & (logm <= logM_max)
+
+
 def Pge1h(kmin, kmax, experiment, zarray, n=100):
     """
     Calculate 1-halo term of galaxy-electron cross power spectrum
     
-    P_ge^1h(k) = 1/(n̄_g ρ̄_e) ∫ dM n(M) N_g(M) M_e(M) U_g(M,k) u_e(M,k)
+    P_ge^1h(k) = 1/(n̄_g ρ̄_b) ∫ dM n(M) N_g(M) M_e(M) U_g(M,k) u_b(M,k)
 
     Now:
-    - ρ_e(r, M, z) = gas_density_profile(r, M, z)
+    - ρ_b(r, M, z) = gas_density_profile(r, M, z)
     - M_e(M, z) = ∫_{0.05 R_200c}^{R_200c} 4π r^2 ρ_e(r, M, z) dr
     """
+    rho_b = OmegaB * RhoCrit
     zarray = np.sort(zarray)[::-1]
     kspace = np.logspace(np.log10(kmin), np.log10(kmax), n)
     m = deepcopy(_mass_array)                       # halo masses
     dndm = mass_function_interp(zarray)            # shape: (len(zarray), len(m))
-    
-    ng = experiment.ng(zarray)                     # mean galaxy number density at each z
+    mask0 = mass_mask_sorini(m)
+                       # mean galaxy number density at each z
     Mg = experiment.Mg(zarray)                     # some characteristic mass from HOD
-    i_array = find_closest_index(Mg, m)
+    #i_array = find_closest_index(Mg, m)
 
-    integral = []
+    Pge1h = []
     for i, z in enumerate(zarray):
-        # If you want the local gas density instead, you can call gas_density_profile(r, m, z)
-        # but in the denominator we keep the cosmic mean ρ̄_b as before:
-        # ρ̄_b(z) = Ω_b * ρ_crit(z)
+        mask = mask0 & (m >= Mg[i])              # also enforce M >= Mg(z)
+        m_slice = m[mask]
 
-        j = i_array[i]
+        dndm_slice = dndm[i, mask]
+        Ng_slice = m_slice / Mg[i]
 
-        # Enforce M >= 1e11 Msun (or Msun/h, depending on _mass_array)
-        j_min = np.searchsorted(m, 10**11 * MSolar)
-        j_eff = max(j, j_min)
+        # effective ng consistent with this cut:
+        ng_eff = experiment.ng(z)
 
-        # Slice halo masses above both Mg(z) and 1e11 Msun
-        m_slice = m[j_eff:]
-
-        M_b = np.array([
-            baryon_mass_in_halo(M_200c=M_halo, z=z) for M_halo in m_slice
-        ])  # shape: (len(m_slice),)
-
-        # Galaxy FT (NFW profile), shape: (len(m_slice), len(kspace))
+        M_b = np.array([baryon_mass_in_halo(M_halo, z) for M_halo in m_slice])
         U_g = NFW_FT(kspace, m_slice, z)[0]
+        u_b = fourier_transform_gas_profile(kspace, m_slice, z)
 
-        # Electron/gas FT for each mass, same shape
-        u_e = fourier_transform_gas_profile(kspace, m_slice, z)
+        integrand = dndm_slice[:, None] * Ng_slice[:, None] * M_b[:, None] * U_g * u_b
+        integral_i = simpson(integrand, x=m_slice, axis=0)
+        Pge1h_i = integral_i / (ng_eff * rho_b)
+        Pge1h.append(Pge1h_i)
 
-        # Integrand: n(M) * N_g(M) * M_e(M,z) * U_g(M,k) * u_e(M,k)
-        Mg_z = Mg[i]                     # characteristic mass at this z
-        N_g_M = m_slice / Mg_z          # N_g(M,z) = M / M_g(z)
-
-        integrand_Mk = (
-            dndm[i, j:, np.newaxis]          # n(M)
-            * N_g_M[:, np.newaxis]           # N_g(M)
-            * M_b[:, np.newaxis]             # M_e(M, z)
-            * U_g                            # U_g(M, k)
-            * u_e                            # u_e(M, k)
-        )
-
-        # Integrate over mass
-        integral.append(simpson(y=integrand_Mk, x=m_slice, axis=0))
-
-    integral = np.array(integral)  # shape: (len(zarray), len(kspace))
-
-    # Mean baryon density in denominator (cosmic mean)
-    rho_b = OmegaB * RhoCrit
-
-    Pge1h_result = integral / (ng[:, np.newaxis] * rho_b)
+    Pge1h_result = np.array(Pge1h)  # shape: (len(zarray), len(kspace))
 
     return kspace, Pge1h_result
+
 
 
 
@@ -378,6 +360,7 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
     
     # Use zarray as provided
     zarray = np.asarray(zarray)
+    zarray = np.sort(zarray)[::-1]
     
     # Linear spectra
     kspace, P_lin = ps.lin_spec(zarray, kmin, kmax, n=n)

@@ -68,6 +68,8 @@ def r200c(M200c, z):
 # ---------------------------------------------------------------------
 
 MREF = 10.0**(12.5)*MSolar  # Msun
+SORINI_LOGM_MIN = 11.5
+SORINI_LOGM_MAX = 15.0
 
 # Coefficients for Simba-50 (η0_i, β_i) from Table 2
 # Index i is the polynomial order.
@@ -105,11 +107,22 @@ def poly_eval(coeffs, x):
         powers *= x
     return result
 
+
+def validate_sorini_mass_range(M200c):
+    logm = np.log10(np.asarray(M200c, dtype=float) / MSolar)
+    if np.any((logm < SORINI_LOGM_MIN) | (logm > SORINI_LOGM_MAX)):
+        raise ValueError(
+            "Sorini Simba-50 fit valid only for "
+            f"{SORINI_LOGM_MIN:.1f} <= log10(M200c/MSolar) <= {SORINI_LOGM_MAX:.1f}; "
+            f"got range [{np.nanmin(logm):.3f}, {np.nanmax(logm):.3f}]"
+        )
+
 def eta0_simba50(M200c):
     """
     Present-day slope η0(M) for Simba-50.
     M200c in Msun.
     """
+    validate_sorini_mass_range(M200c)
     x = np.log10(M200c / MREF)
     return poly_eval(ETA0_COEFFS, x)
 
@@ -118,6 +131,7 @@ def beta_simba50(M200c):
     Redshift-evolution exponent β(M) for Simba-50.
     M200c in Msun.
     """
+    validate_sorini_mass_range(M200c)
     x = np.log10(M200c / MREF)
     return poly_eval(BETA_COEFFS, x)
 
@@ -145,6 +159,7 @@ ALPHA_COEFFS = np.array([
 
 
 def logA0_simba50(M200c):
+    validate_sorini_mass_range(M200c)
     x = np.log10(M200c / MREF)
     return poly_eval(LOGA0_COEFFS, x)
 
@@ -155,6 +170,7 @@ def alpha_simba50(M200c):
 
         log A(M,z) = log A0(M) + α(M) * log10(1 + z)
     """
+    validate_sorini_mass_range(M200c)
     x = np.log10(M200c / MREF)
     return poly_eval(ALPHA_COEFFS, x)
 
@@ -178,6 +194,7 @@ def gas_density_profile(r, M200c, z):
     rho : float or array
         Gas density ρ_gas(r).
     """
+    scalar_input = np.asarray(r).ndim == 0
     r = np.atleast_1d(r).astype(float)
     R = r200c(M200c, z)
     eta = eta_simba50(M200c, z)
@@ -189,8 +206,8 @@ def gas_density_profile(r, M200c, z):
     rho_R = critical_density(z) * (1+z)**(-3) * 10.0**logA
 
     rho = rho_R * (r / R) ** (-eta)
-    if np.isscalar(r):
-        return float(rho[0])
+    if scalar_input:
+        return float(np.ravel(rho)[0])
     return rho
 
 
@@ -273,11 +290,11 @@ def fourier_transform_gas_profile(k, M_200c, z, r_max_factor=1.0, n_r=500):
         return u_k[:, 0]
     return u_k
 
-def baryon_mass_in_halo(M_200c, z):
+def baryon_mass_in_halo(M_200c, z, R_eff=1.0):
     """
     Compute M_e(M_200c, z) by integrating the gas density profile:
         M_e = ∫ 4π r^2 ρ_gas(r, M_200c, z) dr
-    from 0.05 * R_200c to R_200c.
+    from 0.05 * R_200c to R_eff * R_200c.
     """
     # Standard R_200c definition
     R_200c = r200c(M_200c,z)
@@ -288,13 +305,85 @@ def baryon_mass_in_halo(M_200c, z):
         return 4.0 * np.pi * r**2 * rho_gas
 
     r_min = 0.05 * R_200c
-    integrated_mass, error = quad(integrand, r_min, R_200c)
+    r_max = max(R_eff, 0.05) * R_200c
+    integrated_mass, error = quad(integrand, r_min, r_max)
     return integrated_mass
 
 
-def mass_mask_sorini(m, logM_min=11.5, logM_max=15.0):
+def verify_gas_density_normalization(M_200c, z, R_eff=1.0):
+    """
+    Summarize the enclosed gas mass in the fitted radial range.
+
+    Returns:
+    --------
+    integrated_mass : float
+        Gas mass enclosed between 0.05 R_200c and R_eff R_200c.
+    enclosed_fraction : float
+        Integrated mass divided by M_200c.
+    fraction_of_cosmic : float
+        Enclosed_fraction divided by the cosmic baryon fraction OmegaB/OmegaM.
+    """
+    integrated_mass = baryon_mass_in_halo(M_200c, z, R_eff=R_eff)
+    enclosed_fraction = integrated_mass / M_200c
+    cosmic_baryon_fraction = OmegaB / OmegaM
+    fraction_of_cosmic = enclosed_fraction / cosmic_baryon_fraction
+
+    print(f"Integrated gas mass (0.05-{R_eff:.2f} R_200c): {integrated_mass/MSolar:.3e} M_sun")
+    print(f"Enclosed mass fraction Mb/M_200c: {enclosed_fraction:.4%}")
+    print(f"Fraction of cosmic baryon fraction: {fraction_of_cosmic:.4%}")
+
+    return integrated_mass, enclosed_fraction, fraction_of_cosmic
+
+
+def plot_single_profile(M_200c=1e12*MSolar, z=4.0):
+    """
+    Plot a single gas density profile for a valid Sorini-fit halo mass.
+    """
+    R_200c = r200c(M_200c, z)
+
+    # Restrict the plot to the fitted radial interval used elsewhere.
+    r_over_R = np.logspace(np.log10(0.05), 0, 100)
+    r = r_over_R * R_200c
+
+    rho_gas = gas_density_profile(r, M_200c, z)
+
+    fig, ax = plt.subplots(figsize=(10, 7))
+    ax.loglog(
+        r_over_R,
+        rho_gas * kpc**3 * (1 + z)**3 / MSolar,
+        "b-",
+        linewidth=2.5,
+        label=f"M_200c = {M_200c/MSolar:.2e} M_sun, z = {z:.1f}",
+    )
+
+    ax.set_xlabel("r / R_200c", fontsize=14)
+    ax.set_ylabel("rho_gas [M_sun/ckpc^3]", fontsize=14)
+    ax.set_title(
+        f"Gas Density Profile\n(R_200c = {R_200c/Mpc:.3f} Mpc)",
+        fontsize=14,
+        fontweight="bold",
+    )
+    ax.grid(True, alpha=0.3, which="both")
+    ax.legend(fontsize=11)
+    ax.axvline(0.05, color="gray", linestyle=":", alpha=0.5, label="Fitting range")
+    ax.axvline(1.0, color="gray", linestyle=":", alpha=0.5)
+
+    plt.tight_layout()
+    return fig
+
+
+def mass_mask_sorini(m, logM_min=SORINI_LOGM_MIN, logM_max=SORINI_LOGM_MAX):
     logm = np.log10(m / MSolar)
     return (logm >= logM_min) & (logm <= logM_max)
+
+
+PGE_M200C_MIN = 5.0e11 * MSolar
+PGE_M200C_MAX = 1.0e14 * MSolar
+
+
+def mass_mask_pge(m, m_min=PGE_M200C_MIN, m_max=PGE_M200C_MAX):
+    m = np.asarray(m)
+    return (m >= m_min) & (m <= m_max)
 
 
 
@@ -313,7 +402,7 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
     kspace = np.logspace(np.log10(kmin), np.log10(kmax), n)
     m = deepcopy(_mass_array)                       # halo masses
     dndm = mass_function_interp(zarray)            # shape: (len(zarray), len(m))
-    mask0 = mass_mask_sorini(m)
+    mask0 = mass_mask_pge(m)
                        # mean galaxy number density at each z
     Mg = experiment.Mg(zarray)                     # some characteristic mass from HOD
     #i_array = find_closest_index(Mg, m)
@@ -347,7 +436,7 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
 
 def Pge2h(kmin, kmax, experiment, zarray, n=100):
     """
-    2-halo term with Sorini mass mask applied (uses mass_mask_sorini).
+    2-halo term with the dedicated P_ge halo-mass window applied.
     """
 
     zarray = np.asarray(zarray)
@@ -366,8 +455,8 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
     integral_e = []
 
     for i, z in enumerate(zarray):
-        # eligible masses: above Mg(z), above 1e11 Msun and inside Sorini mask
-        eligible = (m >= Mg[i]) & (m >= 1e11 * MSolar) & mass_mask_sorini(m)
+        # Restrict P_ge to the same notebook test range to avoid unstable low-mass fits.
+        eligible = (m >= Mg[i]) & mass_mask_pge(m)
         m_slice = m[eligible]
 
         if m_slice.size < 2:

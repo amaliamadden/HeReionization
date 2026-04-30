@@ -6,6 +6,7 @@ from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
 from core.camb_wrapper import *
 from core.kszfunctions import *
 import QLFmodel.bubble_pdf as bubble_pdf
+import QLFmodel.bubble_profiles as bubble_profiles
 import scipy
 from scipy.interpolate import RegularGridInterpolator
 import QLFmodel.qlf_interpolated as qlfi 
@@ -114,7 +115,17 @@ def N_M_V(Vmin, Vmax, nbins, zi, zf, t_q, Me, C=0): #bubble number per halo per 
 ### QLF BUBBLE MODEL ####
 
 class QLF_model:
-    def __init__(self, data_file, dV=0.01, nV=10**6):
+    def __init__(
+        self,
+        data_file,
+        dV=0.01,
+        nV=10**6,
+        bubble_profile="tanh",
+        profile_alpha=1.7,
+        profile_n_r=2048,
+        profile_n_interp=128,
+        profile_adaptive=True,
+    ):
         
         self.Me, self.z, self.C, self.xe, self.V_values, self.PV0 = bubble_pdf.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
         self.dV = dV * Mpc**3
@@ -155,12 +166,48 @@ class QLF_model:
         self.X_poisson =  self.n_m * np.sum(self.PR * self.V_eff * self.dR_eff, axis=1)
         self.xe_poisson = 1-np.exp(-self.X_poisson)
 
+        if bubble_profile not in {"top_hat", "tanh"}:
+            raise ValueError(f"Unknown bubble_profile={bubble_profile!r}. Expected 'top_hat' or 'tanh'.")
+        self.bubble_profile = bubble_profile
+        self.profile_alpha = profile_alpha
+        self.profile_n_r = profile_n_r
+        self.profile_n_interp = profile_n_interp
+        self.profile_adaptive = profile_adaptive
+        self._window_cache = {}
+
+    def _bubble_window(self, karray):
+        karray = np.atleast_1d(np.asarray(karray, dtype=float))
+        cache_key = tuple(karray.tolist())
+        if cache_key in self._window_cache:
+            return self._window_cache[cache_key]
+
+        if self.bubble_profile == "top_hat":
+            window = W(karray[np.newaxis, np.newaxis, :], self.R_eff[:, :, np.newaxis])
+            window = np.transpose(window, (0, 2, 1))
+        else:
+            nz, n_r = self.R_eff.shape
+            window = np.empty((nz, len(karray), n_r), dtype=float)
+            for iz, z in enumerate(self.z):
+                window_interp = bubble_profiles.tanh_window_interpolated_mpc(
+                    karray * Mpc,
+                    self.R_eff[iz] / Mpc,
+                    z=float(z),
+                    alpha=self.profile_alpha,
+                    n_r=self.profile_n_r,
+                    n_interp=self.profile_n_interp,
+                    adaptive=self.profile_adaptive,
+                )
+                window[iz] = window_interp.T
+
+        self._window_cache[cache_key] = window
+        return window
+
     
     def Pge1h(self, karray, experiment, intpoints=1000):
 
         prefactor = self.eps / self.xtot * (1-self.xe)
 
-        karray=np.atleast_1d(karray)
+        karray=np.atleast_1d(np.asarray(karray, dtype=float))
 
         ### First lets do the integral over M:
         Ng = experiment.ng(self.z)
@@ -176,30 +223,27 @@ class QLF_model:
             fge[valid_indices] = simpson(y=self.dndm * self.m[np.newaxis, :] / (Mg[valid_indices, np.newaxis] * Ng[valid_indices, np.newaxis]), x=self.m, axis=1)
         
         ### Now for the integral over R!
-        R_integral = np.zeros((len(self.z),len(karray)))
-        for i, k in enumerate(karray):
-            integrand_values = 4/3 * np.pi * W(k, self.R_eff) * self.R_eff**3 * self.PR
-            integral = np.sum(integrand_values*self.dR_eff, axis=1)
-            R_integral[:,i] = integral
+        window = self._bubble_window(karray)
+        volume_integrand = self.V_eff[:, np.newaxis, :] * self.PR[:, np.newaxis, :]
+        R_integral = np.sum(window * volume_integrand * self.dR_eff[:, np.newaxis, :], axis=2)
         
         return prefactor[:, np.newaxis]*fge[:, np.newaxis]*R_integral
     
     
     def beta_He(self, karray, intpoints=100):
-        karray=np.atleast_1d(karray)
+        karray=np.atleast_1d(np.asarray(karray, dtype=float))
         M_numerator = simpson(y=self.dndm * self.b, x=self.m, axis=1)
         M_denominator = simpson(y=self.dndm, x=self.m, axis=1)
 
         b_b = M_numerator / M_denominator
 
-        W_average = np.zeros((len(self.z),len(karray)))
-        for i, k in enumerate(karray):
-            n_b = M_denominator[:, np.newaxis] * self.PR
-            numerator_integrand = self.V_values * W(k, self.R_eff) * n_b
-            denominator_integrand = self.V_values * n_b
-            numerator = np.sum(numerator_integrand*self.dR_eff, axis=1)
-            denominator = np.sum(denominator_integrand*self.dR_eff, axis=1)
-            W_average[:,i] = numerator / denominator 
+        window = self._bubble_window(karray)
+        n_b = M_denominator[:, np.newaxis] * self.PR
+        numerator_integrand = self.V_eff[:, np.newaxis, :] * n_b[:, np.newaxis, :] * window
+        denominator_integrand = self.V_eff * n_b
+        numerator = np.sum(numerator_integrand * self.dR_eff[:, np.newaxis, :], axis=2)
+        denominator = np.sum(denominator_integrand * self.dR_eff, axis=1)
+        W_average = numerator / denominator[:, np.newaxis]
 
         return  (-(1-self.xe)*np.log(1-self.xe)*b_b)[:,np.newaxis]*W_average
     
@@ -210,7 +254,5 @@ class QLF_model:
         betaHe = self.beta_He(karray)
         ps = self.ps.lin_spec(self.z, np.min(karray), np.max(karray), n=len(karray))
         return self.eps/ self.xtot[:,np.newaxis] *betaHe * betag*ps[1] 
-
-
 
 

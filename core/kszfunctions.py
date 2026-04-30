@@ -407,7 +407,7 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
 
     # Redshift array from bubble model
     zarray = np.linspace(zmax, zmin, nzbins)
-    z_center = len(zarray) // 2
+    z_plot = 0.5 * (zmin + zmax)
 
     #### Short modes (kS) part #####
 
@@ -435,6 +435,13 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
     pts = np.column_stack([Z.ravel(), K.ravel()])     # (nz*nk, 2)
     PgeHe1h = PgeHe1h_interp(pts).reshape(Z.shape)        # (nz, nk)
     PgeHe2h = PgeHe2h_interp(pts).reshape(Z.shape)        # (nz, nk)
+
+    z_plot_pts = np.column_stack([
+        np.full_like(ksav, z_plot, dtype=float),
+        ksav,
+    ])
+    PgeHe1h_plot = PgeHe1h_interp(z_plot_pts)
+    PgeHe2h_plot = PgeHe2h_interp(z_plot_pts)
 
     # Long mode cutoff per bin
     kLmax = np.min(ksmatrix, axis=1) / 3
@@ -509,4 +516,4 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
     # Forecasted error ΔP_ge
     delta = (galaxy_survey.fsky / (3 * np.pi**2) * -ks_bins_integrated)**(-1/2)
 
-    return ksav, PgeHe1h[z_center], PgeHe2h[z_center], delta
+    return ksav, PgeHe1h_plot, PgeHe2h_plot, delta

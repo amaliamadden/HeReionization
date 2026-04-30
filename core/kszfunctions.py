@@ -13,6 +13,25 @@ from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
 
 _mass_array = deepcopy(_mass_array)
 _dndlog10m_arrays = deepcopy(_dndlog10m_arrays)
+
+_BETA_G_CACHE = {}
+_PGG1H_CACHE = {}
+_PGG2H_CACHE = {}
+_PGV2H_CACHE = {}
+
+
+def _array_cache_key(values):
+    arr = np.ascontiguousarray(np.atleast_1d(np.asarray(values, dtype=float)))
+    return (arr.shape, arr.dtype.str, arr.tobytes())
+
+
+def _survey_cache_key(experiment):
+    key = [type(experiment).__name__, float(getattr(experiment, "fsky", np.nan))]
+    for attr in ("zarray", "ngarray", "bgarray", "mginterplist"):
+        if hasattr(experiment, attr):
+            arr = np.ascontiguousarray(np.atleast_1d(np.asarray(getattr(experiment, attr), dtype=float)))
+            key.append((attr, arr.shape, arr.dtype.str, arr.tobytes()))
+    return tuple(key)
     
 #### NFW PROFILE ####
 
@@ -140,6 +159,12 @@ def halo_bias(zarray, marray):
 #beta_galaxy, becomes galaxy bias as k->0
 #axes are (z,m,k)
 def beta_g(zarray, kspace, experiment):
+    zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
+    kspace = np.atleast_1d(np.asarray(kspace, dtype=float))
+    cache_key = (_array_cache_key(zarray), _array_cache_key(kspace), _survey_cache_key(experiment))
+    if cache_key in _BETA_G_CACHE:
+        return _BETA_G_CACHE[cache_key].copy()
+
     Mg = experiment.Mg(zarray)
     m = _mass_array
     i_array = find_closest_index(Mg, m)
@@ -163,7 +188,8 @@ def beta_g(zarray, kspace, experiment):
     integral1 = simpson(y=dndm*m[np.newaxis,:,np.newaxis]/Mg * b * NFW, x=m, axis=1)
     result = (integral1/integral2)
     
-    return  result
+    _BETA_G_CACHE[cache_key] = result
+    return result.copy()
 
 
 
@@ -175,6 +201,17 @@ def beta_g(zarray, kspace, experiment):
 def Pgg1h(kmin, kmax, experiment, zarray, n=100):
     zarray = np.sort(zarray)[::-1]
     kspace = np.logspace(np.log10(kmin), np.log10(kmax), n)
+    cache_key = (
+        float(kmin),
+        float(kmax),
+        int(n),
+        _array_cache_key(zarray),
+        _survey_cache_key(experiment),
+    )
+    if cache_key in _PGG1H_CACHE:
+        cached_kspace, cached_pgg = _PGG1H_CACHE[cache_key]
+        return cached_kspace.copy(), cached_pgg.copy()
+
     m =deepcopy(_mass_array)
     dndm = mass_function_interp(zarray)
 
@@ -192,13 +229,25 @@ def Pgg1h(kmin, kmax, experiment, zarray, n=100):
     integral = np.array(integral)
     Pgg1h = ((ng[:,np.newaxis]**-2 * integral+1/ng[:,np.newaxis]))
 
-    return kspace, Pgg1h
+    _PGG1H_CACHE[cache_key] = (kspace, Pgg1h)
+    return kspace.copy(), Pgg1h.copy()
 
 
 #Pgg 2-halo:
 def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100):
 
     zarray = np.sort(zarray)[::-1]
+    cache_key = (
+        float(kmin),
+        float(kmax),
+        float(bv),
+        int(n),
+        _array_cache_key(zarray),
+        _survey_cache_key(experiment),
+    )
+    if cache_key in _PGG2H_CACHE:
+        cached_karray, cached_pgg = _PGG2H_CACHE[cache_key]
+        return cached_karray.copy(), cached_pgg.copy()
 
     #Linear spectra
     karray, parray = ps.lin_spec(zarray, kmin, kmax, n=n)
@@ -207,13 +256,25 @@ def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100):
 
     Pgg2h = (bg**2)[:, np.newaxis] * parray
 
-    return karray, Pgg2h
+    _PGG2H_CACHE[cache_key] = (karray, Pgg2h)
+    return karray.copy(), Pgg2h.copy()
 
 
 #Pgv
 def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
 
     zarray = np.sort(zarray)[::-1]
+    cache_key = (
+        float(kmin),
+        float(kmax),
+        float(bv),
+        int(n),
+        _array_cache_key(zarray),
+        _survey_cache_key(experiment),
+    )
+    if cache_key in _PGV2H_CACHE:
+        cached_karray, cached_pgv = _PGV2H_CACHE[cache_key]
+        return cached_karray.copy(), cached_pgv.copy()
 
     karray, parray = ps.lin_spec(zarray, kmin, kmax, n=n)
     f = ps.f(zarray, kmin, kmax)
@@ -221,7 +282,8 @@ def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
     bg = experiment.bg(zarray)
     Pgv = (bv * (1 / (1 + zarray[:, np.newaxis]) * (f[:, np.newaxis] * Hubble[:, np.newaxis]) / karray[np.newaxis, :]) * (bg[:, np.newaxis]+f[:, np.newaxis]) * parray)
 
-    return karray, Pgv
+    _PGV2H_CACHE[cache_key] = (karray, Pgv)
+    return karray.copy(), Pgv.copy()
 
 
 #-------------------------------------#
@@ -373,7 +435,8 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7,
 #### DELTA PGE #####
 
 def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 20, 
-              kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), nkbins=7, logbins=True):
+              kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), nkbins=7, logbins=True,
+              compute_pge=True):
     """
     Compute the forecasted error (ΔP_ge) on the galaxy–electron cross power spectrum 
     for a given galaxy survey, CMB experiment, and bubble model. 
@@ -394,6 +457,9 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
         Maximum short mode wavenumber. Default is 3 Mpc^-1.
     logbins : bool, optional
         Whether to bin kS logarithmically (currently always log).
+    compute_pge : bool, optional
+        If False, skip the expensive P_ge signal calculation and return None
+        for the 1-halo and 2-halo P_ge arrays. The error bars are still computed.
 
     Returns
     -------
@@ -423,25 +489,24 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
     # Average k per bin
     ksav = np.exp(np.mean(np.log(ksmatrix), axis=1))
     
-    # Galaxy–electron cross power spectrum from bubble model with original z bins
-    PgeHe_original1h = bubble_model.Pge1h(ksav, galaxy_survey)
-    PgeHe_original2h = bubble_model.Pge2h(ksav, galaxy_survey)
+    if compute_pge:
+        # Galaxy–electron cross power spectrum from bubble model with original z bins
+        PgeHe_original1h = bubble_model.Pge1h(ksav, galaxy_survey)
+        PgeHe_original2h = bubble_model.Pge2h(ksav, galaxy_survey)
 
-    # Interpolate to obtain PgeHe at new redshift bins
-    PgeHe1h_interp = RegularGridInterpolator((bubble_model.z, ksav), PgeHe_original1h, bounds_error=False, fill_value=np.nan)
-    PgeHe2h_interp = RegularGridInterpolator((bubble_model.z, ksav), PgeHe_original2h, bounds_error=False, fill_value=np.nan)
+        # Interpolate to obtain PgeHe at the plotting redshift.
+        PgeHe1h_interp = RegularGridInterpolator((bubble_model.z, ksav), PgeHe_original1h, bounds_error=False, fill_value=np.nan)
+        PgeHe2h_interp = RegularGridInterpolator((bubble_model.z, ksav), PgeHe_original2h, bounds_error=False, fill_value=np.nan)
 
-    Z, K = np.meshgrid(zarray, ksav, indexing='ij')
-    pts = np.column_stack([Z.ravel(), K.ravel()])     # (nz*nk, 2)
-    PgeHe1h = PgeHe1h_interp(pts).reshape(Z.shape)        # (nz, nk)
-    PgeHe2h = PgeHe2h_interp(pts).reshape(Z.shape)        # (nz, nk)
-
-    z_plot_pts = np.column_stack([
-        np.full_like(ksav, z_plot, dtype=float),
-        ksav,
-    ])
-    PgeHe1h_plot = PgeHe1h_interp(z_plot_pts)
-    PgeHe2h_plot = PgeHe2h_interp(z_plot_pts)
+        z_plot_pts = np.column_stack([
+            np.full_like(ksav, z_plot, dtype=float),
+            ksav,
+        ])
+        PgeHe1h_plot = PgeHe1h_interp(z_plot_pts)
+        PgeHe2h_plot = PgeHe2h_interp(z_plot_pts)
+    else:
+        PgeHe1h_plot = None
+        PgeHe2h_plot = None
 
     # Long mode cutoff per bin
     kLmax = np.min(ksmatrix, axis=1) / 3

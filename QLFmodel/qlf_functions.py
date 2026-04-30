@@ -174,6 +174,56 @@ class QLF_model:
         self.profile_n_interp = profile_n_interp
         self.profile_adaptive = profile_adaptive
         self._window_cache = {}
+        self._r_integral_cache = {}
+        self._beta_he_cache = {}
+        self._pge1h_cache = {}
+        self._pge2h_cache = {}
+        self._bubble_R_norm = np.sum(self.V_eff * self.PR * self.dR_eff, axis=1)
+
+    @staticmethod
+    def _array_cache_key(values):
+        arr = np.ascontiguousarray(np.atleast_1d(np.asarray(values, dtype=float)))
+        return (arr.shape, arr.dtype.str, arr.tobytes())
+
+    @staticmethod
+    def _experiment_cache_key(experiment):
+        key = [type(experiment).__name__, float(getattr(experiment, "fsky", np.nan))]
+        for attr in ("zarray", "ngarray", "bgarray", "mginterplist"):
+            if hasattr(experiment, attr):
+                arr = np.ascontiguousarray(np.atleast_1d(np.asarray(getattr(experiment, attr), dtype=float)))
+                key.append((attr, arr.shape, arr.dtype.str, arr.tobytes()))
+        return tuple(key)
+
+    def _bubble_window_for_z(self, karray, iz):
+        if self.bubble_profile == "top_hat":
+            window = W(karray[np.newaxis, :], self.R_eff[iz, :, np.newaxis])
+            return window.T
+
+        window = bubble_profiles.tanh_window_interpolated_mpc(
+            karray * Mpc,
+            self.R_eff[iz] / Mpc,
+            z=float(self.z[iz]),
+            alpha=self.profile_alpha,
+            n_r=self.profile_n_r,
+            n_interp=self.profile_n_interp,
+            adaptive=self.profile_adaptive,
+        )
+        return window.T
+
+    def _bubble_R_integral(self, karray):
+        karray = np.atleast_1d(np.asarray(karray, dtype=float))
+        cache_key = self._array_cache_key(karray)
+        if cache_key in self._r_integral_cache:
+            return self._r_integral_cache[cache_key]
+
+        r_integral = np.empty((len(self.z), len(karray)), dtype=float)
+        for iz in range(len(self.z)):
+            window = self._bubble_window_for_z(karray, iz)
+            weights = self.V_eff[iz] * self.PR[iz] * self.dR_eff[iz]
+            r_integral[iz] = window @ weights
+
+        self._r_integral_cache[cache_key] = r_integral
+        return r_integral
 
     def _bubble_window(self, karray):
         karray = np.atleast_1d(np.asarray(karray, dtype=float))
@@ -208,6 +258,9 @@ class QLF_model:
         prefactor = self.eps / self.xtot * (1-self.xe)
 
         karray=np.atleast_1d(np.asarray(karray, dtype=float))
+        cache_key = (self._array_cache_key(karray), self._experiment_cache_key(experiment))
+        if cache_key in self._pge1h_cache:
+            return self._pge1h_cache[cache_key].copy()
 
         ### First lets do the integral over M:
         Ng = experiment.ng(self.z)
@@ -220,39 +273,55 @@ class QLF_model:
         valid_indices = Mg <= self.Me
 
         if np.any(valid_indices):  # Check if there are any valid indices
-            fge[valid_indices] = simpson(y=self.dndm * self.m[np.newaxis, :] / (Mg[valid_indices, np.newaxis] * Ng[valid_indices, np.newaxis]), x=self.m, axis=1)
+            integrand = (
+                self.dndm[valid_indices]
+                * self.m[np.newaxis, :]
+                / (Mg[valid_indices, np.newaxis] * Ng[valid_indices, np.newaxis])
+            )
+            fge[valid_indices] = simpson(y=integrand, x=self.m, axis=1)
         
         ### Now for the integral over R!
-        window = self._bubble_window(karray)
-        volume_integrand = self.V_eff[:, np.newaxis, :] * self.PR[:, np.newaxis, :]
-        R_integral = np.sum(window * volume_integrand * self.dR_eff[:, np.newaxis, :], axis=2)
+        R_integral = self._bubble_R_integral(karray)
         
-        return prefactor[:, np.newaxis]*fge[:, np.newaxis]*R_integral
+        result = prefactor[:, np.newaxis]*fge[:, np.newaxis]*R_integral
+        self._pge1h_cache[cache_key] = result
+        return result.copy()
     
     
     def beta_He(self, karray, intpoints=100):
         karray=np.atleast_1d(np.asarray(karray, dtype=float))
+        cache_key = self._array_cache_key(karray)
+        if cache_key in self._beta_he_cache:
+            return self._beta_he_cache[cache_key].copy()
+
         M_numerator = simpson(y=self.dndm * self.b, x=self.m, axis=1)
         M_denominator = simpson(y=self.dndm, x=self.m, axis=1)
 
         b_b = M_numerator / M_denominator
 
-        window = self._bubble_window(karray)
-        n_b = M_denominator[:, np.newaxis] * self.PR
-        numerator_integrand = self.V_eff[:, np.newaxis, :] * n_b[:, np.newaxis, :] * window
-        denominator_integrand = self.V_eff * n_b
-        numerator = np.sum(numerator_integrand * self.dR_eff[:, np.newaxis, :], axis=2)
-        denominator = np.sum(denominator_integrand * self.dR_eff, axis=1)
-        W_average = numerator / denominator[:, np.newaxis]
+        R_integral = self._bubble_R_integral(karray)
+        W_average = np.divide(
+            R_integral,
+            self._bubble_R_norm[:, np.newaxis],
+            out=np.zeros_like(R_integral),
+            where=self._bubble_R_norm[:, np.newaxis] != 0,
+        )
 
-        return  (-(1-self.xe)*np.log(1-self.xe)*b_b)[:,np.newaxis]*W_average
+        result = (-(1-self.xe)*np.log(1-self.xe)*b_b)[:,np.newaxis]*W_average
+        self._beta_he_cache[cache_key] = result
+        return result.copy()
     
 
     def Pge2h(self, karray, experiment):
         karray=np.atleast_1d(karray)
+        cache_key = (self._array_cache_key(karray), self._experiment_cache_key(experiment))
+        if cache_key in self._pge2h_cache:
+            return self._pge2h_cache[cache_key].copy()
+
         betag = beta_g(self.z, karray, experiment)
         betaHe = self.beta_He(karray)
         ps = self.ps.lin_spec(self.z, np.min(karray), np.max(karray), n=len(karray))
-        return self.eps/ self.xtot[:,np.newaxis] *betaHe * betag*ps[1] 
-
+        result = self.eps/ self.xtot[:,np.newaxis] *betaHe * betag*ps[1]
+        self._pge2h_cache[cache_key] = result
+        return result.copy()
 

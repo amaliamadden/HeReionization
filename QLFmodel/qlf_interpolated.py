@@ -2,6 +2,10 @@ from core.preamble import *
 from core.my_units import *
 import scipy
 from scipy.interpolate import RegularGridInterpolator
+from core.redshift_ordering import (
+    redshift_axis_signature,
+    redshift_axis_signatures,
+)
 
 import sys
 import os
@@ -10,7 +14,7 @@ import os
 sys.path.insert(0, os.path.abspath('..'))
 
 def read_qlf(filename):
-    """Returns pair of 1-d numpy arrays (L_B/Lsol, dPhi/d(log L_B)."""
+    """Return luminosity and ``dPhi/dln(L_B)`` from a generated QLF table."""
 
     a = np.loadtxt(filename)
     LB = 10**a[:,0] * (erg/Second)           # convert ergs/sec -> L
@@ -19,10 +23,13 @@ def read_qlf(filename):
 
 from pathlib import Path
 
-redshifts = [2, 3, 4, 5, 6]
+# The bundled calculator output is available every Delta-z=0.2.  Using every
+# supplied slice avoids inventing the strongly curved high-redshift evolution
+# by interpolation between integer-redshift tables alone.
+redshifts = np.round(np.arange(2.0, 6.0 + 0.1, 0.2), 1)
 
 _data_dir = Path(__file__).resolve().parent / "qc"
-filenames = [_data_dir / f"qlf_z{z}.txt" for z in redshifts]
+filenames = [_data_dir / f"qlf_z{z:.1f}.txt" for z in redshifts]
 
 # Read everything into Python
 all_LB   = []
@@ -35,19 +42,29 @@ for fn in filenames:
 all_LB   = np.array(all_LB)     # shape = (N, ?) 
 all_dPhi = np.array(all_dPhi)   # shape = (N, ?)
 redshifts = np.array(redshifts)
+if not np.all(all_LB == all_LB[0]):
+    raise ValueError("all QLF tables must use the same luminosity grid")
+qlf_table_redshift_signatures = redshift_axis_signatures(
+    redshifts,
+    convention="latest_first",
+    luminosity_grid=all_LB,
+    luminosity_function=all_dPhi,
+)
 
 # Define the grid points
 LB_points = (redshifts, all_LB[0])
-dPhi_interpolator = RegularGridInterpolator(LB_points, all_dPhi, bounds_error=False, fill_value=None)
+dPhi_interpolator = RegularGridInterpolator(
+    LB_points,
+    all_dPhi,
+    bounds_error=True,
+)
 
-# These parameters are just used to fit the low-V and high-V
-# tails to power laws (see below)
+# Reference luminosities used to fit the faint- and bright-end tails.
 Lpow0 = 10**8
 Lpow1 = 10**13
 
 def find_exponents(Lvals, Phivals):
-    # These parameters are just used to fit the low-V and high-V
-    # tails to power laws (see below)
+    # Reference luminosities used to fit the faint- and bright-end tails.
     Lpow0 = 10**7 * L_sun
     Lpow1 = 10**16 * L_sun
 
@@ -85,20 +102,24 @@ for i, Lb in enumerate(all_LB):
 alphas = np.array(alphas)
 betas = np.array(betas)
 
-z_vals = np.array([2, 3, 4, 5, 6])
+z_vals = redshifts
+qlf_slope_redshift_signatures = redshift_axis_signatures(
+    z_vals,
+    convention="latest_first",
+    faint_end_slope=alphas,
+    bright_end_slope=betas,
+)
 
 interp_alpha = interp1d(z_vals, alphas,
                         kind='linear',
-                        bounds_error=False,       # don’t crash outside the z‐range
-                        fill_value='extrapolate') # linearly extrapolate beyond
+                        bounds_error=True)
 
 interp_beta  = interp1d(z_vals, betas,
                         kind='linear',
-                        bounds_error=False,
-                        fill_value='extrapolate')
+                        bounds_error=True)
 
 
-Lmin, Lmax = all_LB[1][0], all_LB[1][-1]
+Lmin, Lmax = all_LB[0][0], all_LB[0][-1]
 
 
 def dndlogL(zvals, Lvals):
@@ -125,6 +146,23 @@ def dndlogL(zvals, Lvals):
     high   = L >  Lmax
     within = ~(low | high)
 
+    z_coordinate = None
+    if Z.ndim == 1:
+        z_coordinate = Z
+    elif Z.ndim >= 2 and np.all(Z == Z[:, [0]]):
+        z_coordinate = Z[:, 0]
+    if z_coordinate is not None:
+        redshift_axis_signatures(
+            z_coordinate,
+            redshift_mesh=Z,
+            luminosity_mesh=L,
+            phi_at_Lmin=phi_Lmin,
+            phi_at_Lmax=phi_Lmax,
+            below_range_mask=low,
+            above_range_mask=high,
+            within_range_mask=within,
+        )
+
     # Allocate output — initialise with zeros so every cell is valid
     phi = np.zeros_like(L, dtype=float)
 
@@ -132,16 +170,36 @@ def dndlogL(zvals, Lvals):
     if np.any(low):
         alpha = interp_alpha(Z)                 # same (n_z, n_L) shape
         phi_low = phi_Lmin * (L / Lmin) ** alpha
+        if z_coordinate is not None:
+            redshift_axis_signatures(
+                z_coordinate,
+                faint_end_slope=alpha,
+                faint_end_phi=phi_low,
+            )
         phi[low] = phi_low[low]
 
     # 2. above Lmax
     if np.any(high):
         beta = interp_beta(Z)
         phi_high = phi_Lmax * (L / Lmax) ** beta
+        if z_coordinate is not None:
+            redshift_axis_signatures(
+                z_coordinate,
+                bright_end_slope=beta,
+                bright_end_phi=phi_high,
+            )
         phi[high] = phi_high[high]
 
     # 3. inside the tabulated range
     if np.any(within):
         phi[within] = dPhi_interpolator((Z[within], L[within]))
+
+    if z_coordinate is not None:
+        redshift_axis_signature(
+            phi,
+            z_coordinate,
+            axis=0,
+            name="dndlogL output",
+        )
 
     return phi

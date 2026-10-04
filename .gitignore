@@ -1,0 +1,17 @@
+# macOS and Python-generated files
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local validation and audit work
+tests/
+tmp/
+*audit*
+
+# Generated run outputs
+output/
+
+# Maintained as a separate repository
+paper/

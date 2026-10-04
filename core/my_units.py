@@ -1,6 +1,16 @@
 import math
 import numpy as np
 
+from core.cosmology import (
+    CMB_TEMPERATURE_K,
+    HELIUM_MASS_FRACTION,
+    H0_KM_S_MPC,
+    LITTLE_H,
+    OMEGA_B,
+    OMEGA_LAMBDA,
+    OMEGA_M,
+)
+
 # Notebook for user defined units. All dimensional quantities are in GeV = 1
 GeV = 1; 
 TeV = 10**3 * GeV;
@@ -42,25 +52,24 @@ MassVenus = 4.867 * 10**24 * Kg; aVenus = 0.72333 * AU;
 MassDensityEarth = 5.59 * Kg/(10 * CentiMeter)**3;
 RadiusEarth = 6371 * 10**3 * Meter;
 SigmaThompson = 6.652 * 10 **-29 * Meter**2;
-nH = 16.8*10**-2 * Meter**-3;
 L_sun = 3.828*10**26*Watt;
 
-Hubble0 = 67.8*1e3*Meter/Second/Mpc
+Hubble0 = H0_KM_S_MPC*KiloMeter/Second/Mpc
 zeq = 3250
 HubbleEq = Hubble0*math.pow(1+zeq, 3/2) 
 aeq = 1/(1 + zeq)
 RhoCrit = (3*math.pow(Hubble0,2))/(8*math.pi*GN)
-hubble0 = Hubble0/(100*10000*Meter/Second/Mpc)
-RhoDMU = 0.23*3/(8*math.pi)*math.pow(Hubble0, 2)*math.pow(MPlanck, 2)
+hubble0 = LITTLE_H
+OmegaM = OMEGA_M
+OmegaLambda = OMEGA_LAMBDA
+OmegaB = OMEGA_B
+Yp = HELIUM_MASS_FRACTION
+RhoDMU = (OmegaM-OmegaB)*RhoCrit
 RhoDMG = 0.4/math.pow(CentiMeter, 3)
 v0DM = 235*1000*Meter/Second
 SigmavDM = v0DM/math.sqrt(2)
-OmegaM = 0.315
-OmegaLambda = 0.685
-OmegaB = 0.048
-Yp = 0.245
 t0 = 6.586 * 10**32 * eV**-1 
-TCMB0 = 2.726*Kelvin
+TCMB0 = CMB_TEMPERATURE_K*Kelvin
 
 arcmin = (2*math.pi)/360/60
 arcsec = (2*math.pi)/360/3600
@@ -88,6 +97,28 @@ MuNuclear = ElectronCharge/(2 *MProton); MuBohr = ElectronCharge/(2 *MElectron);
 Angstrom  = 10**-10 * Meter;
 fm = 10**-15 * Meter;
 amu = 1.67377 * 1e-27 * Kg;
+nH = OmegaB*(1-Yp)*RhoCrit/amu
+nHe = OmegaB*Yp*RhoCrit/(4*amu)
+
+# Helium contributes one free electron while it is HeII and one additional
+# electron when it becomes HeIII.  Keep the abundance ratio and the fraction
+# of fully-ionized electrons in separate, explicitly named quantities: they
+# have different denominators and are not interchangeable.
+helium_to_hydrogen_number_ratio = nHe / nH
+helium_electron_fraction = nHe / (nH + 2*nHe)
+
+
+def mean_free_electron_density_today(x_HeIII):
+    """Return the present-day mean free-electron density for helium reionization.
+
+    ``x_HeIII`` is the fraction of helium nuclei in the doubly ionized state.
+    Hydrogen is assumed to be HII and the remaining helium to be HeII, so the
+    endpoints are ``nH + nHe`` at ``x_HeIII = 0`` and ``nH + 2*nHe`` at
+    ``x_HeIII = 1``.
+    """
+
+    x_HeIII = np.asarray(x_HeIII, dtype=float)
+    return nH + nHe * (1 + x_HeIII)
+
 barn = 10**-28 * Meter**2; fb = 10**-15 * barn;
 GF = 1.166 * 10**-5 * GeV**-2;
-

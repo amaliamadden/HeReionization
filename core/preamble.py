@@ -39,6 +39,7 @@ import camb
 from camb import model
 
 from core.my_units import *
+from core.redshift_ordering import redshift_axis_signature
 
 #COLORS (from https://tsitsul.in/blog/coloropt/):
 xgfs = [(0.25098039215686274, 0.3254901960784314, 0.8274509803921568), (0.8666666666666667, 0.7019607843137254, 0.06274509803921569), (0.7098039215686275, 0.11372549019607843, 0.0784313725490196), (0.0, 0.7450980392156863, 1.0), (0.984313725490196, 0.28627450980392155, 0.6901960784313725), (0.0, 0.6980392156862745, 0.36470588235294116), (0.792156862745098, 0.792156862745098, 0.792156862745098)]
@@ -46,18 +47,31 @@ xgfs = [(0.25098039215686274, 0.3254901960784314, 0.8274509803921568), (0.866666
 
 #### GENERAL COSMOLOGY FUNCTIONS ####
 
-h=0.7
+# Compatibility alias used by older notebooks.  The authoritative value lives
+# in core.cosmology and is imported through core.my_units above.
+h = LITTLE_H
+
+
+def _sign_elementwise_redshift_output(name, z, values):
+    """Check a one-dimensional redshift input and its elementwise output."""
+
+    redshifts = np.asarray(z, dtype=float)
+    if redshifts.ndim == 1:
+        redshift_axis_signature(values, redshifts, name=name)
+    return values
 
 #Hubble parameter
 def H(z):
-    return Hubble0 * (OmegaM * (1 + z)**3 + (1-OmegaM-OmegaLambda)*(1+z)**2+ OmegaLambda)**0.5
+    result = Hubble0 * (OmegaM * (1 + z)**3 + (1-OmegaM-OmegaLambda)*(1+z)**2+ OmegaLambda)**0.5
+    return _sign_elementwise_redshift_output("H", z, result)
 
 #comoving distance
 def chi(z):
     integrand = lambda x: 1 / H(x)
     int2 = lambda z: quad(integrand, 0, z)[0]
     vec_int = np.vectorize(int2)
-    return vec_int(z)
+    result = vec_int(z)
+    return _sign_elementwise_redshift_output("chi", z, result)
 
 #Inverse of comoving distance:
 # Calculate chi(z) for a range of z values:
@@ -67,6 +81,14 @@ for z in z_values:
     integrand = lambda zp: 1 / H(zp)
     result, _ = quad(integrand, 0, z)
     chi_values.append(result)
+
+chi_values = np.asarray(chi_values)
+chi_redshift_signature = redshift_axis_signature(
+    chi_values,
+    z_values,
+    convention="latest_first",
+    name="chi_values",
+)
     
 #Invert chi to get a redshift back:
 chi_inverse = interp1d(chi_values, z_values, kind='linear', bounds_error=False, fill_value=None)
@@ -79,14 +101,15 @@ def growth_factor(z):
     def integrand(x):
         return  H(x)**(-3)*(1+x)
     integral = np.vectorize(lambda z0: quad(integrand, z0, np.infty)[0])(z)
-    return H(z)/Hubble0 * integral * D0**(-1)
+    result = H(z)/Hubble0 * integral * D0**(-1)
+    return _sign_elementwise_redshift_output("growth_factor", z, result)
 
-def growth_factor2(z): #alternative code check?
+def growth_factor2(z):  # Independent integral cross-check of growth_factor.
     def integrand(zp): 
         return (1+zp)*(H(0)**3)/(H(zp)**3)
     E_z = H(z)/H(0)
     results = 5 * OmegaM / 2 * E_z * np.vectorize(lambda z0: quad(integrand, z0, np.inf)[0])(z)
-    return results
+    return _sign_elementwise_redshift_output("growth_factor2", z, results)
 
 #Window function
 def W(k, R):
@@ -109,13 +132,16 @@ def find_closest_index(targets, arr):
     closest_indices = np.abs(arr[:, None] - targets).argmin(axis=0)
     return closest_indices
 
-#average total electron density
+# Physical mean electron density when hydrogen and helium are fully ionized.
 def ne_tot(z):
-    OmegaB = 0.046
-    return (1-Yp/2)*OmegaB/OmegaM * RhoCrit *(1+z)**3 / MProton
+    result = (nH + 2*nHe) * (1+z)**3
+    return _sign_elementwise_redshift_output("ne_tot", z, result)
 
-epsHe = (Yp/4) / (1-Yp/2)
+# Fraction of the fully ionized electron density supplied by helium's second
+# electron.  This is the epsilon used in x_tot = (1-epsilon)+epsilon*x_HeIII.
+epsHe = helium_electron_fraction
 
 #convert between dz and dt during MD:
 def dt2dz(z):
-    return -(1+z)*H(z)
+    result = -(1+z)*H(z)
+    return _sign_elementwise_redshift_output("dt2dz", z, result)

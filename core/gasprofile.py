@@ -21,9 +21,20 @@ from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
 from core.surveyclass import *
 from core.kszfunctions import *
 from copy import deepcopy
+from core.redshift_ordering import redshift_axis_signature, redshift_axis_signatures
 
 _mass_array = deepcopy(_mass_array)
 _dndlog10m_arrays = deepcopy(_dndlog10m_arrays)
+
+
+def _sign_vector_redshift_result(name, z, values):
+    """Sign outputs whose leading axis is a one-dimensional redshift input."""
+
+    redshifts = np.asarray(z, dtype=float)
+    result = np.asarray(values)
+    if redshifts.ndim == 1 and result.ndim > 0 and result.shape[0] == redshifts.size:
+        redshift_axis_signature(result, redshifts, name=name)
+    return values
 
 def get_output_dir():
     """
@@ -44,7 +55,7 @@ def critical_density(z):
     Critical density at redshift z
     """
     rho_c = (3 * H(z)**2) / (8 * np.pi * GN)
-    return rho_c
+    return _sign_vector_redshift_result("critical_density", z, rho_c)
 
 def r200c(M200c, z):
     """
@@ -55,7 +66,7 @@ def r200c(M200c, z):
     rho_c = critical_density(z)
     R = (3.0 * M200c / (4.0 * np.pi * 200.0 * rho_c)) ** (1.0 / 3.0)
     R_com = R * (1.0 + z)  # convert to comoving Mpc
-    return R_com
+    return _sign_vector_redshift_result("r200c", z, R_com)
 
 
 # ---------------------------------------------------------------------
@@ -138,7 +149,8 @@ def beta_simba50(M200c):
 def eta_simba50(M200c, z):
     eta0 = eta0_simba50(M200c)
     beta = beta_simba50(M200c)
-    return eta0 * (1+z)**beta
+    result = eta0 * (1+z)**beta
+    return _sign_vector_redshift_result("eta_simba50", z, result)
 
 # Polynomials for the normalisation log A0(M) and α(M) (Table 3, Simba-50)
 LOGA0_COEFFS = np.array([
@@ -215,7 +227,10 @@ def fourier_transform_gas_profile(k, M_200c, z, r_max_factor=1.0, n_r=500):
     """
     Calculate the Fourier transform of the gas density profile (vectorized)
 
-    u(k|m,z) = ∫₀^R_vir dr 4πr² [sin(kr)/(kr)] [ρ(r|m,z)/m]
+    u(k|m,z) = [∫ dr 4πr² ρ(r) sin(kr)/(kr)] / [∫ dr 4πr² ρ(r)]
+
+    The transform intentionally retains only the fitted Sorini profile shape.
+    Its fitted amplitude cancels between numerator and denominator.
 
     Parameters:
     -----------
@@ -233,7 +248,8 @@ def fourier_transform_gas_profile(k, M_200c, z, r_max_factor=1.0, n_r=500):
     Returns:
     --------
     u_k : array, shape (n_m, n_k)
-        Fourier transform u(k, M) (dimensionless, normalized by mass)
+        Dimensionless Fourier transform normalized by the fitted gas mass
+        enclosed over 0.05--``r_max_factor`` times R_200c.
     """
     from scipy.integrate import simpson
 
@@ -389,22 +405,32 @@ def mass_mask_pge(m, m_min=PGE_M200C_MIN, m_max=PGE_M200C_MAX):
 
 def Pge1h(kmin, kmax, experiment, zarray, n=100):
     """
-    Calculate 1-halo term of galaxy-electron cross power spectrum
-    
-    P_ge^1h(k) = 1/(n̄_g ρ̄_b) ∫ dM n(M) N_g(M) M_e(M) U_g(M,k) u_b(M,k)
+    Calculate the shape-only 1-halo galaxy--electron cross spectrum.
 
-    Now:
-    - ρ_b(r, M, z) = gas_density_profile(r, M, z)
-    - M_e(M, z) = ∫_{0.05 R_200c}^{R_200c} 4π r^2 ρ_e(r, M, z) dr
+    The Sorini fit supplies the normalized gas-profile shape ``u_b``.  The
+    halo weight is total mass and the mean normalization is ``OmegaM*RhoCrit``;
+    consequently the fitted gas-density amplitude is not used as a retained-
+    gas fraction in this model.
     """
     #rho_b = OmegaB * RhoCrit
-    zarray = np.sort(zarray)[::-1]
+    zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
+    redshift_axis_signatures(
+        zarray,
+        convention="earliest_first",
+        requested_redshifts=np.empty(zarray.size),
+    )
     kspace = np.logspace(np.log10(kmin), np.log10(kmax), n)
     m = deepcopy(_mass_array)                       # halo masses
     dndm = mass_function_interp(zarray)            # shape: (len(zarray), len(m))
     mask0 = mass_mask_pge(m)
                        # mean galaxy number density at each z
     Mg = experiment.Mg(zarray)                     # some characteristic mass from HOD
+    redshift_axis_signatures(
+        zarray,
+        convention="earliest_first",
+        mass_function=dndm,
+        characteristic_mass=Mg,
+    )
     #i_array = find_closest_index(Mg, m)
 
     Pge1h = []
@@ -418,7 +444,6 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
         # effective ng consistent with this cut:
         ng_eff = experiment.ng(z)
 
-        #M_b = np.array([baryon_mass_in_halo(M_halo, z) for M_halo in m_slice])
         U_g = NFW_FT(kspace, m_slice, z)[0]
         u_b = fourier_transform_gas_profile(kspace, m_slice, z)
 
@@ -428,6 +453,11 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
         Pge1h.append(Pge1h_i)
 
     Pge1h_result = np.array(Pge1h)  # shape: (len(zarray), len(kspace))
+    redshift_axis_signatures(
+        zarray,
+        convention="earliest_first",
+        Pge1h=Pge1h_result,
+    )
 
     return kspace, Pge1h_result
 
@@ -439,8 +469,13 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
     2-halo term with the dedicated P_ge halo-mass window applied.
     """
 
-    zarray = np.asarray(zarray)
+    zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
     zarray = np.sort(zarray)[::-1]
+    redshift_axis_signatures(
+        zarray,
+        convention="earliest_first",
+        requested_redshifts=np.empty(zarray.size),
+    )
 
     kspace, P_lin = ps.lin_spec(zarray, kmin, kmax, n=n)
     m = deepcopy(_mass_array)
@@ -450,6 +485,15 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
 
     ng = experiment.ng(zarray)
     Mg = experiment.Mg(zarray)
+    redshift_axis_signatures(
+        zarray,
+        convention="earliest_first",
+        linear_power=P_lin,
+        mass_function=dndm,
+        halo_bias=bias,
+        galaxy_density=ng,
+        characteristic_mass=Mg,
+    )
 
     integral_g = []
     integral_e = []
@@ -483,5 +527,12 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
     integral_e = np.array(integral_e)
 
     Pge2h_result = P_lin * integral_g * integral_e
+    redshift_axis_signatures(
+        zarray,
+        convention="earliest_first",
+        galaxy_integral=integral_g,
+        electron_integral=integral_e,
+        Pge2h=Pge2h_result,
+    )
 
     return kspace, Pge2h_result

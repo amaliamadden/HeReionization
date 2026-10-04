@@ -2,15 +2,31 @@ import numpy as np
 from scipy.integrate import simpson
 from scipy.interpolate import interp1d
 from scipy.optimize import brentq
+from core.redshift_ordering import redshift_axis_signature
 
 
 def lambda0_mpc(z):
     z = np.asarray(z, dtype=float)
-    return 0.66 * (4.0 / (1.0 + z)) ** 2
+    result = 0.66 * (4.0 / (1.0 + z)) ** 2
+    if z.ndim <= 1:
+        redshift_axis_signature(
+            np.atleast_1d(result),
+            np.atleast_1d(z),
+            name="lambda0_mpc output",
+        )
+    return result
 
 
 def lambda_half_mpc(z, alpha=1.7):
-    return lambda0_mpc(z) * 2.0 ** (3.0 / alpha)
+    result = lambda0_mpc(z) * 2.0 ** (3.0 / alpha)
+    z_array = np.asarray(z, dtype=float)
+    if z_array.ndim <= 1:
+        redshift_axis_signature(
+            np.atleast_1d(result),
+            np.atleast_1d(z_array),
+            name="lambda_half_mpc output",
+        )
+    return result
 
 
 def xb_tanh(r_mpc, r_t_mpc, delta_r_mpc):

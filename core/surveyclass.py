@@ -11,6 +11,11 @@ sys.path.insert(0, os.path.abspath('..'))
 from core.preamble import *
 from core.my_units import *
 from core.kszfunctions import *
+from core.redshift_ordering import (
+    redshift_axis_signature,
+    redshift_axis_signatures,
+)
+from scipy.special import logsumexp
 
 
 #### GALAXY SURVEYS ####
@@ -19,11 +24,31 @@ from core.kszfunctions import *
 
 class GalaxySurvey:
     def __init__(self, z_values, ng_values, bg_values, fsky):
-        self.zarray = z_values
-        self.ngarray = ng_values
-        self.bgarray = bg_values
+        self.zarray = np.asarray(z_values, dtype=float)
+        self.ngarray = np.asarray(ng_values, dtype=float)
+        self.bgarray = np.asarray(bg_values, dtype=float)
         self.fsky = fsky
+        if not (
+            self.zarray.ndim == self.ngarray.ndim == self.bgarray.ndim == 1
+            and len(self.zarray) == len(self.ngarray) == len(self.bgarray)
+            and len(self.zarray) >= 2
+        ):
+            raise ValueError("survey z, number-density, and bias tables must be matching 1-D arrays")
+        if not np.all(np.isfinite(self.zarray)) or not np.all(np.diff(self.zarray) > 0):
+            raise ValueError("survey redshifts must be finite and strictly increasing")
+        if not np.all(np.isfinite(self.ngarray)) or np.any(self.ngarray <= 0):
+            raise ValueError("survey number densities must be finite and strictly positive")
+        if not np.all(np.isfinite(self.bgarray)):
+            raise ValueError("survey biases must be finite")
+        self.z_min = float(self.zarray[0])
+        self.z_max = float(self.zarray[-1])
         self.mfgs = Mass_Function()
+        self.redshift_signatures = redshift_axis_signatures(
+            self.zarray,
+            convention="latest_first",
+            ngarray=self.ngarray,
+            bgarray=self.bgarray,
+        )
 
         ng0 = []
         mf0 = []
@@ -36,25 +61,75 @@ class GalaxySurvey:
             mf0.append(self.mfgs.m)
         ng0 = np.array(ng0)
         mf0 = np.array(mf0)
+        self.redshift_signatures.update(
+            redshift_axis_signatures(
+                self.zarray,
+                convention="latest_first",
+                cumulative_halo_density=ng0,
+                halo_mass_grid=mf0,
+            )
+        )
         self.mginterplist = []
         for i in range(len(self.zarray)):
             interp = interp1d(ng0[i], mf0[i], kind='linear')
             self.mginterplist.append(interp(self.ngarray[i]))
         self.mginterplist = np.array(self.mginterplist)
+        self.redshift_signatures["mginterplist"] = redshift_axis_signature(
+            self.mginterplist,
+            self.zarray,
+            convention="latest_first",
+            name="mginterplist",
+        )
+        self._mg_interp = interp1d(self.zarray, self.mginterplist, kind="linear", bounds_error=True)
+        self._ng_interp = interp1d(self.zarray, self.ngarray, kind="linear", bounds_error=True)
+        self._bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=True)
+
+    def valid_redshift_mask(self, z):
+        """Return where redshifts lie inside the tabulated survey support."""
+        z = np.asarray(z, dtype=float)
+        return np.isfinite(z) & (z >= self.z_min) & (z <= self.z_max)
+
+    def validate_redshifts(self, z):
+        """Reject redshifts that would require extrapolating survey inputs."""
+        z = np.asarray(z, dtype=float)
+        valid = self.valid_redshift_mask(z)
+        if not np.all(valid):
+            invalid = np.atleast_1d(z)[~np.atleast_1d(valid)]
+            raise ValueError(
+                f"survey redshift(s) {invalid.tolist()} outside tabulated support "
+                f"[{self.z_min}, {self.z_max}]"
+            )
+        return z
 
     def Mg(self, z):
-        mg_interp = interp1d(self.zarray, self.mginterplist, kind='linear', bounds_error=False, fill_value="extrapolate")
-        return mg_interp(z)
+        z = self.validate_redshifts(z)
+        result = self._mg_interp(z)
+        redshift_axis_signature(
+            np.atleast_1d(result),
+            np.atleast_1d(np.asarray(z, dtype=float)),
+            name="GalaxySurvey.Mg output",
+        )
+        return result
         
     def ng(self, z):
-        ngal_interp = interp1d(self.zarray, self.ngarray, kind='linear', bounds_error=False, fill_value="extrapolate")
-        ng =  ngal_interp(z)
-        ng[ng < 0] = np.nan
+        z = self.validate_redshifts(z)
+        ng = self._ng_interp(z)
+        redshift_axis_signature(
+            np.atleast_1d(ng),
+            np.atleast_1d(np.asarray(z, dtype=float)),
+            name="GalaxySurvey.ng output",
+        )
         return ng
     
     def bg(self, z):
-        bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=False, fill_value="extrapolate")
-        return bg_interp(z)
+        z = self.validate_redshifts(z)
+        result = self._bg_interp(z)
+        redshift_axis_signature(
+            np.atleast_1d(result),
+            np.atleast_1d(np.asarray(z, dtype=float)),
+            name="GalaxySurvey.bg output",
+        )
+        return result
     
 #MegaMapper parameters from #2207.07660
 MM_z = np.array([1.9,2.6,3.45,4.45])
@@ -80,10 +155,17 @@ DATA_DIR = BASE_DIR / "cmb"                       # .../core/cmb
 import pandas as pd
 
 def load_and_process(filepath):
-    df = pd.read_csv(filepath)
-    x, y = df.iloc[:, 0].values, df.iloc[:, 1].values * 1e-12 * Kelvin**2
+    # These digitized files are headerless.  Reading the first row as a header
+    # silently discarded a genuine data point at the low-ell boundary.
+    df = pd.read_csv(filepath, header=None)
+    x = df.iloc[:, 0].to_numpy(dtype=float)
+    y = df.iloc[:, 1].to_numpy(dtype=float) * 1e-12 * Kelvin**2
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)) or not np.all(np.diff(x) > 0):
+        raise ValueError(f"invalid CMB template table: {filepath}")
     y = 2 * np.pi * y / (x * (x + 1))
-    return interp1d(x, y, kind='linear', bounds_error=False, fill_value="extrapolate")
+    if np.any(y <= 0):
+        raise ValueError(f"CMB template must be strictly positive on its support: {filepath}")
+    return interp1d(x, y, kind="linear", bounds_error=True)
 
 # File paths for data points from fig 1 of 2108.02207
 files = {
@@ -95,10 +177,35 @@ files = {
 # Create interpolators
 cmb_lensed, cmb_late_ksz, cmb_reio_ksz = (load_and_process(fp) for fp in files.values())
 
+# Only the intersection is usable because the total needs all three templates.
+CMB_ELL_MIN = max(float(interp.x[0]) for interp in (cmb_lensed, cmb_late_ksz, cmb_reio_ksz))
+CMB_ELL_MAX = min(float(interp.x[-1]) for interp in (cmb_lensed, cmb_late_ksz, cmb_reio_ksz))
+
+
+def cmb_support_mask(ells):
+    ells = np.asarray(ells, dtype=float)
+    return np.isfinite(ells) & (ells >= CMB_ELL_MIN) & (ells <= CMB_ELL_MAX)
+
+
+def validate_cmb_multipoles(ells):
+    ells = np.asarray(ells, dtype=float)
+    valid = cmb_support_mask(ells)
+    if not np.all(valid):
+        invalid = np.atleast_1d(ells)[~np.atleast_1d(valid)]
+        raise ValueError(
+            f"multipole(s) outside common digitized CMB support "
+            f"[{CMB_ELL_MIN}, {CMB_ELL_MAX}]: {invalid.tolist()}"
+        )
+    return ells
+
 def cmb_combined(x):
-    return (cmb_lensed(x) 
+    x = validate_cmb_multipoles(x)
+    result = (cmb_lensed(x)
             + cmb_late_ksz(x) 
             + cmb_reio_ksz(x))
+    if not np.all(np.isfinite(result)) or np.any(result <= 0):
+        raise ValueError("combined CMB template is non-finite or non-positive within its support")
+    return result
 
 
 
@@ -110,7 +217,34 @@ class CMB_experiment:
         """
 
         self.DeltaT = np.atleast_1d(DeltaT)
-        self.theta = np.atleast_1d(theta_FWHM) 
+        self.theta = np.atleast_1d(theta_FWHM)
+        if self.DeltaT.shape != self.theta.shape:
+            raise ValueError("DeltaT and theta_FWHM must have the same channel shape")
+        if (
+            not np.all(np.isfinite(self.DeltaT))
+            or not np.all(np.isfinite(self.theta))
+            or np.any(self.DeltaT <= 0)
+            or np.any(self.theta < 0)
+        ):
+            raise ValueError("CMB channel noise must be positive and beam widths non-negative")
+        self.ell_min = CMB_ELL_MIN
+        self.ell_max = CMB_ELL_MAX
+
+    def valid_ell_mask(self, ells):
+        return cmb_support_mask(ells)
+
+    def _log_channel_noise(self, ells):
+        ells = np.asarray(ells, dtype=float)
+        if not np.all(np.isfinite(ells)) or np.any(ells < 0):
+            raise ValueError("multipoles must be finite and non-negative")
+        return (
+            2 * np.log(self.DeltaT)[:, None]
+            + np.outer(self.theta**2, ells * (ells + 1)) / (8 * np.log(2))
+        )
+
+    def log_noise(self, ells):
+        """Log of inverse-variance-combined channel noise, without overflow."""
+        return -logsumexp(-self._log_channel_noise(ells), axis=0)
 
     def noise(self, ells):
         """
@@ -118,14 +252,22 @@ class CMB_experiment:
             ells : 1-D array of multipoles
         """
 
-        # Broadcast: (n_chan, 1)  × (1, n_ell)
-        expo = np.exp(np.outer(self.theta**2, ells*(ells+1)) / (8*np.log(2)))
-        N_ell_array =  self.DeltaT[:, None]**2 * expo                            # μK²
+        with np.errstate(over="ignore"):
+            return np.exp(self.log_noise(ells))
 
-        return 1 / np.sum(1 / N_ell_array, axis=0)
+    def inverse_ClTT(self, ells):
+        """Return 1/C_ell^TT stably, only where all CMB templates exist."""
+        ells = validate_cmb_multipoles(ells)
+        cmb = cmb_combined(ells)
+        log_total = np.logaddexp(np.log(cmb), self.log_noise(ells))
+        result = np.exp(-log_total)
+        if not np.all(np.isfinite(result)) or np.any(result <= 0):
+            raise ValueError("inverse CMB TT power is non-finite or non-positive")
+        return result
     
     def ClTT(self, l):
-        return cmb_combined(l)+self.noise(l)
+        inverse = self.inverse_ClTT(l)
+        return 1 / inverse
 
 # CMB experiment parameters from    # 2207.07660
 #freqs_GHz                 = np.array([39, 93, 145, 225, 280])
@@ -143,6 +285,3 @@ deltaT_uK_HD       = np.array([3.4 , 0.6 , 0.6 , 1.9 , 4.6])*arcmin*(10**-6*Kelv
 CMB_SO = CMB_experiment(deltaT_uK_SO, theta_fwhm_SO)
 CMB_S4 = CMB_experiment(deltaT_uK_S4, theta_fwhm_S4)
 CMB_HD = CMB_experiment(deltaT_uK_HD, theta_fwhm_HD)
-
-
-

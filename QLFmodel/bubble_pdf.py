@@ -5,6 +5,42 @@ import scipy.integrate
 import scipy.interpolate
 import matplotlib.pyplot as plt
 from core.my_units import *
+from core.redshift_ordering import redshift_axis_signatures
+
+
+def _cumulative_volume_interpolator(tvec, Gvec, Vmin, Vmax, alpha):
+    """Return a monotone interpolator for the cumulative bubble volume G(V)."""
+
+    tvec = np.asarray(tvec, dtype=float)
+    Gvec = np.asarray(Gvec, dtype=float)
+    if np.any(~np.isfinite(Gvec)) or np.any(Gvec <= 0.0):
+        raise ValueError("The cumulative bubble volume must be finite and positive")
+    if np.any(np.diff(Gvec) < 0.0):
+        raise ValueError("The cumulative bubble volume returned by the ODE is not monotone")
+
+    # Interpolating the auxiliary quantity g=G/V**(alpha+2) with an
+    # unconstrained cubic spline can overshoot once G becomes nearly flat.  At
+    # the million-bin resolution used by the paper notebook, that made many
+    # adjacent cumulative differences spuriously negative.  PCHIP applied to
+    # log(G) preserves the physical monotonicity of the cumulative integral.
+    log_G_interp = scipy.interpolate.PchipInterpolator(tvec, np.log(Gvec), extrapolate=False)
+    low_power = alpha + 2.0
+
+    def G(V, check=True):
+        values = np.asarray(V, dtype=float)
+        if check:
+            assert np.all(values >= 0.0)
+            assert np.all(values <= 1.0001 * Vmax)
+
+        result = np.zeros_like(values)
+        low = (values > 0.0) & (values < Vmin)
+        result[low] = Gvec[0] * (values[low] / Vmin) ** low_power
+        tabulated = values >= Vmin
+        result[tabulated] = np.exp(log_G_interp(np.log(np.minimum(values[tabulated], Vmax))))
+        return result.item() if result.ndim == 0 else result
+
+    return G
+
 
 def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
     # These parameters are just used to fit the low-V and high-V
@@ -82,32 +118,23 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
     tmax = np.log(Vmax)
     tvec = np.linspace(tmin, tmax, 1000)
 
-    # Gvec = output of ODE solver.
-    ret = scipy.integrate.solve_ivp(lambda t,G: volume_integrand(t), [tmin,tmax], [Vbar2], t_eval=tvec)
-    Gvec = ret.y[0]
+    # G is the cumulative integral of a non-negative function.  Building it
+    # with a cumulative quadrature preserves that mathematical monotonicity.
+    # The former default-tolerance ODE solve could undershoot in a nearly flat
+    # tail (about 0.7 percent in the failing C=5 case), which is not roundoff.
+    Gvec = Vbar2 + scipy.integrate.cumulative_trapezoid(
+        volume_integrand(tvec), tvec, initial=0.0
+    )
 
     # Check: G(Vmax) should agree with volume integral computed above with quad().
     if verbose:
         print(f'G(Vmax) = {Gvec[-1]}')
         print(f'This should be roughly equal to the mean volume {Vbar=} computed above.')
 
-    # Now we interpolate the tabluated values (tvec, Gvec), to get a function G(V).
-
-    # This is very similar to a previous step, where we interpolated (Vfile, Nfile)
-    # to get a function Nb(V), so I didn't include many comments.
-
-    # Interpolate log(V) -> log(g), where g(V) = V^(-alpha-2) G(V).
-    g_interp = scipy.interpolate.InterpolatedUnivariateSpline(tvec, np.log(Gvec) - (alpha+2) * tvec)
-
-    def g(V, check=True):
-        if check:
-            assert np.all(V >= 0)
-            assert np.all(V <= 1.0001*Vmax)
-        V = np.maximum(V, Vmin)
-        return np.exp(g_interp(np.log(V)))
-
-    def G(V, check=True):
-        return V**(alpha+2) * g(V,check=True)
+    # Interpolate the cumulative integral itself with a shape-preserving
+    # interpolator.  G(V) must be monotone because its derivative is V*N_b(V)
+    # and the bubble abundance is non-negative.
+    G = _cumulative_volume_interpolator(tvec, Gvec, Vmin, Vmax, alpha)
     
     
     """
@@ -166,6 +193,16 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
     
     G_edges = G(Vbin_edges)
     Vtot = (G_edges[1:] - G_edges[:-1])
+
+    # Shape-preserving interpolation is monotone analytically, but subtracting
+    # adjacent, nearly equal floating-point values can still produce a tiny
+    # negative zero-scale residue.  Reject anything larger than roundoff and
+    # clip only those machine-precision residues.
+    cumulative_scale = max(1.0, float(np.max(np.abs(G_edges))))
+    monotonic_tolerance = 64.0 * np.finfo(float).eps * cumulative_scale
+    if np.any(Vtot < -monotonic_tolerance):
+        raise ValueError("Interpolated cumulative bubble volume is not monotone")
+    Vtot[Vtot < 0.0] = 0.0
 
     if verbose:
         print(f'\nThis should agree with previously computed value of Vbar: {np.sum(Vtot)=}')
@@ -252,6 +289,7 @@ def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False
     row_names = rows[0]
     if verbose:
         print(f'Row names: {row_names}')
+    # ``xe`` is the legacy on-disk label for the HeIII fraction.
     assert row_names == ['tq', 'Me', 'zf', 'C', 'xe', 'bubble radius', 'N_b(V)']
 
     rows = np.array(rows[1:], dtype=float)
@@ -263,14 +301,14 @@ def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False
 
     z_switch=[]
     z_list = []
-    x_e = [] 
+    x_HeIII = []
     z_list.append(rows[0,2])
-    x_e.append(rows[0, 4])
+    x_HeIII.append(rows[0, 4])
     for i in range(len(rows)-1):
         if rows[i,2] != rows[i+1,2]:
             z_switch.append(i+1)
             z_list.append(rows[i+1,2])
-            x_e.append(rows[i + 1, 4])
+            x_HeIII.append(rows[i + 1, 4])
         else:
             continue
 
@@ -284,13 +322,26 @@ def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False
     for i, z in enumerate(z_split):
         if verbose:
             print("start z={z}")
-        V, P = bubble_PDF(z, dV=dV, nV=nV, verbose=verbose)
+        if x_HeIII[i] == 1.0:
+            # Completed helium reionization is homogeneous. There is no
+            # finite-bubble fluctuation density; retain the row and volume
+            # grid while representing that density by zeros.
+            V = dV * np.arange(2*nV if nfft is None else nfft, dtype=float) * Mpc**3
+            P = np.zeros_like(V)
+        else:
+            V, P = bubble_PDF(z, dV=dV, nV=nV, nfft=nfft, regulate=regulate, verbose=verbose)
         V_list.append(V)
         P_list.append(P)
 
     P_values = np.array(P_list)
     z_values = np.array(z_list)
     V_values = np.array(V_list[0])
+    redshift_axis_signatures(
+        z_values,
+        convention="earliest_first",
+        x_HeIII=np.asarray(x_HeIII),
+        bubble_probability=P_values,
+    )
 
     #return scipy.interpolate.RegularGridInterpolator((z_values, V_values), P_values, bounds_error=False, fill_value=0.0)
-    return M_e, z_values, C, np.array(x_e), V_values, P_values
+    return M_e, z_values, C, np.array(x_HeIII), V_values, P_values

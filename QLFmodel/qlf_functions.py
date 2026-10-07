@@ -5,6 +5,8 @@ from core.hmf_wrapper import *
 from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
 from core.camb_wrapper import *
 from core.kszfunctions import *
+from core.kszfunctions import _occupied_mass_start
+from core.mass_integrals import integrate_above_mass
 import csv
 import os
 import QLFmodel.bubble_pdf as bubble_pdf
@@ -19,20 +21,34 @@ from core.redshift_ordering import (
 
 DEFAULT_SED_ALPHA = 1.7
 
+# Quasar SED of Furlanetto & Oh, updated below 2500 A with Lusso et al. (2015):
+#   L_nu ~ nu^-0.3 (2500-4400 A), nu^-0.61 (912-2500 A), nu^-alpha (< 912 A).
+SED_OPTICAL_SLOPE = 0.3
+SED_NEAR_UV_SLOPE = 0.61
+HEII_EDGE_ANGSTROM = 228.0
+
 
 def photon_rate(L, alpha=DEFAULT_SED_ALPHA):
-    #for B band
-    prefactor = 0.421644* 8.48349*10**56 * Second**-1 * 1/alpha * (228/1050)**alpha
-    return prefactor*(L/(10**12*L_sun)) # per second  
+    """He II-ionizing photon rate for B-band luminosity L = nu L_nu(4400 A).
+
+    N = L_nu(228 A) / (h alpha), with L_nu(4400 A) = L * 4400 A / c and the
+    piecewise power-law SED above.  Natural units: h = 2 pi, c = 1.
+    """
+    sed_ratio = (
+        (HEII_EDGE_ANGSTROM / 912.0)**alpha
+        * (912.0 / 2500.0)**SED_NEAR_UV_SLOPE
+        * (2500.0 / 4400.0)**SED_OPTICAL_SLOPE
+    )
+    return sed_ratio * L * 4400 * Angstrom / (2 * np.pi) / alpha
 
 
 def photon_rate_scale(alpha, reference_alpha=DEFAULT_SED_ALPHA):
     """Ionizing photon-rate normalization relative to the reference SED slope."""
     return photon_rate(10**12*L_sun, alpha=alpha) / photon_rate(10**12*L_sun, alpha=reference_alpha)
 
-# Case-B HeIII recombination coefficient at T = 2e4 K
-# (Storey & Hummer 1995), matching the manuscript convention.
-alpha_a = 1.53*10**(-12)*CentiMeter**3*Second**-1
+# Case-B HeIII recombination coefficient at T = 1e4 K (Storey & Hummer 1995).
+alpha_B_HeIII = 1.53*10**(-12)*CentiMeter**3*Second**-1
+alpha_a = alpha_B_HeIII  # compatibility alias; this is the case-B value
 
 nbins=100
 Lmin = L_sun
@@ -48,7 +64,7 @@ def ion_rate(zvals, x_HeIII, C, sed_alpha=DEFAULT_SED_ALPHA):
     phi = (qlfi.dndlogL(zvals, L_mid).copy()[0])
     Ndot_alpha = Ndot if sed_alpha == DEFAULT_SED_ALPHA else photon_rate(L_mid, alpha=sed_alpha)
     integral = np.dot(phi * Ndot_alpha, dlogL)
-    recomb = C * alpha_a * ne * x_HeIII
+    recomb = C * alpha_B_HeIII * ne * x_HeIII
     sol = (dt2dz(zvals))**-1 * (integral/nHe - recomb)
     return sol
     
@@ -203,7 +219,7 @@ def N_M_V(
     # cumulative sum from the right:
     I = np.concatenate(([0], np.cumsum(trap_seg[::-1])))[::-1]
 
-    y_t = alpha_a * ne * C * I
+    y_t = alpha_B_HeIII * ne * C * I
     exp_factor = np.exp(y_t)
     redshift_axis_signatures(
         z,
@@ -259,8 +275,8 @@ def write_N_M_V_file(
     C=0,
     sed_alpha=DEFAULT_SED_ALPHA,
     Vmin=0.001*Mpc**3,
-    Vmax=10**7*Mpc**3,
-    nbins=1000,
+    Vmax=10**9*Mpc**3,
+    nbins=1200,
     zi=6,
 ):
     """Generate the bubble-distribution CSV used by QLF_model for one SED slope."""
@@ -323,16 +339,19 @@ class QLF_model:
     def __init__(
         self,
         data_file,
-        dV=0.01,
-        nV=10**6,
+        dV=None,
+        nV=None,
         bubble_profile="tanh",
         profile_alpha=DEFAULT_SED_ALPHA,
         profile_n_r=2048,
         profile_n_interp=128,
         profile_adaptive=True,
     ):
-        
-        self.Me, self.z, self.C, self.x_HeIII, self.V_values, self.PV0 = bubble_pdf.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
+        # dV, nV (Mpc^3) fix the fine FFT volume grid; by default it is chosen
+        # from the table so that no bubble volume is truncated or aliased.
+        (self.Me, self.z, self.C, self.x_HeIII,
+         self.V_edges, self.V_values, self.PV0) = bubble_pdf.extract_bubble_pdf(
+            data_file, dV=dV, nV=nV, verbose=False)
         self.redshift_signatures = redshift_axis_signatures(
             self.z,
             convention="earliest_first",
@@ -340,25 +359,22 @@ class QLF_model:
             xe=self.x_HeIII,
             PV0=self.PV0,
         )
-        self.dV = dV * Mpc**3
-        self.V_edges = np.arange(self.PV0.shape[1] + 1) * self.dV
+        # Volume bins are shared by all redshifts; each redshift has its own
+        # probability-weighted mean volume inside every bin.
+        self.dV = np.diff(self.V_edges)
         self.R_edges = (3*self.V_edges / (4*np.pi))**(1/3)
         self.R_values = (3*self.V_values/ (4*np.pi))**(1/3)
         self.dR  = np.diff(self.R_edges)                 # width per bin
         self.PR0  = self.PV0 * (self.dV / self.dR)
 
         self.F = overlap_factor(self.x_HeIII)
-        # R_values = (1-d array indexed by R0)
-        # PR0 = (2-d indexed by z, P_0(R0))
-        # F = (1-d indexed by redshift)
-        # 2d array indexed by (z, R)
         # At completion there is no finite-bubble fluctuation distribution.
         # Keep finite placeholder coordinates and zero its density/kernels;
         # the homogeneous, fully ionized background is carried by x_HeIII.
         finite_F = np.where(self.F > 0, self.F, 1.0)
-        self.R_eff = self.R_values[np.newaxis,:] / finite_F[:,np.newaxis]**(1/3)
-        self.V_eff = self.V_values[np.newaxis,:] / finite_F[:,np.newaxis]
-        self.dR_eff = np.diff(self.R_edges / finite_F[:,np.newaxis]**(1/3))
+        self.R_eff = self.R_values / finite_F[:,np.newaxis]**(1/3)
+        self.V_eff = self.V_values / finite_F[:,np.newaxis]
+        self.dR_eff = np.diff(self.R_edges[np.newaxis,:] / finite_F[:,np.newaxis]**(1/3), axis=1)
         # PR = (2d indexed by z, P(R))
         self.PR = self.F[:,np.newaxis]**(1/3) * self.PR0
         self.redshift_signatures.update(
@@ -389,13 +405,8 @@ class QLF_model:
                 halo_bias=self.b,
             )
         )
-        i_Me = int(np.argmin(np.abs(self.m - self.Me)))
-        if i_Me > 0:
-            self.dndm[:, :i_Me] = 0
-            self.dndlogm[:, :i_Me] = 0
-            self.m[:i_Me] = 0
-            self.log10m[:i_Me] = 0
-    
+        # Quasar hosts are halos with M >= M_e.  Mass integrals start exactly
+        # at that threshold; the mass grid and mass function stay intact.
         self.helium_electron_fraction = helium_electron_fraction
         self.eps = self.helium_electron_fraction  # compatibility alias
         self.xtot = (
@@ -403,7 +414,7 @@ class QLF_model:
             + self.helium_electron_fraction*self.x_HeIII
         )
 
-        self.n_m = simpson(y=self.dndm, x=self.m, axis=1)
+        self.n_m = self._host_mass_integral(self.dndm)
         self.X_poisson =  self.n_m * np.sum(self.PR * self.V_eff * self.dR_eff, axis=1)
         # The Poisson covering depth diverges in the homogeneous completion
         # limit; this explicit infinity yields x_HeIII_poisson=1 without 0/0.
@@ -434,6 +445,7 @@ class QLF_model:
         self._beta_he_cache = {}
         self._pge1h_cache = {}
         self._pge2h_cache = {}
+        self._galaxy_kernel_cache = {}
         self._bubble_R_norm = np.sum(self.V_eff * self.PR * self.dR_eff, axis=1)
         self.redshift_signatures["bubble_R_norm"] = redshift_axis_signature(
             self._bubble_R_norm,
@@ -441,6 +453,10 @@ class QLF_model:
             convention="earliest_first",
             name="bubble_R_norm",
         )
+
+    def _host_mass_integral(self, values):
+        """Integrate values[z, m(, ...)] over host masses M >= M_e at each redshift."""
+        return np.array([integrate_above_mass(self.m, row, self.Me) for row in values])
 
     @staticmethod
     def _array_cache_key(values):
@@ -468,7 +484,7 @@ class QLF_model:
 
     def _bubble_window_for_z(self, karray, iz):
         if self.x_HeIII[iz] == 1:
-            return np.zeros((len(karray), len(self.R_values)))
+            return np.zeros((len(karray), self.R_eff.shape[1]))
         if self.bubble_profile == "top_hat":
             window = W(karray[np.newaxis, :], self.R_eff[iz, :, np.newaxis])
             return window.T
@@ -546,66 +562,63 @@ class QLF_model:
             else np.ones_like(self.z, dtype=bool)
         )
         survey_z = self.z[survey_mask]
-        Ng = experiment.ng(survey_z)
-        Mg = experiment.Mg(survey_z)
-
-        #Make all fge entries 1 for now, since this is the case if Me < Mg
-        fge = np.ones_like(Mg)
-
-        # Identify the indices where Mg <= Me (only these will require performing the integration)
-        valid_indices = Mg <= self.Me
+        galaxy_kernel = self._host_galaxy_kernel(karray, experiment, survey_mask)
         redshift_axis_signatures(
             survey_z,
             convention="earliest_first",
             prefactor=prefactor[survey_mask],
-            galaxy_density=Ng,
-            characteristic_mass=Mg,
-            galaxy_fraction=fge,
-            integration_selection=valid_indices,
+            host_galaxy_kernel=galaxy_kernel,
         )
 
-        if np.any(valid_indices):  # Check if there are any valid indices
-            integrand = (
-                self.dndm[survey_mask][valid_indices]
-                * self.m[np.newaxis, :]
-                / (Mg[valid_indices, np.newaxis] * Ng[valid_indices, np.newaxis])
-            )
-            redshift_axis_signature(
-                integrand,
-                survey_z[valid_indices],
-                convention="earliest_first",
-                name="Pge1h mass integrand",
-            )
-            fge[valid_indices] = simpson(y=integrand, x=self.m, axis=1)
-            redshift_axis_signature(
-                fge[valid_indices],
-                survey_z[valid_indices],
-                convention="earliest_first",
-                name="Pge1h integrated galaxy fraction",
-            )
-        
         ### Now for the integral over R!
         R_integral = self._bubble_R_integral(karray)
-        
+
         result = np.full((len(self.z), len(karray)), np.nan, dtype=float)
         result[survey_mask] = (
             prefactor[survey_mask, np.newaxis]
-            * fge[:, np.newaxis]
+            * galaxy_kernel
             * R_integral[survey_mask]
         )
         self._record_redshift_signature("Pge1h", result)
         self._pge1h_cache[cache_key] = result
         return result.copy()
-    
-    
+
+    def _host_galaxy_kernel(self, karray, experiment, survey_mask):
+        """Galaxy weight of the 1-halo term on (survey redshift, k).
+
+        (1/n_g^HOD) int_{M >= M_e} dM n(M) [<N_c> + <N_s> u_g(M, k)]: the
+        galaxies that live in quasar-host halos, centrals at the halo centre
+        and satellites with the NFW profile.
+        """
+        cache_key = (self._array_cache_key(karray), self._experiment_cache_key(experiment))
+        if cache_key in self._galaxy_kernel_cache:
+            return self._galaxy_kernel_cache[cache_key]
+        survey_indices = np.flatnonzero(survey_mask)
+        thresholds = np.atleast_1d(experiment.log10_mstellar_thr(self.z[survey_mask]))
+        kernel = np.empty((len(survey_indices), len(karray)))
+        for row, (iz, thr) in enumerate(zip(survey_indices, thresholds)):
+            z = self.z[iz]
+            occupied = _occupied_mass_start(self.m, z, thr)
+            ng_hod = simpson(self.dndm[iz, occupied:] * galaxy_occupation(self.m[occupied:], z, thr),
+                             x=self.m[occupied:])
+            start = max(int(np.searchsorted(self.m, self.Me)) - 1, occupied)
+            galaxy_profile = NFW_FT(karray, self.m[start:], z)[0]
+            kernel[row] = integrate_above_mass(
+                self.m[start:],
+                self.dndm[iz, start:, np.newaxis] * galaxy_occupation(self.m[start:], z, thr, galaxy_profile),
+                max(self.Me, self.m[start]),
+            ) / ng_hod
+        self._galaxy_kernel_cache[cache_key] = kernel
+        return kernel
+
     def beta_He(self, karray, intpoints=100):
         karray=np.atleast_1d(np.asarray(karray, dtype=float))
         cache_key = self._array_cache_key(karray)
         if cache_key in self._beta_he_cache:
             return self._beta_he_cache[cache_key].copy()
 
-        M_numerator = simpson(y=self.dndm * self.b, x=self.m, axis=1)
-        M_denominator = simpson(y=self.dndm, x=self.m, axis=1)
+        M_numerator = self._host_mass_integral(self.dndm * self.b)
+        M_denominator = self._host_mass_integral(self.dndm)
 
         b_b = M_numerator / M_denominator
 
@@ -648,20 +661,28 @@ class QLF_model:
         survey_z = self.z[survey_mask]
         betag = beta_g(survey_z, karray, experiment)
         betaHe = self.beta_He(karray)
-        ps = self.ps.lin_spec(survey_z, np.min(karray), np.max(karray), n=len(karray))
+        # Evaluate P_lin at exactly these wavenumbers, whatever their spacing:
+        # CAMB returns a logarithmic grid, so interpolate a dense one in log k.
+        k_grid, p_grid = self.ps.lin_spec(
+            survey_z, np.min(karray) / 1.001, np.max(karray) * 1.001,
+            n=max(8 * len(karray), 128),
+        )
+        linear_power = np.exp(np.array([
+            np.interp(np.log(karray), np.log(k_grid), np.log(row)) for row in p_grid
+        ]))
         redshift_axis_signatures(
             survey_z,
             convention="earliest_first",
             galaxy_kernel=betag,
             helium_kernel=betaHe[survey_mask],
-            linear_power=ps[1],
+            linear_power=linear_power,
         )
         result = np.full((len(self.z), len(karray)), np.nan, dtype=float)
         result[survey_mask] = (
             self.helium_electron_fraction / self.xtot[survey_mask, np.newaxis]
             * betaHe[survey_mask]
             * betag
-            * ps[1]
+            * linear_power
         )
         self._record_redshift_signature("Pge2h", result)
         self._pge2h_cache[cache_key] = result

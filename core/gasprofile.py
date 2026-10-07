@@ -79,8 +79,39 @@ def r200c(M200c, z):
 # ---------------------------------------------------------------------
 
 MREF = 10.0**(12.5)*MSolar  # Msun
-SORINI_LOGM_MIN = 11.5
-SORINI_LOGM_MAX = 15.0
+# Mass range of the Sorini et al. (2024) fits; they exclude M200c > 1e14 Msun.
+SORINI_LOGM_MIN = 11.0
+SORINI_LOGM_MAX = 14.0
+
+
+def m200c_from_mvir(Mvir, z, A=7.85, alpha=-0.081, beta=-0.71):
+    """Convert virial masses to M_200c for an NFW halo.
+
+    The halo model's masses use the hmf ``SOVirial`` definition, while the
+    Sorini fits are written in terms of M_200c and R_200c.  The conversion
+    uses the same Duffy et al. (2008) virial concentration as
+    ``kszfunctions.NFW_FT``.
+    """
+    Mvir = np.asarray(Mvir, dtype=float)
+    concentration = A * (Mvir / (2e12 * h**(-1) * MSolar))**alpha * (1 + z)**beta
+    delta_vir = virial_overdensity_crit(z)
+
+    def enclosed(x):
+        return np.log1p(x) - x / (1 + x)
+
+    def mean_overdensity(x):
+        return delta_vir * enclosed(x) / enclosed(concentration) * (concentration / x)**3
+
+    # Mean enclosed overdensity decreases outward; bisect for 200 critical.
+    low = np.full_like(concentration, 1e-3) * concentration
+    high = 10.0 * concentration
+    for _ in range(80):
+        middle = 0.5 * (low + high)
+        inside = mean_overdensity(middle) > 200.0
+        low = np.where(inside, middle, low)
+        high = np.where(inside, high, middle)
+    x200 = 0.5 * (low + high)
+    return Mvir * enclosed(x200) / enclosed(concentration)
 
 # Coefficients for Simba-50 (η0_i, β_i) from Table 2
 # Index i is the polynomial order.
@@ -423,31 +454,30 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
     m = deepcopy(_mass_array)                       # halo masses
     dndm = mass_function_interp(zarray)            # shape: (len(zarray), len(m))
     mask0 = mass_mask_pge(m)
-                       # mean galaxy number density at each z
-    Mg = experiment.Mg(zarray)                     # some characteristic mass from HOD
+    thresholds = experiment.log10_mstellar_thr(zarray)   # HOD stellar-mass threshold
     redshift_axis_signatures(
         zarray,
         convention="earliest_first",
         mass_function=dndm,
-        characteristic_mass=Mg,
+        stellar_mass_threshold=thresholds,
     )
     #i_array = find_closest_index(Mg, m)
 
     Pge1h = []
     for i, z in enumerate(zarray):
-        mask = mask0 & (m >= Mg[i])              # also enforce M >= Mg(z)
+        m200 = m200c_from_mvir(m, z)
+        mask = mass_mask_pge(m200)
         m_slice = m[mask]
 
         dndm_slice = dndm[i, mask]
-        Ng_slice = m_slice / Mg[i]
 
         # effective ng consistent with this cut:
         ng_eff = experiment.ng(z)
 
         U_g = NFW_FT(kspace, m_slice, z)[0]
-        u_b = fourier_transform_gas_profile(kspace, m_slice, z)
+        u_b = fourier_transform_gas_profile(kspace, m200[mask], z)
 
-        integrand = dndm_slice[:, None] * Ng_slice[:, None] * m_slice[:, None] * U_g * u_b
+        integrand = dndm_slice[:, None] * m_slice[:, None] * galaxy_occupation(m_slice, z, thresholds[i], U_g) * u_b
         integral_i = simpson(integrand, x=m_slice, axis=0)
         Pge1h_i = integral_i / (ng_eff * OmegaM*RhoCrit)
         Pge1h.append(Pge1h_i)
@@ -484,7 +514,7 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
     bias = halo_bias(zarray, m)
 
     ng = experiment.ng(zarray)
-    Mg = experiment.Mg(zarray)
+    thresholds = experiment.log10_mstellar_thr(zarray)
     redshift_axis_signatures(
         zarray,
         convention="earliest_first",
@@ -492,7 +522,7 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
         mass_function=dndm,
         halo_bias=bias,
         galaxy_density=ng,
-        characteristic_mass=Mg,
+        stellar_mass_threshold=thresholds,
     )
 
     integral_g = []
@@ -500,7 +530,8 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
 
     for i, z in enumerate(zarray):
         # Restrict P_ge to the same notebook test range to avoid unstable low-mass fits.
-        eligible = (m >= Mg[i]) & mass_mask_pge(m)
+        m200 = m200c_from_mvir(m, z)
+        eligible = mass_mask_pge(m200)
         m_slice = m[eligible]
 
         if m_slice.size < 2:
@@ -514,12 +545,11 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
 
         # Galaxy term
         U_g = NFW_FT(kspace, m_slice, z)[0]
-        N_g_M = m_slice / Mg[i]
-        integrand_g = dndm_slice[:, np.newaxis] * bias_slice[:, np.newaxis] * N_g_M[:, np.newaxis] * U_g / ng[i]
+        integrand_g = dndm_slice[:, np.newaxis] * bias_slice[:, np.newaxis] * galaxy_occupation(m_slice, z, thresholds[i], U_g) / ng[i]
         integral_g.append(simpson(y=integrand_g, x=m_slice, axis=0))
 
         # Electron/gas term
-        u_e = fourier_transform_gas_profile(kspace, m_slice, z)
+        u_e = fourier_transform_gas_profile(kspace, m200[eligible], z)
         integrand_e = dndm_slice[:, np.newaxis] * bias_slice[:, np.newaxis] * m_slice[:, np.newaxis] * u_e / (OmegaM * RhoCrit)
         integral_e.append(simpson(y=integrand_e, x=m_slice, axis=0))
 

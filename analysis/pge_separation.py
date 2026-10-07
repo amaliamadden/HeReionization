@@ -23,9 +23,10 @@ if str(ROOT) not in sys.path:
 os.environ.setdefault('MPLBACKEND', 'Agg')
 os.environ.setdefault('MPLCONFIGDIR', '/tmp/he_reionization_matplotlib')
 
-MODEL_FILE = ROOT / 'QLFmodel/data_files/Nb_tq_4_Me_11.5_C_5_alpha_1.7.csv'
-MODEL_OPTIONS = dict(dV=.01, nV=10**5, bubble_profile='tanh', profile_alpha=1.7,
-                     profile_n_r=128, profile_n_interp=24, profile_adaptive=True)
+# Headline model: the most optimistic parameters compatible with existing
+# constraints (alpha=2.3, C=2, t_q=1e4 yr; analysis/optimistic_scan.py).
+MODEL_FILE = ROOT / 'QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv'
+MODEL_OPTIONS = dict(bubble_profile='tanh', profile_alpha=2.3)
 CASE_LABELS = dict(vro_so='VRO / CMB-SO', vro_s4='VRO / CMB-S4', mm_hd='MegaMapper / CMB-HD')
 CASE_COLORS = dict(vro_so='#4565b0', vro_s4='#b64b36', mm_hd='#24815a')
 
@@ -295,7 +296,7 @@ def make_plots(cubes, results):
     with PdfPages(output) as pdf:
         spectrum_page(pdf, {key:(3.1,4.1) for key in cubes},
                       'Can the gas and reionization spectra be separated?',
-                      r'Current Figure 7 interval | $\alpha=1.7$, $\bar C=5$, $t_q=10^4$ yr, $M_e=5\times10^{11}\,M_\odot$')
+                      r'Current Figure 7 interval | $\alpha=2.3$, $\bar C=2$, $t_q=10^4$ yr, $M_e=10^{12}\,M_\odot$')
         intervals = {key:(r['best_marginalized']['zmin'],r['best_marginalized']['zmax'])
                      for key,r in results['cases'].items()}
         spectrum_page(pdf, intervals, 'Best narrow redshift bin for separation',

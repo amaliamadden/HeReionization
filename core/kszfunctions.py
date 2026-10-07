@@ -10,6 +10,7 @@ from scipy.interpolate import RegularGridInterpolator
 from core.camb_wrapper import *
 from core. hmf_wrapper import *
 from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
+from scipy.special import erfc
 from core.redshift_ordering import (
     redshift_axis_signature,
     redshift_axis_signatures,
@@ -51,8 +52,22 @@ def _spherical_sinc(x):
     """Return sin(x) / x, including its continuous value at x = 0."""
     return np.sinc(np.asarray(x) / np.pi)
 
+def virial_overdensity_crit(z):
+    """Bryan & Norman (1998) virial overdensity relative to the critical density.
+
+    The hmf ``SMT`` mass function uses this ``SOVirial`` definition, so the
+    halo masses throughout the halo model are virial masses.  The default
+    NFW concentration parameters below are the Duffy et al. (2008) values for
+    that same virial definition.
+    """
+    z = np.asarray(z, dtype=float)
+    omega_m_z = OmegaM * (1 + z)**3 / (OmegaM * (1 + z)**3 + OmegaLambda)
+    x = omega_m_z - 1
+    return 18 * np.pi**2 + 82 * x - 39 * x**2
+
+
 #position space NFW density profile
-def NFW_rho_r(r, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=200):
+def NFW_rho_r(r, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=None):
     """Navarro–Frenk–White (NFW) density profile in real/position space.
 
 
@@ -66,8 +81,9 @@ def NFW_rho_r(r, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=200):
     Redshift at which to evaluate the profile.
     A, alpha, beta : floats
     Concentration–mass relation parameters c(m, z) = A * (m/M0)^alpha * (1+z)^beta.
-    Delta_c : float
-    Overdensity definition for virial mass (usually 200).
+    Delta_c : float, optional
+    Halo overdensity relative to the critical density.  The default is the
+    virial overdensity matching the mass function and concentration relation.
 
 
 Returns
@@ -75,17 +91,18 @@ Returns
 rho(r) : array_like
 NFW density at radius r.
 """
+    Delta = virial_overdensity_crit(z) if Delta_c is None else Delta_c
     rho_c =  3 * H(z)**2 / (8 * np.pi * GN)
-    r_vir = (m / (200 * rho_c * 4/3 * np.pi))**(1/3)
+    r_vir = (m / (Delta * rho_c * 4/3 * np.pi))**(1/3)
     c_m = A * (m / (2*10**(12)*h**(-1)*MSolar))**alpha * (1+z)**beta
     rs = r_vir / c_m
-    delta_c = Delta_c / 3 * c_m**3 / (np.log(1+c_m)-c_m/(1+c_m))
+    delta_c = Delta / 3 * c_m**3 / (np.log(1+c_m)-c_m/(1+c_m))
     rho_s = delta_c * rho_c
     return rho_s / ((r/rs)*(1+r/rs)**2)
 
 
 #fourier transform of NFW profile
-def NFW_FT(k_vals, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=200):
+def NFW_FT(k_vals, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=None):
     """Spherical Fourier transform of the NFW profile.
 
 
@@ -122,11 +139,12 @@ def NFW_FT(k_vals, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=200):
             for start in range(0, len(k_vals), 64)
         ], axis=2)
     m = m[np.newaxis,:]
+    Delta = (virial_overdensity_crit(z) if Delta_c is None else np.full_like(z, Delta_c))[:, np.newaxis]
     rho_c = (3 * H(z)**2 / (8 * np.pi * GN))[:, np.newaxis]
-    r_vir = (m / (200 * rho_c * 4/3 * np.pi))**(1/3)
+    r_vir = (m / (Delta * rho_c * 4/3 * np.pi))**(1/3)
     c_m = A * (m / (2*10**(12)*h**(-1)*MSolar))**alpha * (1+z[:,np.newaxis])**beta
     rs = (r_vir / c_m)[:, :, np.newaxis, np.newaxis]
-    delta_c = Delta_c / 3 * c_m**3 / (np.log(1+c_m)-c_m/(1+c_m))
+    delta_c = Delta / 3 * c_m**3 / (np.log(1+c_m)-c_m/(1+c_m))
     rho_s = (delta_c * rho_c)[:, :, np.newaxis, np.newaxis]
     redshift_axis_signatures(
         z,
@@ -173,7 +191,9 @@ ps = Power_Spectra()
 #### BIAS PARAMETERS ####
 
 DELTA_COLLAPSE = 1.686
-SHETH_TORMEN_A = 0.75
+# Same a and p as the hmf "SMT" mass function, so the bias is its
+# peak-background-split counterpart.
+SHETH_TORMEN_A = 0.707
 SHETH_TORMEN_P = 0.3
 
 def sigma_2(zarray, marray):
@@ -244,9 +264,121 @@ def halo_bias(zarray, marray):
     )
     return result
 
-#beta_galaxy, becomes galaxy bias as k->0
-#axes are (z,m,k)
+#### GALAXY HOD ####
+# Following Smith et al. (2018): the Leauthaud et al. (2011, 2012) HOD with the
+# Behroozi et al. (2010) stellar-to-halo mass relation, as implemented in hmvec.
+# Centrals sit at the halo centre, satellites follow the NFW profile, and the
+# two are maximally correlated (a satellite requires a central).  Each survey
+# fixes the stellar-mass threshold m_*^thr(z) by matching its number density.
+SIGMA_LOG_MSTELLAR = 0.2
+# Leauthaud et al. (2012) SIG_MOD1, median redshift bin:
+# M_sat = 1e12 Msun B_sat (M_thr/1e12 Msun)^beta_sat, and likewise for M_cut,
+# where M_thr is the halo mass whose mean stellar mass equals m_*^thr.
+SATELLITE_ALPHA = 1.0
+SATELLITE_B, SATELLITE_BETA = 9.04, 0.74
+CUTOFF_B, CUTOFF_BETA = 1.65, 0.59
+# Behroozi et al. (2010) Table 2 fits for z <= 0.8 and 0.8 < z <= 4.
+_BEHROOZI10 = {
+    "low_z": dict(log10_mstar0=10.72, mstar0_a=0.55, log10_m1=12.35, m1_a=0.28,
+                  beta=0.44, beta_a=0.18, delta=0.57, delta_a=0.17, gamma=1.56, gamma_a=2.51),
+    "high_z": dict(log10_mstar0=11.09, mstar0_a=0.56, log10_m1=12.27, m1_a=-0.84,
+                   beta=0.65, beta_a=0.31, delta=0.56, delta_a=-0.12, gamma=1.12, gamma_a=-0.53),
+}
+_LOG10_MSTELLAR_GRID = np.linspace(-18.0, 18.0, 8001)
+
+
+def log10_halo_mass_from_stellar(z, log10_mstellar):
+    """Behroozi et al. (2010) log10(M_vir/Msun) of halos hosting stellar mass m_*."""
+    p = _BEHROOZI10["low_z" if z <= 0.8 else "high_z"]
+    a = 1.0 / (1.0 + z)
+    x = np.asarray(log10_mstellar, dtype=float) - (p["log10_mstar0"] + p["mstar0_a"] * (a - 1))
+    beta = p["beta"] + p["beta_a"] * (a - 1)
+    delta = p["delta"] + p["delta_a"] * (a - 1)
+    gamma = p["gamma"] + p["gamma_a"] * (a - 1)
+    return (p["log10_m1"] + p["m1_a"] * (a - 1) + beta * x
+            + 10**(delta * x) / (1 + 10**(-gamma * x)) - 0.5)
+
+
+def log10_stellar_mass(z, mass):
+    """Mean log10(m_*/Msun) of halos of virial mass ``mass``, inverting Behroozi et al."""
+    log10_halo = log10_halo_mass_from_stellar(z, _LOG10_MSTELLAR_GRID)
+    return np.interp(np.log10(np.asarray(mass, dtype=float) / MSolar), log10_halo, _LOG10_MSTELLAR_GRID)
+
+
+def central_occupation(mass, z, log10_mstellar_thr):
+    """<N_c>: probability that the central's stellar mass exceeds the threshold."""
+    offset = log10_mstellar_thr - log10_stellar_mass(z, mass)
+    return 0.5 * erfc(offset / (np.sqrt(2) * SIGMA_LOG_MSTELLAR))
+
+
+def _satellites_per_central(mass, z, log10_mstellar_thr):
+    """<N_s>/<N_c> = (M/M_sat)^alpha_sat exp(-M_cut/M)."""
+    log10_mthr = log10_halo_mass_from_stellar(z, log10_mstellar_thr)
+    m_sat = 1e12 * MSolar * SATELLITE_B * 10**((log10_mthr - 12) * SATELLITE_BETA)
+    m_cut = 1e12 * MSolar * CUTOFF_B * 10**((log10_mthr - 12) * CUTOFF_BETA)
+    mass = np.asarray(mass, dtype=float)
+    return (mass / m_sat)**SATELLITE_ALPHA * np.exp(-m_cut / mass)
+
+
+def satellite_occupation(mass, z, log10_mstellar_thr):
+    """<N_s> = <N_c> (M/M_sat)^alpha_sat exp(-M_cut/M)."""
+    return central_occupation(mass, z, log10_mstellar_thr) * _satellites_per_central(mass, z, log10_mstellar_thr)
+
+
+def galaxy_occupation(mass, z, log10_mstellar_thr, profile=None):
+    """<N_c> + <N_s> u(k); ``profile`` is u[mass, k] (u=1 if None).
+
+    Centrals sit at the halo centre, so only the satellite term carries the
+    galaxy profile.
+    """
+    centrals = central_occupation(mass, z, log10_mstellar_thr)
+    satellites = centrals * _satellites_per_central(mass, z, log10_mstellar_thr)
+    if profile is None:
+        return centrals + satellites
+    return centrals[:, np.newaxis] + satellites[:, np.newaxis] * profile
+
+
+def galaxy_pair_occupation(mass, z, log10_mstellar_thr, profile):
+    """Profile-weighted pairs 2<N_c N_s> u + <N_s(N_s-1)> u^2, maximally correlated.
+
+    A satellite requires a central, so <N_c N_s> = <N_s> and, for Poisson
+    satellites given a central, <N_s(N_s-1)> = <N_s>^2/<N_c>.
+    """
+    centrals = central_occupation(mass, z, log10_mstellar_thr)
+    per_central = _satellites_per_central(mass, z, log10_mstellar_thr)
+    satellites = (centrals * per_central)[:, np.newaxis]
+    satellite_pairs = (centrals * per_central**2)[:, np.newaxis]
+    return 2.0 * satellites * profile + satellite_pairs * profile**2
+
+
+def _occupied_mass_start(mass, z, log10_mstellar_thr, tolerance=1e-12):
+    """First grid index of the integration range; below it <N_c> < ``tolerance``."""
+    occupied = np.flatnonzero(central_occupation(mass, z, log10_mstellar_thr) > tolerance)
+    return max(int(occupied[0]) - 1, 0) if occupied.size else 0
+
+
+def hod_number_density(zarray, experiment):
+    """Return n_g^HOD = int dn/dM (<N_c> + <N_s>) dM."""
+    zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
+    thresholds = np.atleast_1d(experiment.log10_mstellar_thr(zarray))
+    dndm = mass_function_interp(zarray)
+    m = _mass_array
+    densities = []
+    for i, z in enumerate(zarray):
+        start = _occupied_mass_start(m, z, thresholds[i])
+        densities.append(simpson(dndm[i, start:] * galaxy_occupation(m[start:], z, thresholds[i]), x=m[start:]))
+    return np.array(densities)
+
+
+#beta_galaxy, becomes the HOD galaxy bias as k->0
 def beta_g(zarray, kspace, experiment):
+    """Halo-model galaxy kernel beta_g(k) on (redshift, k).
+
+    (1/n_g) int dM n(M) b(M) [<N_c> + <N_s> u_g(M, k)] for the HOD of Smith et
+    al. (2018), whose stellar-mass threshold reproduces the survey density.  As
+    in that work, small-scale spectra use this kernel, while the large-scale
+    P_gg and P_gv use the tabulated survey bias.
+    """
     zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
     kspace = np.atleast_1d(np.asarray(kspace, dtype=float))
@@ -254,40 +386,28 @@ def beta_g(zarray, kspace, experiment):
     if cache_key in _BETA_G_CACHE:
         return _BETA_G_CACHE[cache_key].copy()
 
-    Mg = experiment.Mg(zarray)
+    thresholds = np.atleast_1d(experiment.log10_mstellar_thr(zarray))
     m = _mass_array
-    i_array = find_closest_index(Mg, m)
     dndm = mass_function_interp(zarray)
-    
-    num_redshifts = len(zarray)
-
-    for z_index in range(num_redshifts):
-        i_value = i_array[z_index]
-        # Set the first i entries of dndm_matrix and marray to 0
-        dndm[z_index,:i_value-1] = 0
-    
     b = halo_bias(zarray, m)
-    NFW = NFW_FT(kspace, m, zarray)
 
-    b = b[:,:,np.newaxis]
-    dndm = dndm[:,:,np.newaxis]
-    Mg = Mg[:,np.newaxis,np.newaxis]
-
-    integral2 = simpson(y=dndm*m[np.newaxis,:,np.newaxis]/Mg, x=m, axis=1)
-    integral1 = simpson(y=dndm*m[np.newaxis,:,np.newaxis]/Mg * b * NFW, x=m, axis=1)
-    result = (integral1/integral2)
+    result = np.empty((len(zarray), len(kspace)))
+    for i, z in enumerate(zarray):
+        start = _occupied_mass_start(m, z, thresholds[i])
+        mass = m[start:]
+        galaxy_profile = NFW_FT(kspace, mass, z)[0]
+        ng_hod = simpson(dndm[i, start:] * galaxy_occupation(mass, z, thresholds[i]), x=mass)
+        result[i] = simpson(
+            (dndm[i, start:] * b[i, start:])[:, np.newaxis]
+            * galaxy_occupation(mass, z, thresholds[i], galaxy_profile),
+            x=mass, axis=0,
+        ) / ng_hod
     _check_project_redshift_axes(
         zarray,
-        mass_threshold_index=i_array,
-        characteristic_mass=Mg,
-        mass_function=dndm,
-        halo_bias=b,
-        nfw_transform=NFW,
-        unbiased_mass_integral=integral2,
-        biased_mass_integral=integral1,
+        stellar_mass_threshold=thresholds,
         galaxy_bias_kernel=result,
     )
-    
+
     _BETA_G_CACHE[cache_key] = result
     return result.copy()
 
@@ -317,26 +437,25 @@ def Pgg1h(kmin, kmax, experiment, zarray, n=100):
     dndm = mass_function_interp(zarray)
 
     ng = experiment.ng(zarray)
-    Mg = experiment.Mg(zarray)
-    i_array = find_closest_index(Mg, m)
+    thresholds = experiment.log10_mstellar_thr(zarray)
 
     integral = []
     for i,z in enumerate(zarray):
-        j = i_array[i]
-        # The continuous HOD specifies the Poisson mean occupation.  Its
-        # second factorial moment is <N_g(N_g-1)> = <N_g>^2.
-        integrand1 = dndm[i,j:] * (m[j:] / m[j])**2
-        integrand2 = NFW_FT(kspace, m[j:], z)[0]
-        integral.append(simpson(y=integrand1[:, np.newaxis]*integrand2**2, x=m[j:], axis=0))
-        
+        start = _occupied_mass_start(m, z, thresholds[i])
+        mass = m[start:]
+        galaxy_profile = NFW_FT(kspace, mass, z)[0]
+        integral.append(simpson(
+            dndm[i, start:, np.newaxis] * galaxy_pair_occupation(mass, z, thresholds[i], galaxy_profile),
+            x=mass, axis=0,
+        ))
+
     integral = np.array(integral)
     Pgg1h = ((ng[:,np.newaxis]**-2 * integral+1/ng[:,np.newaxis]))
     _check_project_redshift_axes(
         zarray,
         mass_function=dndm,
         galaxy_density=ng,
-        characteristic_mass=Mg,
-        mass_threshold_index=i_array,
+        stellar_mass_threshold=thresholds,
         mass_integral=integral,
         Pgg1h=Pgg1h,
     )
@@ -346,7 +465,9 @@ def Pgg1h(kmin, kmax, experiment, zarray, n=100):
 
 
 #Pgg 2-halo:
-def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100):
+def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
+    """Two-halo galaxy power with the tabulated survey bias, or with the
+    halo-model kernel beta_g(k) when ``halo_model_bias`` (small scales)."""
 
     zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
@@ -355,6 +476,7 @@ def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100):
         float(kmax),
         float(bv),
         int(n),
+        bool(halo_model_bias),
         _array_cache_key(zarray),
         _survey_cache_key(experiment),
     )
@@ -365,9 +487,12 @@ def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100):
     #Linear spectra
     karray, parray = ps.lin_spec(zarray, kmin, kmax, n=n)
 
-    bg = experiment.bg(zarray)
+    if halo_model_bias:
+        bg = beta_g(zarray, karray, experiment)
+    else:
+        bg = np.asarray(experiment.bg(zarray))[:, np.newaxis]
 
-    Pgg2h = (bg**2)[:, np.newaxis] * parray
+    Pgg2h = bg**2 * parray
     _check_project_redshift_axes(
         zarray,
         linear_power=parray,
@@ -609,7 +734,7 @@ def _integrate_supported_short_modes(ksmatrix, zarray, pgg, cmb_experiment):
     return integrated, supported
 
 
-def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7, 
+def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
         kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), logbins=True):
     """
     Compute the signal-to-noise ratio (SNR) for kSZ-type measurements 
@@ -624,7 +749,10 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7,
     bubble_model : object
         Provides bubble halo model information.
     nbins : int, optional
-        Number of kS bins (short modes). Default is 7.
+        Number of logarithmic kS bins (short modes). P_ge is evaluated at a
+        single k in each bin, so bins must be narrow compared with its
+        variation; 56 bins over 0.01-3/Mpc converge the total to ~1%
+        (7 bins overestimated the fiducial SNR by ~1.9x).
     kSmin : float, optional
         Minimum short mode wavenumber. Default is 1e-2 Mpc^-1.
     kSmax : float, optional
@@ -679,7 +807,8 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=7,
 
     # Galaxy-galaxy power spectrum (1h + 2h contributions)
     pgg1h = Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)
-    pgg2h = Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)
+    # Small-scale P_gg from the halo model, as in Smith et al. (2018).
+    pgg2h = Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize, halo_model_bias=True)
     npt.assert_allclose(ksvector, pgg1h[0])
     npt.assert_allclose(ksvector, pgg2h[0])
     Pgg_tot = pgg1h[1] + pgg2h[1]
@@ -907,7 +1036,8 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
 
     # Compute galaxy–galaxy power spectrum (1h + 2h terms)
     pgg1h = Pgg1h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)
-    pgg2h = Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize)
+    # Small-scale P_gg from the halo model, as in Smith et al. (2018).
+    pgg2h = Pgg2h(kSmin, kSmax, galaxy_survey, zarray, n=kvecsize, halo_model_bias=True)
 
     # Check consistency of k-vectors returned by Pgg1h and Pgg2h
     npt.assert_allclose(ksvector, pgg1h[0])

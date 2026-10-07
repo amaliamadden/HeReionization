@@ -8,6 +8,126 @@ from core.my_units import *
 from core.redshift_ordering import redshift_axis_signatures
 
 
+# The FFT method below represents single-bubble volumes up to dV*nV and
+# per-halo totals up to 2*dV*nV (the zero-padded period).  Bubble volume
+# beyond dV*nV is folded into the last bins, and totals beyond the period
+# alias onto small volumes.  The grid is therefore chosen from each table's
+# own volume moments, and every PDF is validated after it is computed.
+GRID_TAIL_TOLERANCE = 1.0e-4   # single-bubble volume allowed beyond dV*nV
+# Bubbles larger than 250 Mpc have |W(kR)| < 0.005 at every scale with CMB
+# support (k > 0.13/Mpc), so the grid never needs to extend beyond them.  When
+# the bin budget is tight, the grid may stop at 100 Mpc instead: the excess
+# volume is folded (volume-conservingly) into bubbles >= 79 Mpc in radius,
+# whose windows are still below 0.03 at those scales.
+LARGE_BUBBLE_VOLUME = (4 * np.pi / 3) * 250.0**3
+FOLDABLE_BUBBLE_VOLUME = (4 * np.pi / 3) * 100.0**3
+GRID_TOTAL_SPREAD = 12.0       # per-halo totals must fit below mean + 12 sigma
+GRID_LOW_VOLUME_FRACTION = 0.01
+GRID_MIN_NV = 4096
+GRID_MAX_NV = 2**23
+TRUNCATION_TOLERANCE = 1.0e-3  # validated fraction of volume beyond dV*nV
+ALIAS_TOLERANCE = 1.0e-6       # validated probability near the FFT period
+MEAN_TOLERANCE = 1.0e-3        # validated relative error of the mean volume
+
+
+def volume_moments(rows):
+    """Volume statistics of one redshift block of a bubble-distribution table.
+
+    Returns the mean total volume per halo, sqrt of its compound-Poisson
+    variance, the single-bubble volume above which only GRID_TAIL_TOLERANCE of
+    the bubble volume remains, and the volume below which the smallest
+    GRID_LOW_VOLUME_FRACTION of the bubble volume lies (all in Mpc^3).
+    """
+    radius, count = rows[:, 5], rows[:, 6]
+    volume = (4 * np.pi / 3) * radius**3
+    dlnV = np.log(volume[1] / volume[0])
+    content = volume * count * volume * dlnV          # V N(V) dV per bin
+    mean = float(np.sum(content))
+    if not mean > 0:
+        return 0.0, 0.0, float(volume[0]), float(volume[0])
+    # Volume beyond LARGE_BUBBLE_VOLUME is folded below it, so it adds at most
+    # that size per bubble to the variance of the per-halo total.
+    spread = float(np.sqrt(np.sum(np.minimum(volume, LARGE_BUBBLE_VOLUME) * content)))
+    above = np.cumsum(content[::-1])[::-1] - content  # volume above each bin
+    tail_index = int(np.argmax(above <= GRID_TAIL_TOLERANCE * mean))
+    below = np.cumsum(content)
+    low_index = int(np.argmax(below >= GRID_LOW_VOLUME_FRACTION * mean))
+    tail_volume = min(float(volume[tail_index]), LARGE_BUBBLE_VOLUME)
+    return mean, spread, tail_volume, float(volume[low_index])
+
+
+def volume_fraction_above(rows, volume_limit):
+    """Fraction of a block's bubble volume in single bubbles larger than volume_limit."""
+    radius, count = rows[:, 5], rows[:, 6]
+    volume = (4 * np.pi / 3) * radius**3
+    content = volume * count * volume
+    total = float(np.sum(content))
+    return float(np.sum(content[volume > volume_limit]) / total) if total > 0 else 0.0
+
+
+def choose_volume_grid(blocks):
+    """Return (dV, nV) in Mpc^3 adequate for every redshift block of a table.
+
+    The populated range must contain the single-bubble tail and the bulk of
+    the per-halo total.  The bin width resolves either the smallest bubbles
+    that carry volume or, when many bubbles add up, the width of the total.
+    """
+    totals, tails, widths, coarsest = [], [], [], []
+    for rows in blocks:
+        mean, spread, tail_volume, low_volume = volume_moments(rows)
+        if mean <= 0:
+            continue
+        totals.append(mean + GRID_TOTAL_SPREAD * spread)
+        tails.append(tail_volume)
+        widths.append(max(low_volume / 20.0, spread / 1000.0))
+        coarsest.append(max(low_volume, spread / 100.0))
+    if not totals:
+        return 1.0, GRID_MIN_NV
+    # Per-halo totals must always fit (otherwise the FFT aliases).  Single
+    # bubbles should reach their 1e-4 tail, but the grid may stop at
+    # FOLDABLE_BUBBLE_VOLUME when the strict bin width allows no more.
+    core = max(totals)
+    width = min(widths)
+    top = max(core, max(tails))
+    if top / width > GRID_MAX_NV:
+        width_limited = max(core, GRID_MAX_NV * width)
+        # Below the folding radius, accept the bin-limited grid only if the
+        # bubble volume beyond it is negligible (bubble_PDF still validates).
+        if max(volume_fraction_above(rows, width_limited) for rows in blocks) <= 0.5 * TRUNCATION_TOLERANCE:
+            top = width_limited
+        else:
+            top = max(core, min(top, max(FOLDABLE_BUBBLE_VOLUME, width_limited)))
+    nV = int(2 ** np.ceil(np.log2(top / width)))
+    if nV > GRID_MAX_NV:
+        # The largest grid may still be adequate: its bins must stay below the
+        # volume quantile holding the smallest 1% of the bubble volume (or 1%
+        # of the spread of the per-halo total).
+        if top / GRID_MAX_NV > min(coarsest):
+            raise ValueError(
+                f"bubble table needs bins of {min(coarsest):.3g} Mpc^3 up to "
+                f"{top:.3g} Mpc^3, beyond the supported {GRID_MAX_NV} bins"
+            )
+        nV = GRID_MAX_NV
+    nV = max(nV, GRID_MIN_NV)
+    return top / nV, nV
+
+
+def coarse_volume_groups(nfft, bins_per_decade=400):
+    """Start indices of logarithmic groups of the fine FFT volume cells.
+
+    Cells below 1/(ratio-1) stay individual; above it, each group spans a
+    constant volume ratio.  Cell 0 (zero volume) is always its own group.
+    """
+    ratio = 10.0 ** (1.0 / bins_per_decade)
+    switch = min(int(np.ceil(1.0 / (ratio - 1.0))), nfft)
+    starts = list(range(switch))
+    start = switch
+    while start < nfft:
+        starts.append(start)
+        start = max(start + 1, int(np.ceil(start * ratio)))
+    return np.asarray(starts)
+
+
 def _cumulative_volume_interpolator(tvec, Gvec, Vmin, Vmax, alpha):
     """Return a monotone interpolator for the cumulative bubble volume G(V)."""
 
@@ -42,7 +162,7 @@ def _cumulative_volume_interpolator(tvec, Gvec, Vmin, Vmax, alpha):
     return G
 
 
-def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
+def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False, validate=True):
     # These parameters are just used to fit the low-V and high-V
     # tails to power laws (see below)
     Vpow0 = 10.0
@@ -208,7 +328,15 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
         print(f'\nThis should agree with previously computed value of Vbar: {np.sum(Vtot)=}')
         print(f'First bin: total bubble volume = {Vtot[1]}')
         print(f'Last bin: total bubble volume = {Vtot[nV-1]}')
-        
+
+    total_volume = float(np.sum(Vtot))
+    if (validate and total_volume > 0 and Vtot[-1] > TRUNCATION_TOLERANCE * total_volume
+            and dV * nV < FOLDABLE_BUBBLE_VOLUME):
+        raise ValueError(
+            f"{Vtot[-1]/total_volume:.3g} of the bubble volume lies beyond the populated "
+            f"grid dV*nV={dV*nV:g} Mpc^3; increase the volume grid"
+        )
+
     if regulate:
         
         # Take bubble volume in the last bin, and divide it evenly between
@@ -269,7 +397,21 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
 
     P = P.real            # roundoff error can produce small imaginary part
     P = np.maximum(P, 0)  # roundoff error can produce slightly negative values
-    
+
+    if validate and total_volume > 0:
+        # Totals beyond the FFT period wrap onto small volumes.  Probability
+        # near the top of the period, or a mean that disagrees with the
+        # quantized volume, signals that wrap-around.
+        near_period = V >= 0.9 * nfft * dV
+        alias_mass = float(np.sum(P[near_period]) * dV)
+        mean_error = abs(float(np.sum(P * V) * dV) - total_volume) / total_volume
+        if alias_mass > ALIAS_TOLERANCE or mean_error > MEAN_TOLERANCE:
+            raise ValueError(
+                f"bubble PDF aliased (probability near period {alias_mass:.3g}, "
+                f"mean error {mean_error:.3g}) for FFT period {nfft*dV:g} Mpc^3; "
+                "increase the volume grid"
+            )
+
     if verbose:
         # Check that P(V) is correctly normalized to be a probability distribution
         print(f'\n{dV * np.sum(P) = }')
@@ -280,7 +422,18 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False):
 
 
 
-def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False):
+def extract_bubble_pdf(filename, dV=None, nV=None, nfft=None, regulate=True, verbose=False,
+                       bins_per_decade=400):
+    """Return (M_e, z, C, x_HeIII, V_edges, V_values, P) for a bubble table.
+
+    ``dV`` and ``nV`` (Mpc^3) set the fine FFT grid; by default they are
+    chosen from the table by :func:`choose_volume_grid`.  Every PDF is
+    validated against truncation and aliasing.  The fine PDF is then summed
+    into logarithmic volume bins shared by all redshifts: ``V_edges`` are the
+    bin edges, ``V_values[z, bin]`` the probability-weighted mean volume in each
+    bin (so the volume moment is exact), and ``P[z, bin]`` the probability
+    density.  Bin 0 holds exactly zero volume (halos without a bubble).
+    """
     if verbose:
         print(f'Reading file')
     with open(filename) as f:
@@ -314,34 +467,52 @@ def extract_bubble_pdf(filename, dV, nV, nfft=None, regulate=True, verbose=False
 
     z_split = np.split(rows, z_switch)
 
-    # Initialize lists to store V and P for each z_split
+    if (dV is None) != (nV is None):
+        raise ValueError("specify both dV and nV, or neither for an automatic grid")
+    if dV is None:
+        dV, nV = choose_volume_grid(
+            [block for block, x in zip(z_split, x_HeIII) if x < 1.0]
+        )
+    if nfft is None:
+        nfft = 2 * nV
+
+    starts = coarse_volume_groups(nfft, bins_per_decade)
+    stops = np.append(starts[1:], nfft)
+    edges_in_cells = np.append(starts - 0.5, nfft - 0.5)
+    edges_in_cells[0] = 0.0
+    V_edges = dV * edges_in_cells * Mpc**3
+    nominal = dV * 0.5 * (starts + stops - 1) * Mpc**3
+    widths = np.diff(V_edges)
+
     V_list = []
     P_list = []
-
-    # Loop through each z_split and call bubble_PDF function
-    for i, z in enumerate(z_split):
+    for i, block in enumerate(z_split):
         if verbose:
-            print("start z={z}")
+            print(f"start z={z_list[i]}")
         if x_HeIII[i] == 1.0:
             # Completed helium reionization is homogeneous. There is no
             # finite-bubble fluctuation density; retain the row and volume
             # grid while representing that density by zeros.
-            V = dV * np.arange(2*nV if nfft is None else nfft, dtype=float) * Mpc**3
-            P = np.zeros_like(V)
-        else:
-            V, P = bubble_PDF(z, dV=dV, nV=nV, nfft=nfft, regulate=regulate, verbose=verbose)
-        V_list.append(V)
-        P_list.append(P)
+            V_list.append(nominal.copy())
+            P_list.append(np.zeros_like(nominal))
+            continue
+        V, P = bubble_PDF(block, dV=dV, nV=nV, nfft=nfft, regulate=regulate, verbose=verbose)
+        probability = P * dV * Mpc**3
+        group_probability = np.add.reduceat(probability, starts)
+        group_volume = np.add.reduceat(probability * V, starts)
+        mean_volume = np.divide(group_volume, group_probability,
+                                out=nominal.copy(), where=group_probability > 0)
+        V_list.append(mean_volume)
+        P_list.append(group_probability / widths)
 
     P_values = np.array(P_list)
+    V_values = np.array(V_list)
     z_values = np.array(z_list)
-    V_values = np.array(V_list[0])
     redshift_axis_signatures(
         z_values,
         convention="earliest_first",
         x_HeIII=np.asarray(x_HeIII),
+        bubble_volumes=V_values,
         bubble_probability=P_values,
     )
-
-    #return scipy.interpolate.RegularGridInterpolator((z_values, V_values), P_values, bounds_error=False, fill_value=0.0)
-    return M_e, z_values, C, np.array(x_HeIII), V_values, P_values
+    return M_e, z_values, C, np.array(x_HeIII), V_edges, V_values, P_values

@@ -35,6 +35,9 @@ from QLFmodel.qlf_interpolated import filenames as qlf_table_filenames
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = Path(__file__).resolve().parent / "data_files"
 MANIFEST_PATH = DATA_DIR / "generation_manifest.json"
+VOLUME_GRID_MIN_MPC3 = 1.0e-3
+VOLUME_GRID_MAX_MPC3 = 1.0e9
+VOLUME_GRID_BINS = 1200
 
 
 def _sha256(path):
@@ -73,17 +76,19 @@ def _stored_parameters(path):
     ratios = volumes[1:] / volumes[:-1]
     if len(volumes) < 2 or not np.allclose(ratios, ratios[0], rtol=2e-10):
         raise ValueError(f"{path} does not contain the expected logarithmic volume grid")
-    edge_factor = np.sqrt(ratios[0])
 
+    # Every table uses the common episode-volume grid below.  Its upper edge
+    # must exceed the single-episode volumes of the brightest quasars at the
+    # longest lifetime (t_q = 1e8 yr), otherwise bubble volume is truncated.
     return {
         "zf_list": np.asarray(redshifts),
         "t_q": float(first["tq"])*Year,
         "Me": float(first["Me"])*MSolar,
         "C": float(first["C"]),
         "sed_alpha": _sed_alpha(path),
-        "Vmin": volumes[0]/edge_factor*Mpc**3,
-        "Vmax": volumes[-1]*edge_factor*Mpc**3,
-        "nbins": len(volumes),
+        "Vmin": VOLUME_GRID_MIN_MPC3*Mpc**3,
+        "Vmax": VOLUME_GRID_MAX_MPC3*Mpc**3,
+        "nbins": VOLUME_GRID_BINS,
         "zi": 6.0,
     }
 

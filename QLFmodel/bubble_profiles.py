@@ -1,13 +1,23 @@
 import numpy as np
 from scipy.integrate import simpson
-from scipy.interpolate import interp1d
+from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
+from scipy.special import expit
+from core.my_units import CentiMeter, Mpc, nHe
 from core.redshift_ordering import redshift_axis_signature
+
+# He II photoionization cross-section at the 54.4 eV threshold: the hydrogenic
+# 6.30e-18 cm^2 / Z^2 (Verner et al. 1996 give 1.58e-18 cm^2).
+SIGMA_HEII_THRESHOLD_CM2 = 1.58e-18
+
+# Comoving mean free path at threshold at z=3, for helium that is entirely He II
+# at the mean density: 1 / (n_He,comoving sigma (1+z)^2).
+LAMBDA0_Z3_MPC = 1.0 / (nHe * SIGMA_HEII_THRESHOLD_CM2 * CentiMeter**2 * 16.0) / Mpc
 
 
 def lambda0_mpc(z):
     z = np.asarray(z, dtype=float)
-    result = 0.66 * (4.0 / (1.0 + z)) ** 2
+    result = LAMBDA0_Z3_MPC * (4.0 / (1.0 + z)) ** 2
     if z.ndim <= 1:
         redshift_axis_signature(
             np.atleast_1d(result),
@@ -30,7 +40,9 @@ def lambda_half_mpc(z, alpha=1.7):
 
 
 def xb_tanh(r_mpc, r_t_mpc, delta_r_mpc):
-    return 0.5 * (1.0 - np.tanh((r_mpc - r_t_mpc) / delta_r_mpc))
+    # (1 - tanh u)/2 = 1/(1 + exp(2u)), written to keep relative precision in
+    # the exponential tail of diffuse (R_t < 0) profiles.
+    return expit(-2.0 * (np.asarray(r_mpc) - r_t_mpc) / delta_r_mpc)
 
 
 def spherical_sinc(x):
@@ -167,6 +179,16 @@ def tanh_window_interpolated_mpc(
     points_per_oscillation=24,
     max_n_r=65537,
 ):
+    """Tanh windows for many effective radii at one redshift.
+
+    Interpolating the window itself in R would undersample its oscillations
+    in R for large bubbles at high k.  Instead, only the smooth profile
+    midpoint is interpolated (R_t - R_eff, splined in ln R_eff from
+    ``n_interp`` exact solutions), and every window is integrated directly on
+    one shared radial grid that resolves both the transition width and the
+    shortest requested wavelength.  Each window is divided by its own
+    numerically integrated profile volume, so W(k=0) = 1 exactly.
+    """
     k = np.atleast_1d(np.asarray(k_mpc_inv, dtype=float))
     r_eff = np.atleast_1d(np.asarray(r_eff_mpc, dtype=float))
 
@@ -175,55 +197,40 @@ def tanh_window_interpolated_mpc(
     if not np.any(positive):
         return windows[0] if np.ndim(r_eff_mpc) == 0 else windows
 
+    delta_r_mpc = float(lambda_half_mpc(z, alpha))
     r_positive = r_eff[positive]
     r_min = r_positive.min()
     r_max = r_positive.max()
+    n_nodes = max(int(n_interp), 16)
+    if r_positive.size <= n_nodes or np.isclose(r_min, r_max):
+        r_t = np.array([rt_from_reff_mpc(r, delta_r_mpc, n_r=n_r) for r in r_positive])
+    else:
+        nodes = np.geomspace(r_min, r_max, n_nodes)
+        offsets = np.array([rt_from_reff_mpc(r, delta_r_mpc, n_r=n_r) - r for r in nodes])
+        r_t = r_positive + CubicSpline(np.log(nodes), offsets)(np.log(r_positive))
 
-    if (r_positive.size <= n_interp) or np.isclose(r_min, r_max):
-        direct = np.array(
-            [
-                tanh_window_mpc(
-                    k,
-                    r_val,
-                    z,
-                    alpha=alpha,
-                    n_r=n_r,
-                    adaptive=adaptive,
-                    points_per_transition=points_per_transition,
-                    points_per_oscillation=points_per_oscillation,
-                    max_n_r=max_n_r,
-                )
-                for r_val in r_positive
-            ]
-        )
-        windows[positive] = direct
-        return windows[0] if np.ndim(r_eff_mpc) == 0 else windows
+    # The profile falls as exp(-2(r-R_t)/DeltaR); 25 widths leave < e^-50.
+    r_outer = max(float(r_t.max()), 0.0) + 25.0 * delta_r_mpc
+    if adaptive:
+        spacing = delta_r_mpc / max(points_per_transition, 1)
+        k_max = float(np.max(np.abs(k)))
+        if k_max > 0:
+            spacing = min(spacing, 2.0 * np.pi / k_max / max(points_per_oscillation, 1))
+        n_grid = _odd_at_least(min(r_outer / spacing + 1, max_n_r))
+    else:
+        n_grid = _odd_at_least(n_r)
+    r = np.linspace(0.0, r_outer, n_grid)
+    simpson_weights = np.ones(n_grid)
+    simpson_weights[1:-1:2] = 4.0
+    simpson_weights[2:-1:2] = 2.0
+    simpson_weights *= (r[1] - r[0]) / 3.0
 
-    r_grid = np.geomspace(r_min, r_max, n_interp)
-    window_grid = np.array(
-        [
-            tanh_window_mpc(
-                k,
-                r_val,
-                z,
-                alpha=alpha,
-                n_r=n_r,
-                adaptive=adaptive,
-                points_per_transition=points_per_transition,
-                points_per_oscillation=points_per_oscillation,
-                max_n_r=max_n_r,
-            )
-            for r_val in r_grid
-        ]
-    )
-    interp = interp1d(
-        np.log(r_grid),
-        window_grid,
-        axis=0,
-        bounds_error=False,
-        fill_value=(window_grid[0], window_grid[-1]),
-    )
-    windows[positive] = interp(np.log(r_positive))
+    radial_weights = simpson_weights * r**2
+    profiles = xb_tanh(r[np.newaxis, :], r_t[:, np.newaxis], delta_r_mpc)
+    volumes = profiles @ radial_weights
+    windows[positive] = (
+        (profiles * radial_weights) @ spherical_sinc(r[:, np.newaxis] * k[np.newaxis, :])
+    ) / volumes[:, np.newaxis]
 
     if np.ndim(r_eff_mpc) == 0:
         return windows[0]

@@ -78,6 +78,9 @@ def build_manifest() -> dict:
         Path(__file__).resolve(),
         ROOT / "QLFmodel" / "data_files" / "generation_manifest.json",
         ROOT / "analysis" / "pge_bandpowers.py",
+        ROOT / "analysis" / "gas_completion.py",
+        ROOT / "analysis" / "gas_smoothing_figure.py",
+        ROOT / "analysis" / "bandpower_plotting.py",
     ]
     for package in (ROOT / "core", ROOT / "QLFmodel"):
         source_paths.extend(

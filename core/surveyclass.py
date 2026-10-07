@@ -16,6 +16,9 @@ from core.redshift_ordering import (
     redshift_axis_signatures,
 )
 from scipy.special import logsumexp
+from scipy.optimize import brentq
+from core.hmf_wrapper import _mass_array, mass_function_interp
+from core.kszfunctions import galaxy_occupation, log10_halo_mass_from_stellar, _occupied_mass_start
 
 
 #### GALAXY SURVEYS ####
@@ -42,47 +45,47 @@ class GalaxySurvey:
             raise ValueError("survey biases must be finite")
         self.z_min = float(self.zarray[0])
         self.z_max = float(self.zarray[-1])
-        self.mfgs = Mass_Function()
         self.redshift_signatures = redshift_axis_signatures(
             self.zarray,
             convention="latest_first",
             ngarray=self.ngarray,
             bgarray=self.bgarray,
         )
+        self._ng_interp = interp1d(self.zarray, self.ngarray, kind="linear", bounds_error=True)
+        self._bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=True)
 
-        ng0 = []
-        mf0 = []
-        for i,j in enumerate(self.zarray):
-            self.mfgs.update(z=j)
-            ngvals = np.ones(len(self.mfgs.m)) * np.nan
-            for k in range(len(self.mfgs.m)):
-                ngvals[k] = simps(self.mfgs.dndm[k:]*self.mfgs.m[k:] / self.mfgs.m[k] , self.mfgs.m[k:])
-            ng0.append(ngvals)
-            mf0.append(self.mfgs.m)
-        ng0 = np.array(ng0)
-        mf0 = np.array(mf0)
-        self.redshift_signatures.update(
-            redshift_axis_signatures(
-                self.zarray,
-                convention="latest_first",
-                cumulative_halo_density=ng0,
-                halo_mass_grid=mf0,
-            )
-        )
-        self.mginterplist = []
-        for i in range(len(self.zarray)):
-            interp = interp1d(ng0[i], mf0[i], kind='linear')
-            self.mginterplist.append(interp(self.ngarray[i]))
-        self.mginterplist = np.array(self.mginterplist)
+        # Match the HOD stellar-mass threshold to n_g(z) on a fine redshift grid
+        # (as in Smith et al. 2018), using the same interpolated mass function,
+        # mass grid and quadrature as the halo-model integrals.  Interpolating
+        # the threshold between the table redshifts separately from n_g would
+        # give an HOD whose density differs from n_g(z).
+        n_fine = int(round((self.z_max - self.z_min) / 0.01)) + 1
+        self._hod_z_grid = np.linspace(self.z_min, self.z_max, n_fine)
+        self._log10_mstellar_thr_grid = self._density_matched_threshold(self._hod_z_grid)
+        self.mginterplist = self.Mg(self.zarray)
         self.redshift_signatures["mginterplist"] = redshift_axis_signature(
             self.mginterplist,
             self.zarray,
             convention="latest_first",
             name="mginterplist",
         )
-        self._mg_interp = interp1d(self.zarray, self.mginterplist, kind="linear", bounds_error=True)
-        self._ng_interp = interp1d(self.zarray, self.ngarray, kind="linear", bounds_error=True)
-        self._bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=True)
+
+    def _density_matched_threshold(self, z_values):
+        """Solve n_g(z) = int dn/dM (<N_c> + <N_s>) dM for log10(m_*^thr/Msun)."""
+        z_values = np.atleast_1d(np.asarray(z_values, dtype=float))
+        mass = _mass_array
+        dndm = mass_function_interp(z_values)
+        targets = self._ng_interp(z_values)
+        result = np.empty(len(z_values))
+        for i, (z, target) in enumerate(zip(z_values, targets)):
+            def log_density_mismatch(log10_mthr):
+                start = _occupied_mass_start(mass, z, log10_mthr)
+                density = simpson(dndm[i, start:] * galaxy_occupation(mass[start:], z, log10_mthr),
+                                  x=mass[start:])
+                return np.log(max(density, 1e-300) / target)
+            # Stellar-mass bracket of hmvec's threshold search.
+            result[i] = brentq(log_density_mismatch, 7.0, 14.0, xtol=1e-10)
+        return result
 
     def valid_redshift_mask(self, z):
         """Return where redshifts lie inside the tabulated survey support."""
@@ -101,9 +104,25 @@ class GalaxySurvey:
             )
         return z
 
-    def Mg(self, z):
+    def log10_mstellar_thr(self, z):
+        """HOD stellar-mass threshold log10(m_*^thr/Msun) that reproduces n_g(z)."""
         z = self.validate_redshifts(z)
-        result = self._mg_interp(z)
+        result = np.interp(z, self._hod_z_grid, self._log10_mstellar_thr_grid)
+        redshift_axis_signature(
+            np.atleast_1d(result),
+            np.atleast_1d(np.asarray(z, dtype=float)),
+            name="GalaxySurvey.log10_mstellar_thr output",
+        )
+        return result
+
+    def Mg(self, z):
+        """Characteristic galaxy halo mass M_thr(z), where <N_c> = 1/2."""
+        z = self.validate_redshifts(z)
+        thresholds = np.atleast_1d(self.log10_mstellar_thr(z))
+        result = MSolar * 10**np.array([
+            log10_halo_mass_from_stellar(zi, ti) for zi, ti in zip(np.atleast_1d(z), thresholds)
+        ])
+        result = result.reshape(np.shape(z))
         redshift_axis_signature(
             np.atleast_1d(result),
             np.atleast_1d(np.asarray(z, dtype=float)),

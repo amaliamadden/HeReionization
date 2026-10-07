@@ -81,6 +81,7 @@ def build_manifest() -> dict:
         ROOT / "analysis" / "gas_completion.py",
         ROOT / "analysis" / "gas_smoothing_figure.py",
         ROOT / "analysis" / "bandpower_plotting.py",
+        ROOT / "analysis" / "plotstyle.py",
     ]
     for package in (ROOT / "core", ROOT / "QLFmodel"):
         source_paths.extend(

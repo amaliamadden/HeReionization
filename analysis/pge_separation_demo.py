@@ -179,10 +179,10 @@ def main():
 
     import matplotlib.pyplot as plt
     from matplotlib.ticker import NullFormatter, ScalarFormatter
-    from analysis.plotstyle import DEFAULT_GRID, SAVE_KWARGS, apply_style
-    apply_style()
+    from analysis.plotstyle import DEFAULT_GRID, paper_subplots, save_paper_figure
     # Same 2x2 size as the SNR figure, so text matches at full line width.
-    fig, axes = plt.subplots(2, 2, figsize=(12, 9), sharex=True, sharey=True)
+    fig, axes = paper_subplots('pge_separation_simple.pdf', 2, 2,
+                              figsize=(12, 9), sharex=True, sharey=True)
     results = {}
     experiments = experiment_cases()
     for col, (label, cases) in enumerate(examples.items()):
@@ -212,13 +212,12 @@ def main():
             ax.xaxis.set_major_formatter(ScalarFormatter())
             ax.xaxis.set_minor_formatter(NullFormatter())
             ax.grid(which='major', **DEFAULT_GRID)
-    fig.tight_layout()
     output = ROOT/'output/pdf/pge_separation_simple.pdf'
     output.parent.mkdir(parents=True, exist_ok=True)
     preview = ROOT/'tmp/pdfs/pge_separation_simple.png'
     preview.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output, **SAVE_KWARGS)
-    fig.savefig(preview, dpi=160, bbox_inches='tight')
+    save_paper_figure(fig, output)
+    fig.savefig(preview, dpi=160, bbox_inches=None)
     plt.close(fig)
     shutil.copy2(output, ROOT/'paper/figures/pge_separation_simple.pdf')
     report = dict(

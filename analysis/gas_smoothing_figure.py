@@ -7,6 +7,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from analysis.gas_completion import cached_spectra, FIDUCIAL_RADIUS_MPC
+from analysis.plotstyle import paper_subplots, save_paper_figure
 
 
 def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_figure"):
@@ -82,7 +83,8 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
         checks_passed=True,
     )
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 5.0), sharex=True, sharey=True)
+    fig, axes = paper_subplots(output_path.name, 1, 2, figsize=(11.2, 5.0),
+                              sharex=True, sharey=True)
     color = "#4c4ec6"
     for column, (key, label, _) in enumerate(cases):
         ax = axes[column]
@@ -107,11 +109,10 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
     handles, labels = axes[0].get_legend_handles_labels()
     order = [1, 0, 2, 3]
     fig.legend([handles[i] for i in order], [labels[i] for i in order],
-               loc="lower center", ncol=2, frameon=False, fontsize=12,
+               loc="lower center", ncol=2, frameon=False,
                bbox_to_anchor=(0.5, 0.0))
-    fig.tight_layout(rect=(0, 0.11, 1, 1))
-    fig.savefig(output_path, format="pdf", bbox_inches="tight", pad_inches=0.04)
-    fig.savefig(data_folder / "preview.png", dpi=170, bbox_inches="tight", pad_inches=0.04)
+    save_paper_figure(fig, output_path, rect=(0, 0.14, 1, 1))
+    fig.savefig(data_folder / "preview.png", dpi=170, bbox_inches=None)
     (data_folder / "validation.json").write_text(json.dumps(validation, indent=2) + "\n")
     print(json.dumps(validation, indent=2))
     return fig

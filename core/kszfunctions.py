@@ -265,42 +265,59 @@ def halo_bias(zarray, marray):
     return result
 
 #### GALAXY HOD ####
-# Following Smith et al. (2018): the Leauthaud et al. (2011, 2012) HOD with the
-# Behroozi et al. (2010) stellar-to-halo mass relation, as implemented in hmvec.
+# The Leauthaud et al. (2011) HOD used by Smith et al. (2018), with the
+# parameters that Shuntov et al. (2022) fitted to COSMOS2020 clustering and
+# stellar mass functions in ten redshift bins up to z = 5.5.  Like this code,
+# they use virial (Bryan & Norman) halo masses and Duffy et al. concentrations.
 # Centrals sit at the halo centre, satellites follow the NFW profile, and the
 # two are maximally correlated (a satellite requires a central).  Each survey
 # fixes the stellar-mass threshold m_*^thr(z) by matching its number density.
-SIGMA_LOG_MSTELLAR = 0.2
-# Leauthaud et al. (2012) SIG_MOD1, median redshift bin:
-# M_sat = 1e12 Msun B_sat (M_thr/1e12 Msun)^beta_sat, and likewise for M_cut,
-# where M_thr is the halo mass whose mean stellar mass equals m_*^thr.
-SATELLITE_ALPHA = 1.0
-SATELLITE_B, SATELLITE_BETA = 9.04, 0.74
-CUTOFF_B, CUTOFF_BETA = 1.65, 0.59
-# Behroozi et al. (2010) Table 2 fits for z <= 0.8 and 0.8 < z <= 4.
-_BEHROOZI10 = {
-    "low_z": dict(log10_mstar0=10.72, mstar0_a=0.55, log10_m1=12.35, m1_a=0.28,
-                  beta=0.44, beta_a=0.18, delta=0.57, delta_a=0.17, gamma=1.56, gamma_a=2.51),
-    "high_z": dict(log10_mstar0=11.09, mstar0_a=0.56, log10_m1=12.27, m1_a=-0.84,
-                   beta=0.65, beta_a=0.31, delta=0.56, delta_a=-0.12, gamma=1.12, gamma_a=-0.53),
-}
+#
+# Shuntov et al. (2022) Table F.1 posterior medians, one row per redshift bin:
+# the stellar-to-halo mass relation (log10 M_1, log10 M_*0, beta, delta, gamma),
+# the satellite parameters (alpha_sat, B_sat, beta_sat, B_cut, beta_cut), where
+# M_sat = 1e12 Msun B_sat (M_thr/1e12 Msun)^beta_sat and likewise for M_cut,
+# with M_thr the halo mass whose mean stellar mass equals m_*^thr, and the
+# scatter sigma_log m_*.
+_SHUNTOV22_Z_EDGES = np.array([0.2, 0.5, 0.8, 1.1, 1.5, 2.0, 2.5, 3.0, 3.5, 4.5, 5.5])
+_SHUNTOV22 = np.array([
+    [12.629, 10.855, 0.487, 0.935, 1.939, 1.056, 15.467, 0.845, 2.045, 0.745, 0.268],
+    [12.793, 10.927, 0.502, 0.802, 3.132, 0.905, 12.221, 0.985, 0.277, 0.076, 0.293],
+    [12.730, 11.013, 0.454, 1.109, 1.925, 1.065, 5.416, 0.612, 8.845, 1.098, 0.250],
+    [12.673, 10.967, 0.393, 0.746, 0.335, 1.078, 15.015, 0.906, 0.101, 4.197, 0.167],
+    [12.787, 11.040, 0.410, 0.716, 1.312, 1.213, 14.168, 0.951, 0.099, 1.848, 0.211],
+    [13.097, 11.254, 0.495, 0.668, 1.077, 0.793, 14.156, 0.751, 2.501, 1.968, 0.050],
+    [12.627, 10.920, 0.393, 0.274, 0.446, 1.246, 6.539, 0.772, 1.763, 0.686, 0.083],
+    [12.820, 11.067, 0.465, 0.354, 0.741, 1.251, 2.592, 0.067, 13.122, 2.075, 0.013],
+    [13.638, 12.222, 0.551, 1.557, 3.149, 0.930, 9.930, 1.838, 7.588, 1.017, 0.085],
+    [13.547, 12.105, 0.567, 1.427, 3.225, 1.031, 2.630, 3.108, 7.020, -0.621, 0.226],
+])
+_HOD_PARAMETER_NAMES = ("log10_m1", "log10_mstar0", "beta", "delta", "gamma", "alpha_sat",
+                        "log10_b_sat", "beta_sat", "log10_b_cut", "beta_cut", "sigma_log_mstellar")
+# Interpolate linearly in z between bin centres, taking B_sat and B_cut in log
+# so that log10 M_sat and log10 M_cut are linear at fixed M_thr.
+_SHUNTOV22_Z = 0.5 * (_SHUNTOV22_Z_EDGES[:-1] + _SHUNTOV22_Z_EDGES[1:])
+_SHUNTOV22_INTERP = _SHUNTOV22.copy()
+_SHUNTOV22_INTERP[:, [6, 8]] = np.log10(_SHUNTOV22[:, [6, 8]])
 _LOG10_MSTELLAR_GRID = np.linspace(-18.0, 18.0, 8001)
 
 
+def hod_parameters(z):
+    """Shuntov et al. (2022) HOD parameters at redshift z, linear between bin centres."""
+    return {name: float(np.interp(z, _SHUNTOV22_Z, column))
+            for name, column in zip(_HOD_PARAMETER_NAMES, _SHUNTOV22_INTERP.T)}
+
+
 def log10_halo_mass_from_stellar(z, log10_mstellar):
-    """Behroozi et al. (2010) log10(M_vir/Msun) of halos hosting stellar mass m_*."""
-    p = _BEHROOZI10["low_z" if z <= 0.8 else "high_z"]
-    a = 1.0 / (1.0 + z)
-    x = np.asarray(log10_mstellar, dtype=float) - (p["log10_mstar0"] + p["mstar0_a"] * (a - 1))
-    beta = p["beta"] + p["beta_a"] * (a - 1)
-    delta = p["delta"] + p["delta_a"] * (a - 1)
-    gamma = p["gamma"] + p["gamma_a"] * (a - 1)
-    return (p["log10_m1"] + p["m1_a"] * (a - 1) + beta * x
-            + 10**(delta * x) / (1 + 10**(-gamma * x)) - 0.5)
+    """log10(M_vir/Msun) of halos hosting stellar mass m_* (Behroozi et al. 2010 form)."""
+    p = hod_parameters(z)
+    x = np.asarray(log10_mstellar, dtype=float) - p["log10_mstar0"]
+    return (p["log10_m1"] + p["beta"] * x
+            + 10**(p["delta"] * x) / (1 + 10**(-p["gamma"] * x)) - 0.5)
 
 
 def log10_stellar_mass(z, mass):
-    """Mean log10(m_*/Msun) of halos of virial mass ``mass``, inverting Behroozi et al."""
+    """Mean log10(m_*/Msun) of halos of virial mass ``mass``, inverting the relation above."""
     log10_halo = log10_halo_mass_from_stellar(z, _LOG10_MSTELLAR_GRID)
     return np.interp(np.log10(np.asarray(mass, dtype=float) / MSolar), log10_halo, _LOG10_MSTELLAR_GRID)
 
@@ -308,16 +325,21 @@ def log10_stellar_mass(z, mass):
 def central_occupation(mass, z, log10_mstellar_thr):
     """<N_c>: probability that the central's stellar mass exceeds the threshold."""
     offset = log10_mstellar_thr - log10_stellar_mass(z, mass)
-    return 0.5 * erfc(offset / (np.sqrt(2) * SIGMA_LOG_MSTELLAR))
+    return 0.5 * erfc(offset / (np.sqrt(2) * hod_parameters(z)["sigma_log_mstellar"]))
 
 
 def _satellites_per_central(mass, z, log10_mstellar_thr):
     """<N_s>/<N_c> = (M/M_sat)^alpha_sat exp(-M_cut/M)."""
+    p = hod_parameters(z)
     log10_mthr = log10_halo_mass_from_stellar(z, log10_mstellar_thr)
-    m_sat = 1e12 * MSolar * SATELLITE_B * 10**((log10_mthr - 12) * SATELLITE_BETA)
-    m_cut = 1e12 * MSolar * CUTOFF_B * 10**((log10_mthr - 12) * CUTOFF_BETA)
-    mass = np.asarray(mass, dtype=float)
-    return (mass / m_sat)**SATELLITE_ALPHA * np.exp(-m_cut / mass)
+    log10_msat = 12 + p["log10_b_sat"] + p["beta_sat"] * (log10_mthr - 12)
+    log10_mcut = 12 + p["log10_b_cut"] + p["beta_cut"] * (log10_mthr - 12)
+    log10_mass = np.log10(np.asarray(mass, dtype=float) / MSolar)
+    # M_cut overflows only for the far trial thresholds of the density match,
+    # where the cutoff factor is exactly zero.
+    with np.errstate(over="ignore"):
+        cutoff = np.exp(-10**(log10_mcut - log10_mass))
+    return 10**(p["alpha_sat"] * (log10_mass - log10_msat)) * cutoff
 
 
 def satellite_occupation(mass, z, log10_mstellar_thr):
@@ -374,10 +396,10 @@ def hod_number_density(zarray, experiment):
 def beta_g(zarray, kspace, experiment):
     """Halo-model galaxy kernel beta_g(k) on (redshift, k).
 
-    (1/n_g) int dM n(M) b(M) [<N_c> + <N_s> u_g(M, k)] for the HOD of Smith et
-    al. (2018), whose stellar-mass threshold reproduces the survey density.  As
-    in that work, small-scale spectra use this kernel, while the large-scale
-    P_gg and P_gv use the tabulated survey bias.
+    (1/n_g) int dM n(M) b(M) [<N_c> + <N_s> u_g(M, k)] for the HOD above, whose
+    stellar-mass threshold reproduces the survey density.  As in Smith et al.
+    (2018), small-scale spectra use this kernel, while the large-scale P_gg and
+    P_gv use the tabulated survey bias.
     """
     zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))

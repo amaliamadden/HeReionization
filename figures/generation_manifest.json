@@ -11,115 +11,115 @@
     },
     "python": "3.11.7"
   },
-  "generated_at_utc": "2026-10-07T18:36:01.228033+00:00",
+  "generated_at_utc": "2026-10-07T21:23:06.007569+00:00",
   "generated_outputs": {
     "NbV.pdf": {
-      "bytes": 21446,
-      "sha256": "c22db652aaabf7dcfafca916f0148d61d3bdae448dea3ee7795821d41ad9a619"
+      "bytes": 21568,
+      "sha256": "8387b70d9f54159a269dc5831c10f9733efef8545703f514b59f1860b8b80b37"
     },
     "SNR.pdf": {
-      "bytes": 48847,
-      "sha256": "fea879ce18bf3de77d8c00fde9a8dec36f1d5fb90d1cf3b520169d6bf54c3a3c"
+      "bytes": 49450,
+      "sha256": "67cc30bce11e5790b7e2424b277d95a9e8d51c545755f208d1eb1470177e55e7"
     },
     "SNR_MM_CMB_HD_allowed_histories.pdf": {
-      "bytes": 26230,
-      "sha256": "56dbfa97f11e1965c1f19c30aad4576cb5c17fa651910cf6be2af08b0118070a"
+      "bytes": 26387,
+      "sha256": "0f7f3ca881b8d97e0ed887bd0844fae92fb43267986cf222b7970a09e6b6e670"
     },
     "SNR_MM_CMB_HD_vary_tq.pdf": {
-      "bytes": 24887,
-      "sha256": "2a59ce956bbe9dee0c18e97f8c3ff0c57ad4ae0bb2b92becf2e1c0834e5c6c44"
+      "bytes": 25042,
+      "sha256": "08d70cee76df8fdc35fc9792cb8307ed3aabd96ebe86d061065160c48fa3471f"
     },
     "SNR_VRO_CMB_SO_allowed_histories.pdf": {
-      "bytes": 24816,
-      "sha256": "5b5dcbd5b10a55c6db02ddd38ce103829dc85d12393905c0dbd6d59c7c0c10f7"
+      "bytes": 24312,
+      "sha256": "1e87b9a838e7f43b57f2eaadb08fe67f31fa4aace19d16101f7d547fe2722c19"
     },
     "SNR_VRO_CMB_SO_vary_tq.pdf": {
-      "bytes": 23274,
-      "sha256": "a4fc8b415d53a92e5546f89c314de2d60f199ae4fe4013341370980b7d0f40f9"
+      "bytes": 22847,
+      "sha256": "aeb0053a2376dfda1ff3e8e5bd8855dfec7ca311d26370fc3530df25a014c57a"
     },
     "front_thickness_vs_redshift.pdf": {
-      "bytes": 12270,
-      "sha256": "d58ceef2ea08ece9f1aa11f05013f4a5f09e327a92a41f39b1b7d10a1e2673b3"
+      "bytes": 12366,
+      "sha256": "f6b1e140cce1da834112c806b3458bae58ff67e50c560737d35e4c31c2f105fc"
     },
     "fz.pdf": {
-      "bytes": 14696,
-      "sha256": "c6b647f9fab1dec5a97fde2a58ce939123d7fccc905ca028420ceb78328aa9cc"
+      "bytes": 14718,
+      "sha256": "b94655b325a5d1ef31c1f9d3696d46b46c527ec430646dce9c1a0d729905f0d7"
     },
     "pbR.pdf": {
-      "bytes": 20995,
-      "sha256": "db124e85fc71b5d3c5852ec39db1926c98b4bc3b1e7660ad10cea867b265680b"
+      "bytes": 21292,
+      "sha256": "774bc5c24ed49f0608398086df7f1fa69b44cc99e4ed5c747c2c0b7d9ab75983"
     },
     "pge_MM_CMB_HD_0.pdf": {
-      "bytes": 16983,
-      "sha256": "1a886b1ada18a7b39d8ded9a9436e09af763591205382ad4691bc6b0fe49ba72"
+      "bytes": 16568,
+      "sha256": "ded05ed61ec8a988c6a02a78657db769997f524673cfffcebb7288b514e1a681"
     },
     "pge_MM_CMB_HD_combined.pdf": {
-      "bytes": 22150,
-      "sha256": "7deecd7816beac23728d81170a354204f2e85dc147dc5167dabd4c653855b012"
+      "bytes": 20619,
+      "sha256": "d0e6ab2e7d902ac2170ad75b7fd52cef78d0c40053cdb7abf3375bd8b19d8262"
     },
     "pge_VRO_CMB_S4_combined.pdf": {
-      "bytes": 22944,
-      "sha256": "e3ef19985ff8c24fc9ff225fa0df589d691d1ec87e5d9f8c72c0ec7dc001b1e5"
+      "bytes": 21420,
+      "sha256": "1ffbaa91f6c651b4ed681d6f4e268c0a0daa014a51bd6eb35a20521a379c888d"
     },
     "pge_VRO_CMB_SO_combined.pdf": {
-      "bytes": 22962,
-      "sha256": "3adbf1413b989aa2192836038e25ad8dafe455133e5fd4832e668324ede0ea97"
+      "bytes": 21417,
+      "sha256": "05799e2e482d0d314c28661e30ed9695a93b8cf7634cbd3b7179e0d853cad881"
     },
     "pge_VRO_S4_0.pdf": {
-      "bytes": 16738,
-      "sha256": "5fc289e2087870f33a360ecd4bc5c13fb14fd9f1adef7dfc7d74bf7ec5a45661"
+      "bytes": 16314,
+      "sha256": "f5fa9da00aa9d8e8f6afa6159c5454a18d7c55b94eb79eacf8ea8cfff3238a0a"
     },
     "pge_VRO_SO_0.pdf": {
-      "bytes": 16737,
-      "sha256": "de1e8cc36b26cb0caea8d0bec9fda04b5b9854dec17d0460841418903b6f6e5e"
+      "bytes": 16318,
+      "sha256": "a44f7a54e182b8abf231549d484d45d20067cee19392880f86947e0fe1f541cf"
     },
     "pge_gas_smoothing.pdf": {
-      "bytes": 38889,
-      "sha256": "1d4a9f784b9ab33d716ff6290fb2dab02ad6318e571e43d5f4d20a338c9f1063"
+      "bytes": 38829,
+      "sha256": "d56593c244569b8f629a6b08d02bda937330a052ebedaeeba82732370d901bc6"
     },
     "pge_reion_VRO_CMB_S4.pdf": {
-      "bytes": 18143,
-      "sha256": "d707ebcd54152ac83d8d2275e6feb3b21645a9a949c8a7e5653a8246900fa72f"
+      "bytes": 16772,
+      "sha256": "ab661e203242c5844ab1c71c4e3675dd4e9dfce41741ae90a55b70a370c640c2"
     },
     "pge_reion_VRO_CMB_SO.pdf": {
-      "bytes": 18145,
-      "sha256": "da2d6a270c6eab78191258519b6d93b3d47d44e9d7dbd787caffb77e23cf60e7"
+      "bytes": 16783,
+      "sha256": "6ef37ef03f55b9d2a2cf92933a33ff83585046acfa22bda056d6d3363e3cdc5e"
     },
     "pge_reion_mm_cmb_hd.pdf": {
-      "bytes": 17790,
-      "sha256": "43d098e63857991f368f362d9ef0c0b46d2611639c369cec0cdf28cdeaa20fe2"
+      "bytes": 17039,
+      "sha256": "c2192fe549d094bafe8e8b70e4dcc109c683a5f95a83adfb3235e5047e12391b"
     },
     "pge_z_MM_CMB_HD.pdf": {
-      "bytes": 17745,
-      "sha256": "3f0f751c0f972bdad63eef894f0b0da050a6aaee1b8ef820facb768ab0528a6c"
+      "bytes": 15553,
+      "sha256": "d1a64a4f6e9ca96e0a5a509a49c35b6778ac4f6bcf7ecb2b622c821ccc10d28f"
     },
     "pge_z_VRO_CMB_S4.pdf": {
-      "bytes": 17644,
-      "sha256": "620d5a84d26e405354fed4002d56b3ccd26ffd5f2d90ca37904255ea1c7442e3"
+      "bytes": 15515,
+      "sha256": "309dd2c336c6dd181a63838059b8c0f2d6d127339ff7c0e8b2dfb61a0732e302"
     },
     "pge_z_VRO_CMB_SO.pdf": {
-      "bytes": 17801,
-      "sha256": "5ada05f4bc2e1871548b63d5e62d32832561807c00af31c30cb2934bbc5841db"
+      "bytes": 15653,
+      "sha256": "f493c1fa36a9832ffdf7e42becfc31b44762f7437438d193180a23463a3289a4"
     },
     "phibol.pdf": {
-      "bytes": 18133,
-      "sha256": "7bceadbd956ab44208e8a6dccf68824ebd6c5545e71e1a5411663a488016cf04"
+      "bytes": 18325,
+      "sha256": "56d2b36f736f0c2ff6bbaf71b2b58ccc626fab421c8bc6a82eb6ccc6e4e31d47"
     },
     "weighted_phibol.pdf": {
-      "bytes": 20226,
-      "sha256": "cbd959c744e64e1e0add3bf2cf0459d9d151d32433f2d1a4c2c01532ed146dde"
+      "bytes": 20439,
+      "sha256": "0baed664df7cd4cf98fba1cc3e27dca0eb80f6951fa68f63b3f900f0192bf6cf"
     },
     "window_functions_vs_alpha.pdf": {
-      "bytes": 16145,
-      "sha256": "9180ea31c2415b6593eed428c0fdc6a6383d5c5554d093c52e4ec8236d00a0f0"
+      "bytes": 16396,
+      "sha256": "36926340a9124e0bbd095bffa1c767aeb5399998d8941c5f54d488c3427f3b0a"
     },
     "xe_hist.pdf": {
-      "bytes": 15456,
-      "sha256": "1a09b6749fb85fffc53c4bd51cda0c6ddb258fa0690fe87b1a9623ea8f8c9f0d"
+      "bytes": 15676,
+      "sha256": "b738b036dd71a5521488c04ee118bae2781060800958b184e98fcd4e23113717"
     }
   },
   "generator": "figures/generate_manifest.py",
-  "git_head": "2304b2c6f9dbc04e747707be750efe4237959747",
+  "git_head": "8b947a4b408ca368a7c9c7213572f3ddc3203ae4",
   "legacy_unmanaged_pdfs": [
     "SNR_MM_CMB_HD_fixed_C3_vary_tq.pdf",
     "SNR_MM_CMB_HD_fixed_tq7_vary_C.pdf",
@@ -148,19 +148,20 @@
     "QLFmodel/regenerate_bubble_data.py": "62a8648279f764a01c413830b1ccdedfe4ef8b181f74edd0f46662f8eafe9318",
     "analysis/bandpower_plotting.py": "f1ec5a50f6043b7e1d82b75eaae441ffcc602ec0fbb59536756287792fb125f3",
     "analysis/gas_completion.py": "375cc0f0b7e9dd9be58bf873c815ccb26c47d2a7e981176af2fef3860070cefa",
-    "analysis/gas_smoothing_figure.py": "6ee07231beeb131d5b6cc17a4093045678e893de589d54a4dfe9105eb9a42f76",
+    "analysis/gas_smoothing_figure.py": "624daadae84b98f23d47d142f68858f747fc4a48f83504bec4d1a842480132ad",
     "analysis/pge_bandpowers.py": "f48800374e56eddcae6212258d5fab232347bae523cbdfae41648721aa2de4b9",
+    "analysis/plotstyle.py": "8497a3f276b9df24e60ef3f9104613292e7ffe91d0a76d995aba11bc68f9a74f",
     "core/camb_wrapper.py": "6f3ba79b6ed1a2b5928792f184442e49a2c41c0738ca07445383bfa3d7ca4b50",
     "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
     "core/gasprofile.py": "0c4e209fd04d4788511704beaf1ac0d797df188cfcd82d00d66109009ce4ccfe",
     "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-    "core/kszfunctions.py": "04ce5d8f474202d0452db2ddc4a43c888c6fa0aa24d395dbad9b6fa0a464ac73",
+    "core/kszfunctions.py": "04fc670e4d60a49efb483d20a0dafa1720669af3b8d3c31e1d36bd549be18edd",
     "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
     "core/my_units.py": "1e5e70a923d4b3de9034054d890b5b15d0b12a71f00130a4eaa7c091cd6db3ad",
     "core/preamble.py": "924ded33e55f3cf473ffb03bd11e76ae432e98b3d6139a50804575a0ecb7c7d2",
     "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
     "core/surveyclass.py": "7ae331ea55880a38072cb257aa44e131159023b24c165f267c37187f1e78a55b",
-    "figures/generate_manifest.py": "4ab129b9c405a5c1c4dda9b39ffac902023c2782296acc3dd3c66ef71f033bb2",
-    "paper figures.ipynb": "a0e2adfcd281838f88004da0f438f11b53b13470727b9485fa5f8c06d4e18d65"
+    "figures/generate_manifest.py": "3c270f911d4eb90ac03c08e282f06208f70c5bcfd3bed3d3e0b3f6de27ed42aa",
+    "paper figures.ipynb": "ac568e91d295eaba0cd92b5ec78f9a6283b0615f5d537da3cea03b32bfd810f7"
   }
 }

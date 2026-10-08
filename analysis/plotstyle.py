@@ -28,7 +28,7 @@ PAPER_WIDTH_FRACTIONS = {
     'weighted_phibol.pdf': 0.48,
     'front_thickness_vs_redshift.pdf': 0.48,
     'window_functions_vs_alpha.pdf': 0.48,
-    'xe_hist.pdf': 0.6,
+    'xe_hist.pdf': 1.0,
     'NbV.pdf': 0.6,
     'pbR.pdf': 0.64,
     'SNR.pdf': 1.0,

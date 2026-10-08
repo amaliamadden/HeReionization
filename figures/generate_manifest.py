@@ -1,4 +1,11 @@
-"""Create a provenance manifest for figures produced by paper figures.ipynb."""
+"""Record a full notebook run or explicitly documented standalone figure runs.
+
+``--partial ledger.json`` preserves the prior provenance of unchanged figures.
+The ledger contains ``runs`` with unique ``id``, ``drivers`` and ``evidence``
+paths, captured ``sources`` (repository-relative path to SHA256), and captured
+``outputs`` (figure PDF basename to SHA256). Optional execution notes and
+notebook cell indices are retained; they do not claim a full notebook run.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +17,7 @@ import json
 import platform
 import subprocess
 import tempfile
+from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -129,6 +137,90 @@ def build_manifest() -> dict:
     }
 
 
+def build_partial_manifest(ledger: dict, previous: dict | None = None) -> dict:
+    """Verify a regeneration ledger without relabeling untouched PDFs as new.
+
+    Sources and PDF hashes must be captured by the completed figure runs, not
+    populated with whichever files happen to exist when the manifest is made.
+    Run evidence remains linked separately from those recorded input hashes.
+    """
+    if previous is None:
+        previous = json.loads(MANIFEST.read_text())
+    previous = deepcopy(previous)
+    runs = deepcopy(ledger.get("runs", []))
+    if not runs:
+        raise ValueError("A partial refresh requires at least one recorded figure run")
+
+    outputs = deepcopy(previous["generated_outputs"])
+    updated: set[str] = set()
+    identifiers: set[str] = set()
+    sources: dict[str, str] = {}
+    for run in runs:
+        identifier = run.get("id")
+        if not isinstance(identifier, str) or not identifier or identifier in identifiers:
+            raise ValueError("Figure runs require unique, nonempty ids")
+        identifiers.add(identifier)
+        if not run.get("drivers") or not run.get("evidence") or not run.get("outputs"):
+            raise ValueError(f"Run {identifier} needs drivers, evidence, and captured outputs")
+        captured_sources = run.get("sources", {})
+        for driver in run["drivers"]:
+            if driver not in captured_sources:
+                raise ValueError(f"Driver has no captured source hash: {driver}")
+        for name, expected in captured_sources.items():
+            path = ROOT / name
+            if not path.is_file() or _sha256(path) != expected:
+                raise ValueError(f"Recorded run source changed or missing: {name}")
+            sources[name] = expected
+        run["evidence_sha256"] = {}
+        for name in run["evidence"]:
+            path = ROOT / name
+            if not path.is_file():
+                raise FileNotFoundError(f"Missing run evidence: {name}")
+            run["evidence_sha256"][name] = _sha256(path)
+        for name, expected in run["outputs"].items():
+            if Path(name).name != name or not name.endswith(".pdf"):
+                raise ValueError(f"Figure outputs must be PDF basenames: {name}")
+            if name in updated:
+                raise ValueError(f"Figure appears in more than one regeneration run: {name}")
+            path = FIGURE_DIR / name
+            if not path.is_file() or _sha256(path) != expected:
+                raise ValueError(f"Recorded regenerated output changed or missing: {name}")
+            outputs[name] = {"sha256": expected, "bytes": path.stat().st_size}
+            updated.add(name)
+
+    preserved = sorted(set(previous["generated_outputs"]) - updated)
+    for name in preserved:
+        path = FIGURE_DIR / name
+        if not path.is_file() or _sha256(path) != outputs[name]["sha256"]:
+            raise ValueError(f"Unlisted figure changed since its prior generation: {name}")
+    notebook = json.loads(NOTEBOOK.read_text())
+    missing = set(_expected_pdf_names(notebook)) - set(outputs)
+    if missing:
+        raise ValueError(f"Notebook outputs have no generation provenance: {sorted(missing)}")
+
+    return {
+        "schema_version": 2,
+        "provenance_mode": "partial_regeneration",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generator": str(Path(__file__).resolve().relative_to(ROOT)),
+        "git_head": _git_head(),
+        "notebook_execution": {
+            "path": str(NOTEBOOK.relative_to(ROOT)),
+            "mode": "not_reexecuted",
+            "note": "Standalone drivers regenerated the listed outputs; notebook execution counts and outputs are historical.",
+        },
+        "cmb_noise_policy": previous["cmb_noise_policy"],
+        "sources": sources,
+        "regeneration_runs": runs,
+        "preserved_outputs": preserved,
+        "historical_provenance": previous,
+        "generated_outputs": outputs,
+        "legacy_unmanaged_pdfs": sorted(
+            path.name for path in FIGURE_DIR.glob("*.pdf") if path.name not in outputs
+        ),
+    }
+
+
 def validate_manifest(manifest: dict) -> list[str]:
     """Check recorded provenance without blessing stale outputs with new hashes."""
     issues = []
@@ -144,6 +236,26 @@ def validate_manifest(manifest: dict) -> list[str]:
     expected_outputs = set(_expected_pdf_names(notebook))
     for name in sorted(expected_outputs - set(manifest["generated_outputs"])):
         issues.append(f"notebook output absent from manifest: {name}")
+    if manifest.get("provenance_mode") == "partial_regeneration":
+        prior_outputs = manifest["historical_provenance"]["generated_outputs"]
+        covered = set(manifest["preserved_outputs"])
+        for name in manifest["preserved_outputs"]:
+            if manifest["generated_outputs"].get(name) != prior_outputs.get(name):
+                issues.append(f"preserved output provenance changed: {name}")
+        for run in manifest["regeneration_runs"]:
+            for name, expected in run["evidence_sha256"].items():
+                path = ROOT / name
+                if not path.is_file() or _sha256(path) != expected:
+                    issues.append(f"run evidence changed or missing: {name}")
+            for name, expected in run["outputs"].items():
+                if name in covered:
+                    issues.append(f"output has conflicting generation records: {name}")
+                covered.add(name)
+                if manifest["generated_outputs"].get(name, {}).get("sha256") != expected:
+                    issues.append(f"output differs from recorded run: {name}")
+        for name in sorted(set(manifest["generated_outputs"]) - covered):
+            issues.append(f"output has no generation record: {name}")
+        return issues
     for index, cell in enumerate(notebook["cells"]):
         if cell.get("cell_type") == "code" and cell.get("execution_count") is None:
             issues.append(f"unexecuted notebook cell: {index}")
@@ -154,13 +266,17 @@ def validate_manifest(manifest: dict) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="validate existing provenance without rewriting it")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="validate existing provenance without rewriting it")
+    mode.add_argument("--full-notebook", action="store_true", help="record a completed full notebook execution")
+    mode.add_argument("--partial", type=Path, metavar="LEDGER", help="record explicitly documented standalone figure runs")
     args = parser.parse_args()
     if args.check:
         issues = validate_manifest(json.loads(MANIFEST.read_text()))
-        print("\n".join(issues) if issues else "Figure provenance is current")
+        print("\n".join(issues) if issues else "Recorded figure provenance checks passed")
         raise SystemExit(1 if issues else 0)
-    manifest = build_manifest()
+    manifest = (build_partial_manifest(json.loads(args.partial.read_text()))
+                if args.partial else build_manifest())
     with tempfile.NamedTemporaryFile(
         "w", dir=FIGURE_DIR, prefix="generation_manifest.", suffix=".tmp", delete=False
     ) as stream:

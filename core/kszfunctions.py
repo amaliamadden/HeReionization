@@ -397,9 +397,11 @@ def beta_g(zarray, kspace, experiment):
     """Halo-model galaxy kernel beta_g(k) on (redshift, k).
 
     (1/n_g) int dM n(M) b(M) [<N_c> + <N_s> u_g(M, k)] for the HOD above, whose
-    stellar-mass threshold reproduces the survey density.  As in Smith et al.
-    (2018), small-scale spectra use this kernel, while the large-scale P_gg and
-    P_gv use the tabulated survey bias.
+    stellar-mass threshold reproduces the survey density. Following Smith et
+    al. (2018), small-scale spectra use this kernel and the default large-scale
+    spectra use the external survey bias. For comparison, forecasts can use
+    this kernel in both large-scale P_gg and P_gv by setting
+    long_mode_halo_model_bias=True.
     """
     zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
@@ -489,7 +491,7 @@ def Pgg1h(kmin, kmax, experiment, zarray, n=100):
 #Pgg 2-halo:
 def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
     """Two-halo galaxy power with the tabulated survey bias, or with the
-    halo-model kernel beta_g(k) when ``halo_model_bias`` (small scales)."""
+    halo-model kernel beta_g(k) when ``halo_model_bias=True``."""
 
     zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
@@ -527,7 +529,12 @@ def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
 
 
 #Pgv
-def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
+def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
+    """Galaxy--velocity power using the survey bias or the HOD kernel.
+
+    ``halo_model_bias=True`` uses beta_g(k), consistently with the same
+    option in Pgg2h.  The default retains the tabulated survey bias.
+    """
 
     zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
@@ -536,6 +543,7 @@ def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
         float(kmax),
         float(bv),
         int(n),
+        bool(halo_model_bias),
         _array_cache_key(zarray),
         _survey_cache_key(experiment),
     )
@@ -546,7 +554,10 @@ def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
     karray, parray = ps.lin_spec(zarray, kmin, kmax, n=n)
     f = ps.f(zarray, kmin, kmax)
     Hubble = H(zarray)
-    bg = experiment.bg(zarray)
+    if halo_model_bias:
+        bg = beta_g(zarray, karray, experiment)
+    else:
+        bg = np.asarray(experiment.bg(zarray))[:, np.newaxis]
     # Simplified real-space forecast: angular RSD and photo-z effects are
     # intentionally omitted, consistently with the isotropic Fisher integral.
     Pgv = (
@@ -556,7 +567,7 @@ def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100):
             * (f[:, np.newaxis] * Hubble[:, np.newaxis])
             / karray[np.newaxis, :]
         )
-        * bg[:, np.newaxis]
+        * bg
         * parray
     )
     _check_project_redshift_axes(
@@ -757,7 +768,8 @@ def _integrate_supported_short_modes(ksmatrix, zarray, pgg, cmb_experiment):
 
 
 def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
-        kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), logbins=True):
+        kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), logbins=True,
+        long_mode_halo_model_bias=False):
     """
     Compute the signal-to-noise ratio (SNR) for kSZ-type measurements 
     from a galaxy survey, CMB experiment, and bubble model.
@@ -781,6 +793,10 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
         Maximum short mode wavenumber. Default is 3 Mpc^-1.
     logbins : bool, optional
         Must be True: the current halo-spectrum helpers return logarithmic k grids.
+    long_mode_halo_model_bias : bool, optional
+        If True, use the HOD beta_g(k) in both long-mode P_gg and P_gv.
+        If False (default), retain the tabulated survey bias there.
+        Short-mode spectra always use the HOD.
 
     Returns
     -------
@@ -864,8 +880,10 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
 
     # Galaxy-galaxy and galaxy-velocity power spectra
     pgg1h_kl = Pgg1h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)
-    pgg2h_kl = Pgg2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)
-    pgv_kl = Pgv2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)
+    pgg2h_kl = Pgg2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50,
+                    halo_model_bias=long_mode_halo_model_bias)
+    pgv_kl = Pgv2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50,
+                  halo_model_bias=long_mode_halo_model_bias)
     npt.assert_allclose(kl_space, pgg1h_kl[0])
     npt.assert_allclose(kl_space, pgg2h_kl[0])
     npt.assert_allclose(kl_space, pgv_kl[0])
@@ -938,7 +956,7 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
 
 def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 20, 
               kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), nkbins=7, logbins=True,
-              compute_pge=True):
+              compute_pge=True, long_mode_halo_model_bias=False):
     """
     Compute the forecasted error (ΔP_ge) on the galaxy–electron cross power spectrum 
     for a given galaxy survey, CMB experiment, and bubble model. 
@@ -962,6 +980,10 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
     compute_pge : bool, optional
         If False, skip the expensive P_ge signal calculation and return None
         for the 1-halo and 2-halo P_ge arrays. The error bars are still computed.
+    long_mode_halo_model_bias : bool, optional
+        If True, use the HOD beta_g(k) in both long-mode P_gg and P_gv.
+        If False (default), retain the tabulated survey bias there.
+        Short-mode spectra always use the HOD.
 
     Returns
     -------
@@ -1090,8 +1112,10 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
 
     # Galaxy-galaxy and galaxy-velocity power spectra
     pgg1h_kl = Pgg1h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)
-    pgg2h_kl = Pgg2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)
-    pgv_kl = Pgv2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50)
+    pgg2h_kl = Pgg2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50,
+                    halo_model_bias=long_mode_halo_model_bias)
+    pgv_kl = Pgv2h(kLmin, kLmaxmax, galaxy_survey, zarray, n=50,
+                  halo_model_bias=long_mode_halo_model_bias)
     npt.assert_allclose(kl_space, pgg1h_kl[0])
     npt.assert_allclose(kl_space, pgg2h_kl[0])
     npt.assert_allclose(kl_space, pgv_kl[0])

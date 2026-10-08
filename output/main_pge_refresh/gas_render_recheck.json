@@ -1,0 +1,48 @@
+{
+  "change": "Removed Figure 11 smoothing band and legend entry; retained all three fiducial curves.",
+  "checks": [
+    "No shaded artists",
+    "Three legend entries",
+    "All plotted values identical to saved curves"
+  ],
+  "sources": {
+    "analysis/gas_smoothing_figure.py": "78383c6eebd36e56460170ee0940820e6aa350ef26022f52b4b6545375051e7c"
+  },
+  "saved_data": {
+    "vro_curves.npz": "d5775c3e285403ae282e551d2a7d9ea29d9b51434ea00ac21a5f4139ee66b033",
+    "mm_curves.npz": "ad05d2ad249fc17f20c44994ca72fa983e13228991b0893a79ddb25f5676056d"
+  },
+  "figure_sha256": "05f88a1d4a067a1cceb551fee9738dcbf350718db68748355af1bc0b9a02bfef",
+  "manuscript_sha256": "582ef1f12c937fd635c5454be2de671b5fb682524a0714045e98234b92465d8b",
+  "figure_number": 11,
+  "figure_page": 28,
+  "visual_checks_passed": true,
+  "independent_recheck": {
+    "saved_data_and_source_hashes_match": true,
+    "component_sum_passed": true,
+    "same_canvas": true,
+    "fiducial_curve_pixel_masks": {
+      "total": {
+        "old_pixels": 618,
+        "new_pixels": 618,
+        "same_pixel_positions": true
+      },
+      "background": {
+        "old_pixels": 1105,
+        "new_pixels": 1105,
+        "same_pixel_positions": true
+      },
+      "halo": {
+        "old_pixels": 913,
+        "new_pixels": 913,
+        "same_pixel_positions": true
+      }
+    },
+    "visual_check": "Latest PDF rendered at90dpi; three curves unchanged, shading and its legend entry removed; clean axes and legend.",
+    "current_notebook_cache_check": {
+      "hits": 12,
+      "misses": 0
+    },
+    "cache_namespace_note": "gas_smoothing_figure.py is outside the notebook core/QLF/pge_bandpowers source key; current notebook cache signature and arrays still load unchanged."
+  }
+}

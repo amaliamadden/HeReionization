@@ -1,0 +1,193 @@
+{
+  "generator": "analysis/refresh_pge_figures.py",
+  "generator_sha256": "6f4f1cbc1e1ac3d565822900eadb9fd4e8f866be30b109f007346f711675e3b1",
+  "scientific_sources": {
+    "notebook": "2582ab30174c3452000d46c39316dee66eada6551154dae34bbbf6cc49c9b490",
+    "python": "7de5803f5fe8d1586e6253fc0778410dd8777dc9e1fa5d726acfa0107b7f7589",
+    "refresh_driver": "6f72750140cbe133ad155fe504d650de22f7e7e70c5fecfa8da17289ef3242a3"
+  },
+  "survey_sources": {
+    "mm_hd": {
+      "citation": "Chen et al., arXiv:1810.00911, Table 1 and Section 2.2",
+      "url": "https://arxiv.org/pdf/1810.00911#page=6",
+      "selection": "Idealized spectroscopic Lyman-break galaxies, m_UV < 24.5",
+      "redshift_range": [
+        2.0,
+        5.0
+      ],
+      "tabulated_density_unit": "1e-3 h^3 Mpc^-3",
+      "interpolation": "Linear interpolation of density and bias between source nodes",
+      "caveat": "A hypothetical, magnitude-limited, central-only HOD sample obtained by abundance matching UV luminosity functions; not a measured MegaMapper catalog or a model of spectroscopic completeness. No source nodes are supplied outside 2 <= z <= 5."
+    },
+    "vro_s4": {
+      "citation": "LSST DESC SRD, arXiv:1809.01669, Appendices D1.1, F1, and F3",
+      "url": "https://arxiv.org/pdf/1809.01669#page=54",
+      "density_calibration_url": "https://arxiv.org/pdf/1809.01669#page=86",
+      "redshift_calibration_url": "https://arxiv.org/pdf/1809.01669#page=89",
+      "ksz_method_reference": "https://arxiv.org/pdf/1810.13423#page=17",
+      "ksz_method_note": "Smith et al. (2018), Section V and Table I, use the DESC Y10 gold sample with 48 arcmin^-2, mean redshift 1.1, and rounded bias 1.6. The functions here supply the redshift dependence from Smith's survey reference, rather than extrapolating that one snapshot.",
+      "selection": "Y10 photometric gold clustering sample, i < 25.3",
+      "surface_density_arcmin2": 48.0,
+      "z0": 0.28,
+      "alpha": 0.9,
+      "bias_amplitude": 0.95,
+      "source_forecast_photoz_range": [
+        0.2,
+        1.2
+      ],
+      "empirical_redshift_comparison_max": 1.4,
+      "caveat": "The analytic high-redshift tail is an extrapolation: the DEEP2 comparison reaches z approximately 1.4, while the source's clustering forecast uses 0.2 <= photo-z <= 1.2. The 48 arcmin^-2 normalization already includes the source's 12 percent masking correction. Bias follows the intended 0.95/D(z) prescription with D(0)=1, rather than the different per-bin values used in the SRD v1 data vectors (Appendix D1.1, footnote 32)."
+    },
+    "vro_so": {
+      "citation": "LSST DESC SRD, arXiv:1809.01669, Appendices D1.1, F1, and F3",
+      "url": "https://arxiv.org/pdf/1809.01669#page=54",
+      "density_calibration_url": "https://arxiv.org/pdf/1809.01669#page=86",
+      "redshift_calibration_url": "https://arxiv.org/pdf/1809.01669#page=89",
+      "ksz_method_reference": "https://arxiv.org/pdf/1810.13423#page=17",
+      "ksz_method_note": "Smith et al. (2018), Section V and Table I, use the DESC Y10 gold sample with 48 arcmin^-2, mean redshift 1.1, and rounded bias 1.6. The functions here supply the redshift dependence from Smith's survey reference, rather than extrapolating that one snapshot.",
+      "selection": "Y10 photometric gold clustering sample, i < 25.3",
+      "surface_density_arcmin2": 48.0,
+      "z0": 0.28,
+      "alpha": 0.9,
+      "bias_amplitude": 0.95,
+      "source_forecast_photoz_range": [
+        0.2,
+        1.2
+      ],
+      "empirical_redshift_comparison_max": 1.4,
+      "caveat": "The analytic high-redshift tail is an extrapolation: the DEEP2 comparison reaches z approximately 1.4, while the source's clustering forecast uses 0.2 <= photo-z <= 1.2. The 48 arcmin^-2 normalization already includes the source's 12 percent masking correction. Bias follows the intended 0.95/D(z) prescription with D(0)=1, rather than the different per-bin values used in the SRD v1 data vectors (Appendix D1.1, footnote 32)."
+    }
+  },
+  "long_mode_bias": "external survey b_g (Smith convention)",
+  "broad_redshift_interval": [
+    3.1,
+    4.1
+  ],
+  "redshift_sweep_edges": [
+    2.1,
+    3.1,
+    4.1,
+    5.0
+  ],
+  "broad_band_results": {
+    "mm_hd": {
+      "k_mpc": [
+        0.21213203435596442,
+        0.4242640687119293,
+        0.8485281374238577
+      ],
+      "power_mpc3": [
+        67.17707163735638,
+        11.474561735474898,
+        -1.0193350606242406
+      ],
+      "error_mpc3": [
+        54.29291568771344,
+        2.1536117466178637,
+        0.29066004789982114
+      ],
+      "signal_over_error": [
+        1.237308234167255,
+        5.328054953960529,
+        -3.506966533548376
+      ]
+    },
+    "vro_s4": {
+      "k_mpc": [
+        0.21213203435596442,
+        0.4242640687119293,
+        0.8485281374238577
+      ],
+      "power_mpc3": [
+        66.26434754132296,
+        11.171201249059523,
+        -0.96651394159913
+      ],
+      "error_mpc3": [
+        47.73971267977176,
+        1.936700594022927,
+        0.4314843260038463
+      ],
+      "signal_over_error": [
+        1.388034066853537,
+        5.7681612137344525,
+        -2.239974625614823
+      ]
+    },
+    "vro_so": {
+      "k_mpc": [
+        0.21213203435596442,
+        0.4242640687119293,
+        0.8485281374238577
+      ],
+      "power_mpc3": [
+        66.30887078442045,
+        12.989745803691248,
+        -0.6622954659511522
+      ],
+      "error_mpc3": [
+        47.9209034320993,
+        2.9145697550756324,
+        1.3958692283757876
+      ],
+      "signal_over_error": [
+        1.3837149560081994,
+        4.456831331989914,
+        -0.47446813246380476
+      ]
+    }
+  },
+  "redshift_results": {},
+  "figures": [
+    {
+      "filename": "pge_reion_mm_cmb_hd.pdf",
+      "sha256": "ba07b4be3a80733c4b3c1a8d5f6337c4ef36a8769f118fc10c18a33e12dee348"
+    },
+    {
+      "filename": "pge_MM_CMB_HD_0.pdf",
+      "sha256": "21c4103f4d6a58957587407fe5a9c6abf23adb8e95ebc8006a44d4dabe00fe1b"
+    },
+    {
+      "filename": "pge_MM_CMB_HD_combined.pdf",
+      "sha256": "98ae8dd1368a6f5b7c739a05ee23cae07fe1cf5e09504d9672319a7383dfc36f"
+    },
+    {
+      "filename": "pge_reion_VRO_CMB_S4.pdf",
+      "sha256": "f1380af3ab4e5a35c408cda9c24bd5e454cd490d2edabfc910db31050bc1b1c8"
+    },
+    {
+      "filename": "pge_VRO_S4_0.pdf",
+      "sha256": "024bc9d4363d7d7d0a721c9890978ecbdee159601ec2579bb6a13bc20a181b44"
+    },
+    {
+      "filename": "pge_VRO_CMB_S4_combined.pdf",
+      "sha256": "f57b47fe4f23ac59a4dd77862b2175bcec353ce3aca7d983d1399e8cf9c1a835"
+    },
+    {
+      "filename": "pge_reion_VRO_CMB_SO.pdf",
+      "sha256": "4c81ffe4054e694ee24922f928c71342afa13978261120258a380fb555e6f8f2"
+    },
+    {
+      "filename": "pge_VRO_SO_0.pdf",
+      "sha256": "1855a279a20af9c98bf88207c00e4152da0773e23a66bbf8b9ce37d5589945a7"
+    },
+    {
+      "filename": "pge_VRO_CMB_SO_combined.pdf",
+      "sha256": "3b053cce9fcd05e33f567fea2906cf31a94d3c4e207196c5f551f10ca5042c3b"
+    }
+  ],
+  "elapsed_seconds": 647.4025792499888,
+  "plotting_notebook_source_sha256": "d9a238c0ee11aca2745156c09028da7594518e77d40f126ef30c8f0622013fef",
+  "plotting_generator": "analysis/replot_pge_bands.py",
+  "plotting_generator_sha256": "e9d447a6d0b642651ed2f920efd15be685b13034048c5e1af2fcb7b2f89a9559",
+  "broad_figures_complete": true,
+  "stage_reports": [
+    "output/main_pge_refresh/redshift_results.json",
+    "output/main_pge_refresh/rubin_redshift_results.json",
+    "output/main_pge_refresh/gas_result.json",
+    "output/pge_separation_simple.json"
+  ],
+  "pending_figures": [],
+  "workflow_complete": true,
+  "scope": "Selectively regenerated broad panels, separate redshift stages, gas appendix, and gas-fit illustration; not full notebook execution."
+}

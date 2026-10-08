@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "complete_models": 2,
+  "finite_nonnegative_case_bin_arrays": 4,
+  "all_captured_hashes_match": true,
+  "parameter_rows_checked": 120000,
+  "reference_redshifts_episode_volume_grid_and_history_bitwise_equal": true,
+  "physical_minimum_mass_msun": 3500000000000.0,
+  "validation": "Independent readback: physical mass/lifetime/table dimensions, all hashes, per-bin totals, and comparison with original 1e12-Msun histories and volume grid.",
+  "results_sha256": "7d0711c4b9627d7aba50e19ae585b0c853ad6d199d40d50d930b2383c5ea0e64",
+  "comparison": [
+    {
+      "log10_tq_yr": 6,
+      "snr": {
+        "mm_hd": 3.2834534421323345,
+        "vro_so": 1.676956491082448
+      },
+      "fraction_of_same_lifetime_1e12_snr": {
+        "mm_hd": 0.41320562972734076,
+        "vro_so": 0.32410188158590325
+      }
+    },
+    {
+      "log10_tq_yr": 7,
+      "snr": {
+        "mm_hd": 1.6034034374507935,
+        "vro_so": 1.0198472489161847
+      },
+      "fraction_of_same_lifetime_1e12_snr": {
+        "mm_hd": 0.3304008337192615,
+        "vro_so": 0.33361527727393464
+      }
+    }
+  ]
+}

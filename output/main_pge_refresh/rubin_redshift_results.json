@@ -1,0 +1,377 @@
+{
+  "generator": "analysis/refresh_pge_rubin_batched.py",
+  "generator_sha256": "4b748fc9b3f5ef79b59a7b161c486bdc03c08d49bd482bfdf26769457595534f",
+  "scientific_sources": {
+    "core/camb_wrapper.py": "6f3ba79b6ed1a2b5928792f184442e49a2c41c0738ca07445383bfa3d7ca4b50",
+    "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
+    "core/gasprofile.py": "0c4e209fd04d4788511704beaf1ac0d797df188cfcd82d00d66109009ce4ccfe",
+    "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
+    "core/kszfunctions.py": "eed38a8180bebbedcbfc01e9de5b644c3294380a19d9be1798ca29cd9502d883",
+    "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
+    "core/my_units.py": "1e5e70a923d4b3de9034054d890b5b15d0b12a71f00130a4eaa7c091cd6db3ad",
+    "core/preamble.py": "924ded33e55f3cf473ffb03bd11e76ae432e98b3d6139a50804575a0ecb7c7d2",
+    "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
+    "core/survey_inputs.py": "1dbb2cccbe72f1c3ee1bf9c1bb5e0982543bd9f0010625915bd8c2a3aadb4221",
+    "core/surveyclass.py": "14f15556902de93b32c1d0d1c292f86bc3a0ea2630243d5aa7ecbb40b8a414d7",
+    "QLFmodel/bubble_pdf.py": "386f20df36dcb7b6035aacedabede62cc7bab7cc7d70ea4bdf2a984655f7c45b",
+    "QLFmodel/bubble_profiles.py": "e685004e8a7a3fe43b59a4dcb43e70f479d4340962728176f87354709c22131e",
+    "QLFmodel/qlf_functions.py": "17f213ac200cbf9d71ea43a181748f6f18f529155d0d1fe4ec4048e6b8f0d8e4",
+    "QLFmodel/qlf_interpolated.py": "eab39f921b242afdfe14ea916afe4574b6529aa61bf597b73fbe29756bb9c483",
+    "QLFmodel/regenerate_bubble_data.py": "62a8648279f764a01c413830b1ccdedfe4ef8b181f74edd0f46662f8eafe9318"
+  },
+  "weights_cache": "output/main_pge_refresh/rubin_redshift_weights_5ead9866de982c32846bf181.npz",
+  "redshift_nodes": [
+    5.0,
+    4.94375,
+    4.8875,
+    4.831250000000001,
+    4.775,
+    4.71875,
+    4.6625,
+    4.606249999999999,
+    4.55,
+    4.49375,
+    4.4375,
+    4.38125,
+    4.324999999999999,
+    4.268749999999999,
+    4.2124999999999995,
+    4.15625,
+    4.1,
+    4.05,
+    3.9999999999999996,
+    3.9499999999999993,
+    3.8999999999999995,
+    3.8499999999999996,
+    3.8,
+    3.75,
+    3.6999999999999997,
+    3.6499999999999995,
+    3.5999999999999996,
+    3.55,
+    3.5,
+    3.45,
+    3.4,
+    3.3499999999999996,
+    3.3,
+    3.25,
+    3.2,
+    3.1500000000000004,
+    3.1,
+    3.05,
+    3.0,
+    2.95,
+    2.9000000000000004,
+    2.8500000000000005,
+    2.8000000000000003,
+    2.75,
+    2.7,
+    2.6500000000000004,
+    2.6,
+    2.55,
+    2.5,
+    2.45,
+    2.4000000000000004,
+    2.3500000000000005,
+    2.3000000000000003,
+    2.25,
+    2.2,
+    2.1500000000000004,
+    2.1
+  ],
+  "subbin_edges": [
+    [
+      2.1,
+      2.2,
+      2.3000000000000003,
+      2.4000000000000004,
+      2.5,
+      2.6,
+      2.7,
+      2.8000000000000003,
+      2.9000000000000004,
+      3.0,
+      3.1
+    ],
+    [
+      3.1,
+      3.2,
+      3.3,
+      3.4,
+      3.5,
+      3.5999999999999996,
+      3.6999999999999997,
+      3.8,
+      3.8999999999999995,
+      3.9999999999999996,
+      4.1
+    ],
+    [
+      4.1,
+      4.2124999999999995,
+      4.324999999999999,
+      4.4375,
+      4.55,
+      4.6625,
+      4.775,
+      4.8875,
+      5.0
+    ]
+  ],
+  "settings": {
+    "k_range_mpc": [
+      0.15,
+      1.2
+    ],
+    "narrow_k_bins": 24,
+    "samples_per_k_bin": 30,
+    "long_k_samples": 50,
+    "z_samples_per_slice": 3,
+    "long_mode_bias": "external b_g"
+  },
+  "verification": [
+    {
+      "case": "vro_s4",
+      "z_range": [
+        2.1,
+        2.2
+      ],
+      "max_relative_error": 1.0919174675549925e-08,
+      "signal_matches_direct": true
+    },
+    {
+      "case": "vro_s4",
+      "z_range": [
+        3.1,
+        3.2
+      ],
+      "max_relative_error": 2.4246304963781995e-10,
+      "signal_matches_direct": true
+    },
+    {
+      "case": "vro_s4",
+      "z_range": [
+        4.8875,
+        5.0
+      ],
+      "max_relative_error": 1.3322676295501878e-15,
+      "signal_matches_direct": true
+    },
+    {
+      "case": "vro_so",
+      "z_range": [
+        2.1,
+        2.2
+      ],
+      "max_relative_error": 1.0919535720077533e-08,
+      "signal_matches_direct": true
+    },
+    {
+      "case": "vro_so",
+      "z_range": [
+        3.1,
+        3.2
+      ],
+      "max_relative_error": 2.4755852923163957e-10,
+      "signal_matches_direct": true
+    },
+    {
+      "case": "vro_so",
+      "z_range": [
+        4.8875,
+        5.0
+      ],
+      "max_relative_error": 1.3322676295501878e-15,
+      "signal_matches_direct": true
+    }
+  ],
+  "results": {
+    "vro_s4": {
+      "2.0": {
+        "z": [
+          2.6,
+          3.6,
+          4.55
+        ],
+        "power_mpc3": [
+          [
+            1.7227741446472828,
+            -0.11042653132406073,
+            0.0014791417456771826
+          ],
+          [
+            72.98554697731446,
+            3.2913287937895963,
+            -0.8814697483528257
+          ],
+          [
+            67.42604272640322,
+            14.061672450932853,
+            -1.5560576371507018
+          ]
+        ],
+        "error_mpc3": [
+          [
+            42.69851812605898,
+            1.6107929750214134,
+            0.20272994292957788
+          ],
+          [
+            47.06635698538386,
+            1.9089151728675589,
+            0.4247447055077924
+          ],
+          [
+            89.10973593570228,
+            4.08888951553525,
+            1.2349832506569924
+          ]
+        ],
+        "model_file_sha256": "7fb55338f0a6d1d4dba67baff230afa3a219fd9ef681dcb35846c748367ea5d5"
+      },
+      "2.3": {
+        "z": [
+          2.6,
+          3.6,
+          4.55
+        ],
+        "power_mpc3": [
+          [
+            22.27207783118,
+            0.6210276899195046,
+            -0.09084898115057556
+          ],
+          [
+            66.26434754185057,
+            11.171201249275535,
+            -0.9665139416007309
+          ],
+          [
+            45.463472662531,
+            15.547807941578553,
+            0.5847229425946361
+          ]
+        ],
+        "error_mpc3": [
+          [
+            43.08016004483551,
+            1.6246033236751356,
+            0.20374619186224965
+          ],
+          [
+            47.73971267727544,
+            1.9367005942002968,
+            0.43148432604933346
+          ],
+          [
+            89.3985201878797,
+            4.102519717562059,
+            1.2392773242476292
+          ]
+        ],
+        "model_file_sha256": "975947738ca5aaa1f0ff6b3b112777864d1d5d1dd30e1bc2a6e2e153d691080c"
+      }
+    },
+    "vro_so": {
+      "2.0": {
+        "z": [
+          2.6,
+          3.6,
+          4.55
+        ],
+        "power_mpc3": [
+          [
+            1.7213706824788446,
+            -0.08630103851425369,
+            0.00010440820963098525
+          ],
+          [
+            73.02968534643308,
+            4.942396770837838,
+            -1.3056335005312927
+          ],
+          [
+            67.50000276620553,
+            17.422962905581098,
+            -1.119879173530343
+          ]
+        ],
+        "error_mpc3": [
+          [
+            42.775344407467195,
+            1.9825786410481576,
+            0.5801156260034372
+          ],
+          [
+            47.2446681464749,
+            2.8711736810423,
+            1.3737385719555
+          ],
+          [
+            89.71819046907058,
+            7.019743183342991,
+            4.240707789435216
+          ]
+        ],
+        "model_file_sha256": "7fb55338f0a6d1d4dba67baff230afa3a219fd9ef681dcb35846c748367ea5d5"
+      },
+      "2.3": {
+        "z": [
+          2.6,
+          3.6,
+          4.55
+        ],
+        "power_mpc3": [
+          [
+            22.259337993719406,
+            0.7806538658797774,
+            -0.13961905830935298
+          ],
+          [
+            66.30887078494325,
+            12.989745804058169,
+            -0.6622954659420321
+          ],
+          [
+            45.50737472434552,
+            17.669616896413284,
+            1.6455533455589932
+          ]
+        ],
+        "error_mpc3": [
+          [
+            43.15723705313694,
+            1.9971549998905673,
+            0.5826725781243731
+          ],
+          [
+            47.92090342958832,
+            2.9145697553343335,
+            1.3958692285195269
+          ],
+          [
+            90.00918489306848,
+            7.043617318694056,
+            4.25556655496075
+          ]
+        ],
+        "model_file_sha256": "975947738ca5aaa1f0ff6b3b112777864d1d5d1dd30e1bc2a6e2e153d691080c"
+      }
+    }
+  },
+  "figures": [
+    {
+      "filename": "pge_z_VRO_CMB_S4.pdf",
+      "sha256": "18b278b74ba3ee13360db2f0b1ab59d5ff12bef173f8453f65d79c8bf526154b"
+    },
+    {
+      "filename": "pge_z_VRO_CMB_SO.pdf",
+      "sha256": "cd2159d7c1815bdf3be5f0e0c346e85084302bb28ce21686a2480ae32ad1cd20"
+    }
+  ],
+  "elapsed_seconds": 591.3486371239997,
+  "plotting_notebook_source_sha256": "d9a238c0ee11aca2745156c09028da7594518e77d40f126ef30c8f0622013fef",
+  "complete": true,
+  "executed_generator_snapshot": "output/main_pge_refresh/executed_refresh_pge_rubin_batched.py",
+  "post_execution_cache_maintenance": "Current driver cache identity additionally includes runner, grid, and CMB CSV digests. This changes future cache invalidation only; numerical outputs use the archived executed version."
+}

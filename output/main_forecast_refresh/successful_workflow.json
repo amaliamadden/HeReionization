@@ -1,0 +1,58 @@
+{
+  "python": "/opt/anaconda3/bin/python",
+  "environment": {
+    "OMP_NUM_THREADS": "2",
+    "MPLBACKEND": "Agg",
+    "MPLCONFIGDIR": "/tmp/snr-refresh-mpl",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "reproduction_commands": [
+    "python -m analysis.refresh_snr_forecasts --stage weights",
+    "python -m analysis.snr_remaining_queue",
+    "python -m analysis.refresh_snr_forecasts --stage gather",
+    "python -m analysis.refresh_snr_forecasts --stage plots",
+    "python -m analysis.export_snr_cache"
+  ],
+  "successful_production_paths": [
+    "Initial serial headline and direct core.SNR verification (output/snr_refresh_run.log)",
+    "Independent --stage batch --batch-index 0..5 --batch-count 6 runs (output/snr_refresh_batch_*.log)",
+    "Independent python -m analysis.snr_remaining_queue processes with atomic model claims (output/snr_remaining_queue_*.log)",
+    "python -m analysis.import_verified_snr_cache: one independently source-matched missing row imported",
+    "python -m analysis.refresh_snr_forecasts --stage gather",
+    "python -m analysis.refresh_snr_forecasts --stage plots",
+    "python -m analysis.export_snr_cache"
+  ],
+  "runtime_note": "The optional --stage models ProcessPool path failed due platform OpenMP shared-memory registration; production completed with independent processes. Final queue concurrency was up to five workers after other figure calculations finished.",
+  "postcalculation_workflow_edits": "Driver docstring documents the independent queue. Weights-only mode initializes the report before returning. Queue creates model_rows for a fresh run. Numerical functions are unchanged.",
+  "current_analysis_sha256": {
+    "analysis/refresh_snr_forecasts.py": "4f0707628516a7a3d5810ca9c5172ee38fe4c44e5c2aecad5c4e88c4811c7c10",
+    "analysis/bubble_pdf_cache.py": "276a34994fb70702f32f04ec9ae8e3e2f4a503e3a49a937f88ee52dc63f126e5",
+    "analysis/snr_remaining_queue.py": "47b8a083e8837023f9b0b9696ccc20d5fbfa1460a21f5afbd53d978e28fafcd1",
+    "analysis/import_verified_snr_cache.py": "58dff2a0563bcfb88de61942e52b04af2052c34b23be095a376938c8790ace40",
+    "analysis/export_snr_cache.py": "6da9cb8e4e9a9d6d21a34ad1c4aa307d57488320e396ded992e003740ec64221"
+  },
+  "executed_snapshot_sha256": {
+    "output/main_forecast_refresh/bubble_pdf_cache_executed.py": "276a34994fb70702f32f04ec9ae8e3e2f4a503e3a49a937f88ee52dc63f126e5",
+    "output/main_forecast_refresh/refresh_snr_forecasts_executed.py": "e4d2bfecfe6b1eec2c9e6371e840c6e1ea821c551e5d3e1ef68eac7631ebb4a9",
+    "output/main_forecast_refresh/snr_remaining_queue_executed.py": "38504019c7cb955c1ac8a0aa5e25d8a9e043240f3bc8d94fd7d2d82adb629321"
+  },
+  "scientific_source_sha256": {
+    "core/camb_wrapper.py": "6f3ba79b6ed1a2b5928792f184442e49a2c41c0738ca07445383bfa3d7ca4b50",
+    "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
+    "core/gasprofile.py": "0c4e209fd04d4788511704beaf1ac0d797df188cfcd82d00d66109009ce4ccfe",
+    "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
+    "core/kszfunctions.py": "eed38a8180bebbedcbfc01e9de5b644c3294380a19d9be1798ca29cd9502d883",
+    "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
+    "core/my_units.py": "1e5e70a923d4b3de9034054d890b5b15d0b12a71f00130a4eaa7c091cd6db3ad",
+    "core/preamble.py": "924ded33e55f3cf473ffb03bd11e76ae432e98b3d6139a50804575a0ecb7c7d2",
+    "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
+    "core/survey_inputs.py": "1dbb2cccbe72f1c3ee1bf9c1bb5e0982543bd9f0010625915bd8c2a3aadb4221",
+    "core/surveyclass.py": "14f15556902de93b32c1d0d1c292f86bc3a0ea2630243d5aa7ecbb40b8a414d7",
+    "QLFmodel/bubble_pdf.py": "386f20df36dcb7b6035aacedabede62cc7bab7cc7d70ea4bdf2a984655f7c45b",
+    "QLFmodel/bubble_profiles.py": "e685004e8a7a3fe43b59a4dcb43e70f479d4340962728176f87354709c22131e",
+    "QLFmodel/qlf_functions.py": "17f213ac200cbf9d71ea43a181748f6f18f529155d0d1fe4ec4048e6b8f0d8e4",
+    "QLFmodel/qlf_interpolated.py": "eab39f921b242afdfe14ea916afe4574b6529aa61bf597b73fbe29756bb9c483",
+    "QLFmodel/regenerate_bubble_data.py": "62a8648279f764a01c413830b1ccdedfe4ef8b181f74edd0f46662f8eafe9318",
+    "analysis/survey_bias_comparison.py": "1f6a333d53fa208d80423bf06955dddcb3b8d347b9680bca22a2ce644808bd3e"
+  }
+}

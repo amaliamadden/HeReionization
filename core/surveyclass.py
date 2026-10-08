@@ -23,7 +23,9 @@ from core.kszfunctions import galaxy_occupation, log10_halo_mass_from_stellar, _
 
 #### GALAXY SURVEYS ####
 
-#Currently works by inputting the selected ng and bg values from Selim's paper and interpolating
+# Survey number densities and external biases are interpolated independently
+# of the density-matched HOD. Direct source prescriptions are defined in
+# core.survey_inputs; beta_g predicts the bias of our own HOD.
 
 class GalaxySurvey:
     def __init__(self, z_values, ng_values, bg_values, fsky):
@@ -150,18 +152,27 @@ class GalaxySurvey:
         )
         return result
     
-#MegaMapper parameters from #2207.07660
-MM_z = np.array([1.9,2.6,3.45,4.45])
-MM_ngal = np.array([11.7,3.4,1,0.2])*10**-4/Mpc**3
-MM_bg = np.array([1.92,3.18,4.71,6.51])
+from core.survey_inputs import (
+    MEGAMAPPER_SOURCE, LSST_Y10_SOURCE,
+    megamapper_source_inputs, lsst_y10_source_inputs,
+)
 
-#VRO parameters from #2207.07660
-VRO_z = np.array([1.9,2.6,3.45,4.45])
-VRO_ngal = np.array([14.9,2.9,0.34,0.02])*10**-4/Mpc**3
-VRO_bg = np.array([1.81,2.47, 3.28, 4.23])
+# Chen et al. (2019), arXiv:1810.00911, Table 1: the idealized m_UV < 24.5
+# dropout sample used as a MegaMapper-like tracer. No extrapolation below z=2
+# or above z=5; number density and external bias use linear interpolation.
+MM_z, MM_ngal, MM_bg = megamapper_source_inputs()
+
+# LSST DESC SRD, arXiv:1809.01669, Appendix D1.1: Y10 gold sample.
+# Sample its analytic prescription finely to preserve GalaxySurvey's common
+# interpolation/HOD machinery. The adopted 2 <= z <= 5 helium-era interval
+# extrapolates the empirical redshift distribution (validated only to z~1.4).
+VRO_z = np.linspace(2.0, 5.0, 301)
+VRO_ngal, VRO_bg = lsst_y10_source_inputs(VRO_z)
 
 megamapper = GalaxySurvey(MM_z, MM_ngal, MM_bg, 0.5)
 VRO = GalaxySurvey(VRO_z, VRO_ngal, VRO_bg, 0.5)
+megamapper.source = MEGAMAPPER_SOURCE
+VRO.source = LSST_Y10_SOURCE
 
 
 

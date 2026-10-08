@@ -1,0 +1,37 @@
+{
+  "checked_utc": "2026-10-08T19:17:19.861320+00:00",
+  "models": 70,
+  "per_model_short_bins": 56,
+  "all_model_tables_and_scientific_sources_match": true,
+  "all_snr_bins_finite_nonnegative_and_sum_to_snr": true,
+  "all_five_pdf_pairs_identical_and_unchanged_since_render": true,
+  "all_five_actual_pdfs_rendered_and_visually_inspected": true,
+  "visual_qa": "Legible labels, Rubin naming, legends, curves, and envelopes; no clipping or overlap.",
+  "plotting_cells": [
+    0,
+    2,
+    30,
+    33
+  ],
+  "other_notebook_figure_cells_executed": false,
+  "notebook_cache_export_complete": true,
+  "notebook_runner_output": "70/70 models cached; 0 models to compute",
+  "scientific_numerical_functions_identical_to_executed_snapshot": true,
+  "current_analysis_sha256": {
+    "analysis/refresh_snr_forecasts.py": "4f0707628516a7a3d5810ca9c5172ee38fe4c44e5c2aecad5c4e88c4811c7c10",
+    "analysis/bubble_pdf_cache.py": "276a34994fb70702f32f04ec9ae8e3e2f4a503e3a49a937f88ee52dc63f126e5",
+    "analysis/snr_remaining_queue.py": "47b8a083e8837023f9b0b9696ccc20d5fbfa1460a21f5afbd53d978e28fafcd1",
+    "analysis/import_verified_snr_cache.py": "58dff2a0563bcfb88de61942e52b04af2052c34b23be095a376938c8790ace40",
+    "analysis/export_snr_cache.py": "6da9cb8e4e9a9d6d21a34ad1c4aa307d57488320e396ded992e003740ec64221"
+  },
+  "executed_snapshot_sha256": {
+    "output/main_forecast_refresh/bubble_pdf_cache_executed.py": "276a34994fb70702f32f04ec9ae8e3e2f4a503e3a49a937f88ee52dc63f126e5",
+    "output/main_forecast_refresh/refresh_snr_forecasts_executed.py": "e4d2bfecfe6b1eec2c9e6371e840c6e1ea821c551e5d3e1ef68eac7631ebb4a9",
+    "output/main_forecast_refresh/snr_remaining_queue_executed.py": "38504019c7cb955c1ac8a0aa5e25d8a9e043240f3bc8d94fd7d2d82adb629321"
+  },
+  "render_snapshot_sha256": "2d72c30700849558e870ed0f157c49b9e4ac601d1e46c89d809585ac9941cdd0",
+  "figure_provenance_sha256": "b8469b2197973124f61ce505bf225f89c7ad042a6d04f60629d53c2f3fd6293f",
+  "notebook_cache_export_sha256": "a1c862f2106e65628d8fa1dcaa23dfaff2eeb5e173d91abaaf3445ee27a999ce",
+  "external_cache_audit_sha256": "cf32adf21bff681c57fd49cc431895130921648952f62d167f6672713156cea2",
+  "primary_claims_sha256": "e6f6e7b7de698a3728ac4b14f2d407c6939b047fe57f6175cc12bc3fc51bd7b6"
+}

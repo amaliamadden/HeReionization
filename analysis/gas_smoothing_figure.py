@@ -28,7 +28,7 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
     k_mpc = np.geomspace(1e-3, 10.0, 320)
     k = k_mpc / Mpc
     z = np.array([3.5])
-    cases = [("vro", "VRO", VRO), ("mm", "MegaMapper", megamapper)]
+    cases = [("vro", "Rubin", VRO), ("mm", "MegaMapper", megamapper)]
     arrays = {}
     validation = {"redshift": float(z[0]), "surveys": {}}
 
@@ -91,9 +91,6 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
         data = arrays[key]
         total = data["total_mpc3"]
         fid = int(np.flatnonzero(data["radii_mpc"] == FIDUCIAL_RADIUS_MPC)[0])
-        ax.fill_between(k_mpc, total.min(axis=0), total.max(axis=0),
-                        color=color, alpha=0.20, linewidth=0,
-                        label=r"$R_d=0.5$ to $2$ Mpc")
         ax.plot(k_mpc, total[fid], color=color, lw=2.5,
                 label=r"Total gas ($R_d=1$ Mpc)")
         ax.plot(k_mpc, data["background_mpc3"], color="#008b8b", ls="--", lw=1.9,
@@ -107,8 +104,7 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
         ax.grid(which="major", color="0.85", lw=0.6)
     axes[0].set_ylabel(r"$P_{ge}^{\rm gas}$ [Mpc$^3$]")
     handles, labels = axes[0].get_legend_handles_labels()
-    order = [1, 0, 2, 3]
-    fig.legend([handles[i] for i in order], [labels[i] for i in order],
+    fig.legend(handles, labels,
                loc="lower center", ncol=2, frameon=False,
                bbox_to_anchor=(0.5, 0.0))
     save_paper_figure(fig, output_path, rect=(0, 0.14, 1, 1))

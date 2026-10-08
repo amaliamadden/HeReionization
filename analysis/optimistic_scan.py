@@ -15,7 +15,6 @@ Reproduce: PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 python -m analysis.optimi
 """
 import json
 import os
-from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -68,10 +67,25 @@ def main():
         if not path.exists():
             write_N_M_V_file(path, np.linspace(5.9, 2, 50), LIFETIME_YR * Year,
                              MASSES[label] * MSolar, C=C, sed_alpha=a)
-    with Pool(min(6, len(tasks))) as pool:
-        results = pool.map(forecast, tasks, chunksize=1)
+    # The same validated grid also supplies the paper SNR figure. Reuse its
+    # survey/CMB weights and model caches rather than repeating every integral.
+    from analysis.snr_grid import run_grid
+    grid = run_grid(workers=1)
+    results = [dict(alpha=row['alpha'], C=row['C'], Me_msun=row['mass_msun'],
+                    mm_hd=row['snr']['mm_hd'], vro_so=row['snr']['vro_so'])
+               for row in grid['results']
+               if row['log10_tq_yr'] == 4
+               and (row['alpha'], row['C']) in allowed
+               and row['mass_file_label'] in (12.0, 12.5, 13.0)]
+    results.sort(key=lambda row: (row['alpha'], row['C'], row['Me_msun']))
+    if len(results) != len(tasks):
+        raise ValueError('The SNR grid does not cover every allowed history and mass')
     best = {case: max(results, key=lambda r: r[case]) for case in ("mm_hd", "vro_so")}
     report = dict(
+        survey_support=grid['survey_support'], bias=grid['bias'],
+        source_sha256=grid['source_sha256'], source_signature=grid['source_signature'],
+        numerical_grid=dict(nbins=grid['nbins'], samples_per_short_bin=grid['samples_per_short_bin'],
+                            long_samples=grid['long_samples']),
         criteria=dict(z_end_range=Z_END_RANGE, alphas=ALPHAS, clumping=CLUMPING,
                       lifetime_yr=LIFETIME_YR, masses_msun=list(MASSES.values())),
         completion_redshift={f"alpha={a},C={C}": z for (a, C), z in z_end.items()},

@@ -1,0 +1,734 @@
+{
+  "status": "complete",
+  "scope": "13 selectively regenerated notebook figure outputs plus separate gas-fit illustration; full notebook was not executed.",
+  "figures": [
+    {
+      "filename": "pge_reion_mm_cmb_hd.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_reion_mm_cmb_hd.pdf",
+        "relative_path": "figures/pge_reion_mm_cmb_hd.pdf",
+        "sha256": "ba07b4be3a80733c4b3c1a8d5f6337c4ef36a8769f118fc10c18a33e12dee348"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_reion_mm_cmb_hd.pdf",
+        "relative_path": "paper/figures/pge_reion_mm_cmb_hd.pdf",
+        "sha256": "ba07b4be3a80733c4b3c1a8d5f6337c4ef36a8769f118fc10c18a33e12dee348"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_MM_CMB_HD_0.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_MM_CMB_HD_0.pdf",
+        "relative_path": "figures/pge_MM_CMB_HD_0.pdf",
+        "sha256": "21c4103f4d6a58957587407fe5a9c6abf23adb8e95ebc8006a44d4dabe00fe1b"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_MM_CMB_HD_0.pdf",
+        "relative_path": "paper/figures/pge_MM_CMB_HD_0.pdf",
+        "sha256": "21c4103f4d6a58957587407fe5a9c6abf23adb8e95ebc8006a44d4dabe00fe1b"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_MM_CMB_HD_combined.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_MM_CMB_HD_combined.pdf",
+        "relative_path": "figures/pge_MM_CMB_HD_combined.pdf",
+        "sha256": "98ae8dd1368a6f5b7c739a05ee23cae07fe1cf5e09504d9672319a7383dfc36f"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_MM_CMB_HD_combined.pdf",
+        "relative_path": "paper/figures/pge_MM_CMB_HD_combined.pdf",
+        "sha256": "98ae8dd1368a6f5b7c739a05ee23cae07fe1cf5e09504d9672319a7383dfc36f"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_reion_VRO_CMB_S4.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_reion_VRO_CMB_S4.pdf",
+        "relative_path": "figures/pge_reion_VRO_CMB_S4.pdf",
+        "sha256": "f1380af3ab4e5a35c408cda9c24bd5e454cd490d2edabfc910db31050bc1b1c8"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_reion_VRO_CMB_S4.pdf",
+        "relative_path": "paper/figures/pge_reion_VRO_CMB_S4.pdf",
+        "sha256": "f1380af3ab4e5a35c408cda9c24bd5e454cd490d2edabfc910db31050bc1b1c8"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_VRO_S4_0.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_VRO_S4_0.pdf",
+        "relative_path": "figures/pge_VRO_S4_0.pdf",
+        "sha256": "024bc9d4363d7d7d0a721c9890978ecbdee159601ec2579bb6a13bc20a181b44"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_VRO_S4_0.pdf",
+        "relative_path": "paper/figures/pge_VRO_S4_0.pdf",
+        "sha256": "024bc9d4363d7d7d0a721c9890978ecbdee159601ec2579bb6a13bc20a181b44"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_VRO_CMB_S4_combined.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_VRO_CMB_S4_combined.pdf",
+        "relative_path": "figures/pge_VRO_CMB_S4_combined.pdf",
+        "sha256": "f57b47fe4f23ac59a4dd77862b2175bcec353ce3aca7d983d1399e8cf9c1a835"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_VRO_CMB_S4_combined.pdf",
+        "relative_path": "paper/figures/pge_VRO_CMB_S4_combined.pdf",
+        "sha256": "f57b47fe4f23ac59a4dd77862b2175bcec353ce3aca7d983d1399e8cf9c1a835"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_reion_VRO_CMB_SO.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_reion_VRO_CMB_SO.pdf",
+        "relative_path": "figures/pge_reion_VRO_CMB_SO.pdf",
+        "sha256": "4c81ffe4054e694ee24922f928c71342afa13978261120258a380fb555e6f8f2"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_reion_VRO_CMB_SO.pdf",
+        "relative_path": "paper/figures/pge_reion_VRO_CMB_SO.pdf",
+        "sha256": "4c81ffe4054e694ee24922f928c71342afa13978261120258a380fb555e6f8f2"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_VRO_SO_0.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_VRO_SO_0.pdf",
+        "relative_path": "figures/pge_VRO_SO_0.pdf",
+        "sha256": "1855a279a20af9c98bf88207c00e4152da0773e23a66bbf8b9ce37d5589945a7"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_VRO_SO_0.pdf",
+        "relative_path": "paper/figures/pge_VRO_SO_0.pdf",
+        "sha256": "1855a279a20af9c98bf88207c00e4152da0773e23a66bbf8b9ce37d5589945a7"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_VRO_CMB_SO_combined.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_VRO_CMB_SO_combined.pdf",
+        "relative_path": "figures/pge_VRO_CMB_SO_combined.pdf",
+        "sha256": "3b053cce9fcd05e33f567fea2906cf31a94d3c4e207196c5f551f10ca5042c3b"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_VRO_CMB_SO_combined.pdf",
+        "relative_path": "paper/figures/pge_VRO_CMB_SO_combined.pdf",
+        "sha256": "3b053cce9fcd05e33f567fea2906cf31a94d3c4e207196c5f551f10ca5042c3b"
+      },
+      "numerical_report": "output/main_pge_refresh/results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_z_MM_CMB_HD.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_z_MM_CMB_HD.pdf",
+        "relative_path": "figures/pge_z_MM_CMB_HD.pdf",
+        "sha256": "671d240acfb5f8ff32e0d0016410485b216c17c6c83997902595623d65fbe6c1"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_z_MM_CMB_HD.pdf",
+        "relative_path": "paper/figures/pge_z_MM_CMB_HD.pdf",
+        "sha256": "671d240acfb5f8ff32e0d0016410485b216c17c6c83997902595623d65fbe6c1"
+      },
+      "numerical_report": "output/main_pge_refresh/redshift_results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_z_VRO_CMB_S4.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_z_VRO_CMB_S4.pdf",
+        "relative_path": "figures/pge_z_VRO_CMB_S4.pdf",
+        "sha256": "18b278b74ba3ee13360db2f0b1ab59d5ff12bef173f8453f65d79c8bf526154b"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_z_VRO_CMB_S4.pdf",
+        "relative_path": "paper/figures/pge_z_VRO_CMB_S4.pdf",
+        "sha256": "18b278b74ba3ee13360db2f0b1ab59d5ff12bef173f8453f65d79c8bf526154b"
+      },
+      "numerical_report": "output/main_pge_refresh/rubin_redshift_results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_z_VRO_CMB_SO.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_z_VRO_CMB_SO.pdf",
+        "relative_path": "figures/pge_z_VRO_CMB_SO.pdf",
+        "sha256": "cd2159d7c1815bdf3be5f0e0c346e85084302bb28ce21686a2480ae32ad1cd20"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_z_VRO_CMB_SO.pdf",
+        "relative_path": "paper/figures/pge_z_VRO_CMB_SO.pdf",
+        "sha256": "cd2159d7c1815bdf3be5f0e0c346e85084302bb28ce21686a2480ae32ad1cd20"
+      },
+      "numerical_report": "output/main_pge_refresh/rubin_redshift_results.json",
+      "visually_checked": true
+    },
+    {
+      "filename": "pge_gas_smoothing.pdf",
+      "notebook_managed": true,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_gas_smoothing.pdf",
+        "relative_path": "figures/pge_gas_smoothing.pdf",
+        "sha256": "05f88a1d4a067a1cceb551fee9738dcbf350718db68748355af1bc0b9a02bfef"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_gas_smoothing.pdf",
+        "relative_path": "paper/figures/pge_gas_smoothing.pdf",
+        "sha256": "05f88a1d4a067a1cceb551fee9738dcbf350718db68748355af1bc0b9a02bfef"
+      },
+      "numerical_report": "output/main_pge_refresh/gas_result.json",
+      "visually_checked": true,
+      "prior_numerical_run_sha256": "eb8fbd8b36510519ed04dbdec7f6e13a65bac339c666859b543e6ad80d64f8e4",
+      "external_render_provenance": "output/gas_smoothing_figure/shading_removal.json",
+      "render_recheck_report": "output/main_pge_refresh/gas_render_recheck.json"
+    },
+    {
+      "filename": "pge_separation_simple.pdf",
+      "notebook_managed": false,
+      "root_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/figures/pge_separation_simple.pdf",
+        "relative_path": "figures/pge_separation_simple.pdf",
+        "sha256": "e6fe6377a8a85331c79d90044af81060f5522ea6984e9d921cea7d9241fb33c8"
+      },
+      "paper_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper/figures/pge_separation_simple.pdf",
+        "relative_path": "paper/figures/pge_separation_simple.pdf",
+        "sha256": "e6fe6377a8a85331c79d90044af81060f5522ea6984e9d921cea7d9241fb33c8"
+      },
+      "output_pdf": {
+        "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/pdf/pge_separation_simple.pdf",
+        "relative_path": "output/pdf/pge_separation_simple.pdf",
+        "sha256": "e6fe6377a8a85331c79d90044af81060f5522ea6984e9d921cea7d9241fb33c8"
+      },
+      "numerical_report": "output/pge_separation_simple.json",
+      "visually_checked": true
+    }
+  ],
+  "invoked_drivers": [
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/refresh_pge_figures.py",
+      "relative_path": "analysis/refresh_pge_figures.py",
+      "sha256": "6f4f1cbc1e1ac3d565822900eadb9fd4e8f866be30b109f007346f711675e3b1"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/refresh_pge_redshift.py",
+      "relative_path": "analysis/refresh_pge_redshift.py",
+      "sha256": "9ff65d6639143e750c6461949fc64095dd5746453771cce2bb25c3bc44468657"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/refresh_pge_separation.py",
+      "relative_path": "analysis/refresh_pge_separation.py",
+      "sha256": "95b9c0799bddb74f0743532a4b50596238048592fe8e7a86cf96bf0cbbcd10df"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/replot_pge_bands.py",
+      "relative_path": "analysis/replot_pge_bands.py",
+      "sha256": "e9d447a6d0b642651ed2f920efd15be685b13034048c5e1af2fcb7b2f89a9559"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/refresh_pge_rubin_batched.py",
+      "relative_path": "analysis/refresh_pge_rubin_batched.py",
+      "sha256": "6bfa7949ba1b36860d500ad179b1a468aa34a7125698d7afb704aea7d024b921"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/seed_refreshed_pge_caches.py",
+      "relative_path": "analysis/seed_refreshed_pge_caches.py",
+      "sha256": "0ce6a99dbf973847fdfed3c459ba03fcc14dad1b86a1538c32c778ce6c8d8133"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/executed_refresh_pge_rubin_batched.py",
+      "relative_path": "output/main_pge_refresh/executed_refresh_pge_rubin_batched.py",
+      "sha256": "4b748fc9b3f5ef79b59a7b161c486bdc03c08d49bd482bfdf26769457595534f"
+    }
+  ],
+  "scientific_and_plot_sources": [
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/paper figures.ipynb",
+      "relative_path": "paper figures.ipynb",
+      "sha256": "2cefb55890b5c823e411c2dacecd2c016052d9868d0365b934bcc908e8f9b43b"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/gas_smoothing_figure.py",
+      "relative_path": "analysis/gas_smoothing_figure.py",
+      "sha256": "78383c6eebd36e56460170ee0940820e6aa350ef26022f52b4b6545375051e7c",
+      "prior_numerical_run_source_sha256": "52c1cbd366119c51395bfeda270f2448e81cfca3d235d62769467339cd10c0cf"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/gas_completion.py",
+      "relative_path": "analysis/gas_completion.py",
+      "sha256": "375cc0f0b7e9dd9be58bf873c815ccb26c47d2a7e981176af2fef3860070cefa"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/pge_separation_demo.py",
+      "relative_path": "analysis/pge_separation_demo.py",
+      "sha256": "5be66cd2cad17cff70fc91d0678326be74d66a5287086b8766fe6070727fe693"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/pge_separation.py",
+      "relative_path": "analysis/pge_separation.py",
+      "sha256": "159df753a10bb39425377953370b27535f2ac58ce9f3a745c1d52da6b33f5a10"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/pge_bandpowers.py",
+      "relative_path": "analysis/pge_bandpowers.py",
+      "sha256": "f48800374e56eddcae6212258d5fab232347bae523cbdfae41648721aa2de4b9"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/plotstyle.py",
+      "relative_path": "analysis/plotstyle.py",
+      "sha256": "8497a3f276b9df24e60ef3f9104613292e7ffe91d0a76d995aba11bc68f9a74f"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/analysis/bubble_pdf_cache.py",
+      "relative_path": "analysis/bubble_pdf_cache.py",
+      "sha256": "276a34994fb70702f32f04ec9ae8e3e2f4a503e3a49a937f88ee52dc63f126e5"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/camb_wrapper.py",
+      "relative_path": "core/camb_wrapper.py",
+      "sha256": "6f3ba79b6ed1a2b5928792f184442e49a2c41c0738ca07445383bfa3d7ca4b50"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cosmology.py",
+      "relative_path": "core/cosmology.py",
+      "sha256": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/gasprofile.py",
+      "relative_path": "core/gasprofile.py",
+      "sha256": "0c4e209fd04d4788511704beaf1ac0d797df188cfcd82d00d66109009ce4ccfe"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/hmf_wrapper.py",
+      "relative_path": "core/hmf_wrapper.py",
+      "sha256": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/kszfunctions.py",
+      "relative_path": "core/kszfunctions.py",
+      "sha256": "eed38a8180bebbedcbfc01e9de5b644c3294380a19d9be1798ca29cd9502d883"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/mass_integrals.py",
+      "relative_path": "core/mass_integrals.py",
+      "sha256": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/my_units.py",
+      "relative_path": "core/my_units.py",
+      "sha256": "1e5e70a923d4b3de9034054d890b5b15d0b12a71f00130a4eaa7c091cd6db3ad"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/preamble.py",
+      "relative_path": "core/preamble.py",
+      "sha256": "924ded33e55f3cf473ffb03bd11e76ae432e98b3d6139a50804575a0ecb7c7d2"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/redshift_ordering.py",
+      "relative_path": "core/redshift_ordering.py",
+      "sha256": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/survey_inputs.py",
+      "relative_path": "core/survey_inputs.py",
+      "sha256": "1dbb2cccbe72f1c3ee1bf9c1bb5e0982543bd9f0010625915bd8c2a3aadb4221"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/surveyclass.py",
+      "relative_path": "core/surveyclass.py",
+      "sha256": "14f15556902de93b32c1d0d1c292f86bc3a0ea2630243d5aa7ecbb40b8a414d7"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/bubble_pdf.py",
+      "relative_path": "QLFmodel/bubble_pdf.py",
+      "sha256": "386f20df36dcb7b6035aacedabede62cc7bab7cc7d70ea4bdf2a984655f7c45b"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/bubble_profiles.py",
+      "relative_path": "QLFmodel/bubble_profiles.py",
+      "sha256": "e685004e8a7a3fe43b59a4dcb43e70f479d4340962728176f87354709c22131e"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/qlf_functions.py",
+      "relative_path": "QLFmodel/qlf_functions.py",
+      "sha256": "17f213ac200cbf9d71ea43a181748f6f18f529155d0d1fe4ec4048e6b8f0d8e4"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/qlf_interpolated.py",
+      "relative_path": "QLFmodel/qlf_interpolated.py",
+      "sha256": "eab39f921b242afdfe14ea916afe4574b6529aa61bf597b73fbe29756bb9c483"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/regenerate_bubble_data.py",
+      "relative_path": "QLFmodel/regenerate_bubble_data.py",
+      "sha256": "62a8648279f764a01c413830b1ccdedfe4ef8b181f74edd0f46662f8eafe9318"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cmb/HD.csv",
+      "relative_path": "core/cmb/HD.csv",
+      "sha256": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cmb/S4.csv",
+      "relative_path": "core/cmb/S4.csv",
+      "sha256": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cmb/SO.csv",
+      "relative_path": "core/cmb/SO.csv",
+      "sha256": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cmb/late-ksz.csv",
+      "relative_path": "core/cmb/late-ksz.csv",
+      "sha256": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cmb/lensing.csv",
+      "relative_path": "core/cmb/lensing.csv",
+      "sha256": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/core/cmb/reio-ksz.csv",
+      "relative_path": "core/cmb/reio-ksz.csv",
+      "sha256": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d"
+    }
+  ],
+  "bubble_input_tables": [
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv",
+      "relative_path": "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv",
+      "sha256": "975947738ca5aaa1f0ff6b3b112777864d1d5d1dd30e1bc2a6e2e153d691080c"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.0.csv",
+      "relative_path": "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.0.csv",
+      "sha256": "7fb55338f0a6d1d4dba67baff230afa3a219fd9ef681dcb35846c748367ea5d5"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/QLFmodel/data_files/Nb_tq_4_Me_12.5_C_2_alpha_2.3.csv",
+      "relative_path": "QLFmodel/data_files/Nb_tq_4_Me_12.5_C_2_alpha_2.3.csv",
+      "sha256": "e81017d17bcfc19908e567199583611252b1506de199e0c58bdf5922ab05566d"
+    }
+  ],
+  "detailed_reports": [
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/results.json",
+      "relative_path": "output/main_pge_refresh/results.json",
+      "sha256": "2b216189b92ab68b80487a49ecdad1daee346d3ff569fc8c3be53597beb067e4"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/redshift_results.json",
+      "relative_path": "output/main_pge_refresh/redshift_results.json",
+      "sha256": "2d71c6207f91ffd9ec20562bd6125bda07c8bf054cc418f8099cfbb3467ebec5"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/rubin_redshift_results.json",
+      "relative_path": "output/main_pge_refresh/rubin_redshift_results.json",
+      "sha256": "5d8e89f2d9bbdab7945ffa7b789711450593c6886214985e59316ac3d8ded1bd"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/gas_result.json",
+      "relative_path": "output/main_pge_refresh/gas_result.json",
+      "sha256": "274783e408241db47ec532ec30278a02164e5efc860a14649fee144fcce5f4be"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/cache_migration.json",
+      "relative_path": "output/main_pge_refresh/cache_migration.json",
+      "sha256": "b7498db34c56f8ac60b5bfd97802325b1cfe40bcbdfc675bba4aca836596c3ff"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/pge_separation_simple.json",
+      "relative_path": "output/pge_separation_simple.json",
+      "sha256": "b3cea08428e0542f814b3452a7520cc6efc2f99849ae15fa9c4ddb1f3ab24b94"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/gas_smoothing_figure/validation.json",
+      "relative_path": "output/gas_smoothing_figure/validation.json",
+      "sha256": "c2e6437a9a6f31dea6de5ece52a908a4a2a444bee49d6cb0ee00b80673c25468"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/pre_refresh_backup/manifest.json",
+      "relative_path": "output/main_pge_refresh/pre_refresh_backup/manifest.json",
+      "sha256": "25d9dc86ad12bc2074f1078cb33e2639db09ebed92a30880f2d57c0b441822ea"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/gas_smoothing_figure/shading_removal.json",
+      "relative_path": "output/gas_smoothing_figure/shading_removal.json",
+      "sha256": "29a5c02e2761457446884f69a3ade96a730623750704cd5bb4562158b147abcf"
+    },
+    {
+      "path": "/Users/amaliamadden/Library/CloudStorage/Box-Box/HeReionization/HeReionization/output/main_pge_refresh/gas_render_recheck.json",
+      "relative_path": "output/main_pge_refresh/gas_render_recheck.json",
+      "sha256": "724443bb1908351c1ea1adce8ebf93c84e833df00248f5c6e5a2dfb636934a46"
+    }
+  ],
+  "verification": {
+    "tests": {
+      "paths": [
+        "tests/test_pge_bandpowers.py",
+        "tests/test_pge_separation.py"
+      ],
+      "passed": 8
+    },
+    "rubin_direct_slice_checks": [
+      {
+        "case": "vro_s4",
+        "z_range": [
+          2.1,
+          2.2
+        ],
+        "max_relative_error": 1.0919174675549925e-08,
+        "signal_matches_direct": true
+      },
+      {
+        "case": "vro_s4",
+        "z_range": [
+          3.1,
+          3.2
+        ],
+        "max_relative_error": 2.4246304963781995e-10,
+        "signal_matches_direct": true
+      },
+      {
+        "case": "vro_s4",
+        "z_range": [
+          4.8875,
+          5.0
+        ],
+        "max_relative_error": 1.3322676295501878e-15,
+        "signal_matches_direct": true
+      },
+      {
+        "case": "vro_so",
+        "z_range": [
+          2.1,
+          2.2
+        ],
+        "max_relative_error": 1.0919535720077533e-08,
+        "signal_matches_direct": true
+      },
+      {
+        "case": "vro_so",
+        "z_range": [
+          3.1,
+          3.2
+        ],
+        "max_relative_error": 2.4755852923163957e-10,
+        "signal_matches_direct": true
+      },
+      {
+        "case": "vro_so",
+        "z_range": [
+          4.8875,
+          5.0
+        ],
+        "max_relative_error": 1.3322676295501878e-15,
+        "signal_matches_direct": true
+      }
+    ],
+    "gas_fit_covariance_checks": {
+      "mm_hd": {
+        "reused_covariance_matches_direct": true,
+        "max_relative_error": 0.0
+      },
+      "vro_so": {
+        "reused_covariance_matches_direct": true,
+        "max_relative_error": 0.0
+      }
+    },
+    "gas_figure_checks": {
+      "redshift": 3.5,
+      "surveys": {
+        "vro": {
+          "max_low_k_fractional_departure": 1.7402316027093079e-06,
+          "high_k_fractional_spread": 6.219330994309735e-09,
+          "components_sum_to_total": true,
+          "total_range_mpc3": [
+            21.717339213315075,
+            26458.041928898085
+          ],
+          "halo_range_mpc3": [
+            0.0006617641465238377,
+            65.97805893751678
+          ]
+        },
+        "mm": {
+          "max_low_k_fractional_departure": 1.7341955457217395e-06,
+          "high_k_fractional_spread": 1.2557513469086343e-08,
+          "components_sum_to_total": true,
+          "total_range_mpc3": [
+            23.691401996035157,
+            28074.00377740785
+          ],
+          "halo_range_mpc3": [
+            0.0007214582970049503,
+            80.72049239503862
+          ]
+        }
+      },
+      "max_radial_refinement_fractional_change": 1.4363554790008948e-10,
+      "electron_kernel_independent_of_galaxy_selection": true,
+      "checks_passed": true
+    },
+    "cache_load_check": {
+      "hits": 12,
+      "misses": 0
+    },
+    "all_root_paper_hashes_match": true,
+    "all_14_pdfs_rendered_and_inspected": true,
+    "external_gas_render_recheck": {
+      "saved_data_and_source_hashes_match": true,
+      "component_sum_passed": true,
+      "same_canvas": true,
+      "fiducial_curve_pixel_masks": {
+        "total": {
+          "old_pixels": 618,
+          "new_pixels": 618,
+          "same_pixel_positions": true
+        },
+        "background": {
+          "old_pixels": 1105,
+          "new_pixels": 1105,
+          "same_pixel_positions": true
+        },
+        "halo": {
+          "old_pixels": 913,
+          "new_pixels": 913,
+          "same_pixel_positions": true
+        }
+      },
+      "visual_check": "Latest PDF rendered at90dpi; three curves unchanged, shading and its legend entry removed; clean axes and legend.",
+      "current_notebook_cache_check": {
+        "hits": 12,
+        "misses": 0
+      },
+      "cache_namespace_note": "gas_smoothing_figure.py is outside the notebook core/QLF/pge_bandpowers source key; current notebook cache signature and arrays still load unchanged."
+    }
+  },
+  "results": {
+    "middle_band_signal_over_error": {
+      "mm_hd": 5.328054953960529,
+      "vro_s4": 5.7681612137344525,
+      "vro_so": 4.456831331989914
+    },
+    "gas_fit_first_k_mpc": 0.15664106736411315,
+    "gas_fit_retained_fractions": {
+      "12.0": {
+        "mm_hd": {
+          "matter_plus_constant": 0.23358216619537273,
+          "fixed_gas_shape": 1.0687279050924814
+        },
+        "vro_so": {
+          "matter_plus_constant": -0.37704466795439723,
+          "fixed_gas_shape": 0.5709208737663469
+        }
+      },
+      "12.5": {
+        "mm_hd": {
+          "matter_plus_constant": 1.0365648638740914,
+          "fixed_gas_shape": 0.9938718495068246
+        },
+        "vro_so": {
+          "matter_plus_constant": 0.9383661655762449,
+          "fixed_gas_shape": 0.9797867930687825
+        }
+      }
+    },
+    "redshift_grid": {
+      "broad_edges": [
+        2.1,
+        3.1,
+        4.1,
+        5.0
+      ],
+      "subbin_counts": [
+        10,
+        10,
+        8
+      ],
+      "subbin_edges": [
+        [
+          2.1,
+          2.2,
+          2.3000000000000003,
+          2.4000000000000004,
+          2.5,
+          2.6,
+          2.7,
+          2.8000000000000003,
+          2.9000000000000004,
+          3.0,
+          3.1
+        ],
+        [
+          3.1,
+          3.2,
+          3.3,
+          3.4,
+          3.5,
+          3.5999999999999996,
+          3.6999999999999997,
+          3.8,
+          3.8999999999999995,
+          3.9999999999999996,
+          4.1
+        ],
+        [
+          4.1,
+          4.2124999999999995,
+          4.324999999999999,
+          4.4375,
+          4.55,
+          4.6625,
+          4.775,
+          4.8875,
+          5.0
+        ]
+      ],
+      "last_signal_midpoint": 4.94375,
+      "largest_supported_model_redshift": 4.944897959183674,
+      "full_integration_endpoint": 5.0
+    }
+  },
+  "cache_state": "12 current-notebook caches seeded and loaded by unmodified notebook functions:12hits,0misses. Explicit migration provenance accompanies each cache.",
+  "execution_notes": [
+    "Broad numerical arrays retain their original source digest; a separate rendering digest records Rubin relabeling.",
+    "MM redshift sweep used the direct notebook Delta_Pge path. Rubin uses identical quadrature at57unique nodes; direct checks agree within1.092e-8.",
+    "The archived executed Rubin batch driver records this run. The current driver additionally strengthens future cache invalidation with runner, grid, and CMB CSV digests.",
+    "Gas appendix was called directly via analysis.gas_smoothing_figure.make_gas_smoothing_figure.",
+    "Prior figure bytes, timestamps, and hashes preserved under output/main_pge_refresh/pre_refresh_backup.",
+    "External authorized Figure11 shading-removal edit preserved. Saved numerical arrays and all three fiducial curve pixel masks are unchanged; current plot-source/PDF hashes verified against its own provenance. Notebook forecast caches still show12hits,0misses."
+  ]
+}

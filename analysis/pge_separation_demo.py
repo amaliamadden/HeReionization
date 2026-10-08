@@ -54,7 +54,7 @@ MASS_EXAMPLES = {
     '12.0': (1e12, r'10^{12}', MODEL_FILE),
     '12.5': (5e12, r'5\times10^{12}', ROOT/'QLFmodel/data_files/Nb_tq_4_Me_12.5_C_2_alpha_2.3.csv'),
 }
-SURVEYS = {'mm_hd': 'MegaMapper / CMB-HD', 'vro_so': 'VRO / CMB-SO'}
+SURVEYS = {'mm_hd': 'MegaMapper / CMB-HD', 'vro_so': 'Rubin / CMB-SO'}
 
 
 def load_examples(labels):

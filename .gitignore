@@ -6,12 +6,33 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Local validation and audit work
-tests/
 tmp/
 *audit*
 
 # Generated run outputs
 output/
+/fort.6
+/output/pdf/helium_reionization_ksz_draft.pdf
+/output/pdf/helium_reionization_ksz_draft.validation.json
 
 # Maintained as a separate repository
 paper/
+
+# Local manuscript-building and manuscript-update utilities
+/analysis/build_ionization_density_note.py
+/analysis/update_rubin_lbg_text.py
+/analysis/update_rubin_uv_text.py
+
+# Retired exploratory notebooks, preserved locally
+/halo model tests.ipynb
+/snr_candidate_execution.ipynb
+
+# Generated example and legacy figures, preserved locally
+/figures/archive/qlf_legacy/
+/figures/examples/bubble_profiles/
+/figures/examples/sorini/
+
+# Local scientific previews and historical run copies
+/figures/diagnostics/
+/figures/archive/output/
+/figures/archive/tmp/

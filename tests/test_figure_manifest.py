@@ -149,3 +149,63 @@ def test_ledger_assembler_rejects_incomplete_runs(monkeypatch):
     monkeypatch.setattr(ledger_tools, "read", lambda name: {"broad_figures_complete": True})
     with pytest.raises(ValueError, match="Redshift figures are incomplete"):
         ledger_tools.assemble_ledger()
+
+
+@pytest.mark.parametrize("state", ["unchanged", "changed", "missing", "original_reappears"])
+def test_retired_figure_relocation_preserves_recorded_hash_checks(partial_run, state):
+    root, previous, ledger = partial_run
+    original = root / "output/old-run/unchanged.pdf"
+    relocated = root / "figures/archive/output/old-run/unchanged.pdf"
+    relocated.parent.mkdir(parents=True)
+    (root / "figures/unchanged.pdf").rename(relocated)
+    original_name = str(original.relative_to(root))
+    alias = {
+        "old_path": original_name,
+        "new_path": str(relocated.relative_to(root)),
+        "sha256": _sha256(relocated),
+        "bytes": relocated.stat().st_size,
+    }
+    (root / "figures/relocations.json").write_text(json.dumps({"aliases": [alias]}))
+    ledger["retired_outputs"] = {"unchanged.pdf": original_name}
+    (root / "paper figures.ipynb").write_text(json.dumps({"cells": [{
+        "cell_type": "code", "execution_count": None, "outputs": [],
+        "source": ['savefig("forecast.pdf")\n'],
+    }]}))
+    saved_previous = deepcopy(previous)
+    if state == "changed":
+        relocated.write_bytes(b"different figure")
+    elif state == "missing":
+        relocated.unlink()
+    elif state == "original_reappears":
+        original.parent.mkdir(parents=True)
+        original.write_bytes(b"stale file at the original location")
+
+    if state == "unchanged":
+        manifest = build_partial_manifest(ledger, previous)
+        assert manifest["retired_outputs"] == {"unchanged.pdf": original_name}
+        assert manifest["historical_provenance"] == saved_previous
+        assert validate_manifest(manifest) == []
+    else:
+        with pytest.raises(ValueError, match="Retired output archive differs"):
+            build_partial_manifest(ledger, previous)
+    assert previous == saved_previous
+
+
+def test_relocated_figure_evidence_keeps_its_original_hash(tmp_path, monkeypatch):
+    monkeypatch.setattr(manifest_tools, "ROOT", tmp_path)
+    monkeypatch.setattr(manifest_tools, "FIGURE_DIR", tmp_path / "figures")
+    notebook = tmp_path / "notebook.ipynb"
+    notebook.write_text(json.dumps({"cells": []}))
+    monkeypatch.setattr(manifest_tools, "NOTEBOOK", notebook)
+    figure = tmp_path / "figures/archive/preview.png"
+    figure.parent.mkdir(parents=True)
+    figure.write_bytes(b"recorded preview")
+    old_path = "output/run/preview.png"
+    (tmp_path / "figures/relocations.json").write_text(json.dumps({"aliases": [{
+        "old_path": old_path, "new_path": "figures/archive/preview.png",
+        "sha256": _sha256(figure), "bytes": figure.stat().st_size,
+    }]}))
+    manifest = {"sources": {old_path: _sha256(figure)}, "generated_outputs": {}}
+    assert validate_manifest(manifest) == []
+    figure.write_bytes(b"modified preview")
+    assert validate_manifest(manifest) == [f"source changed or missing: {old_path}"]

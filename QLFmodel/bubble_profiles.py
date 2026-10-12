@@ -235,23 +235,3 @@ def tanh_window_interpolated_mpc(
     if np.ndim(r_eff_mpc) == 0:
         return windows[0]
     return windows
-
-
-def central_ionized_fraction(r_t_mpc, delta_r_mpc):
-    return 0.5 * (1.0 + np.tanh(r_t_mpc / delta_r_mpc))
-
-
-def bubble_diagnostics_mpc(r_eff_mpc, z, alpha=1.7, n_r=2048):
-    delta_r_mpc = lambda_half_mpc(z, alpha)
-    r_t_mpc = rt_from_reff_mpc(r_eff_mpc, delta_r_mpc, n_r=n_r)
-    x_center = central_ionized_fraction(r_t_mpc, delta_r_mpc)
-    return {
-        "R_eff": r_eff_mpc,
-        "z": z,
-        "alpha": alpha,
-        "DeltaR": delta_r_mpc,
-        "R_t": r_t_mpc,
-        "R_t_over_R_eff": r_t_mpc / r_eff_mpc,
-        "x_center": x_center,
-        "regime": "core-dominated bubble" if r_t_mpc > 0.0 else "diffuse blob",
-    }

@@ -23,7 +23,7 @@ OUT = ROOT / 'output/figure3_no_plateau'
 def main():
     from core.preamble import xgfs
     from core.redshift_ordering import redshift_axis_signature
-    from QLFmodel.qlf_functions import x_HeIII_solutions, get_x_HeIII_history
+    from QLFmodel.qlf_functions import x_HeIII_solutions
 
     OUT.mkdir(parents=True, exist_ok=True)
     notebook_path = ROOT/'paper figures.ipynb'

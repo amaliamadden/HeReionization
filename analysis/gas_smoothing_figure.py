@@ -4,14 +4,16 @@ from pathlib import Path
 import json
 
 import numpy as np
-import matplotlib.pyplot as plt
 
 from analysis.gas_completion import cached_spectra, FIDUCIAL_RADIUS_MPC
 from analysis.plotstyle import paper_subplots, save_paper_figure
 
 
-def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_figure"):
-    """Show a fixed-redshift gas spectrum for each galaxy selection.
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_figure", *, preview_path=None):
+    """Show VRO as a representative fixed-redshift gas spectrum.
 
     The dashed and dotted curves sum to the fiducial total. The halo curve
     includes the compensating subtraction, rather than adding an independent
@@ -23,12 +25,16 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
 
     output_path = Path(output_path)
     data_folder = Path(data_folder)
+    if preview_path is None:
+        preview_path = ROOT / "figures/diagnostics/gas_smoothing_figure/preview.png"
+    preview_path = Path(preview_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     data_folder.mkdir(parents=True, exist_ok=True)
+    preview_path.parent.mkdir(parents=True, exist_ok=True)
     k_mpc = np.geomspace(1e-3, 10.0, 320)
     k = k_mpc / Mpc
     z = np.array([3.5])
-    cases = [("vro", "Rubin", VRO), ("mm", "MegaMapper", megamapper)]
+    cases = [("vro", "VRO", VRO), ("mm", "MegaMapper", megamapper)]
     arrays = {}
     validation = {"redshift": float(z[0]), "surveys": {}}
 
@@ -83,32 +89,28 @@ def make_gas_smoothing_figure(output_path, data_folder="output/gas_smoothing_fig
         checks_passed=True,
     )
 
-    fig, axes = paper_subplots(output_path.name, 1, 2, figsize=(11.2, 5.0),
-                              sharex=True, sharey=True)
+    fig, ax = paper_subplots(output_path.name, figsize=(7, 5.8))
     color = "#4c4ec6"
-    for column, (key, label, _) in enumerate(cases):
-        ax = axes[column]
-        data = arrays[key]
-        total = data["total_mpc3"]
-        fid = int(np.flatnonzero(data["radii_mpc"] == FIDUCIAL_RADIUS_MPC)[0])
-        ax.plot(k_mpc, total[fid], color=color, lw=2.5,
-                label=r"Total gas ($R_d=1$ Mpc)")
-        ax.plot(k_mpc, data["background_mpc3"], color="#008b8b", ls="--", lw=1.9,
-                label="Smoothed linear background")
-        ax.plot(k_mpc, data["halo_mpc3"], color="#d05b25", ls="-.", lw=1.9,
-                label="Compensated Sorini halo contribution")
-        ax.set(xscale="log", yscale="log", xlim=(k_mpc[0], k_mpc[-1]),
-               ylim=(1e-2, 1e5), title=label + r", $z=3.5$",
-               xlabel=r"$k$ [Mpc$^{-1}$]")
-        ax.tick_params(which="both", direction="in", top=True, right=True)
-        ax.grid(which="major", color="0.85", lw=0.6)
-    axes[0].set_ylabel(r"$P_{ge}^{\rm gas}$ [Mpc$^3$]")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels,
-               loc="lower center", ncol=2, frameon=False,
+    data = arrays["vro"]
+    total = data["total_mpc3"]
+    fid = int(np.flatnonzero(data["radii_mpc"] == FIDUCIAL_RADIUS_MPC)[0])
+    ax.plot(k_mpc, total[fid], color=color, lw=2.5,
+            label=r"Total gas ($R_d=1$ Mpc)")
+    ax.plot(k_mpc, data["background_mpc3"], color="#008b8b", ls="--", lw=1.9,
+            label="Smoothed linear background")
+    ax.plot(k_mpc, data["halo_mpc3"], color="#d05b25", ls="-.", lw=1.9,
+            label="Compensated Sorini halo contribution")
+    ax.set(xscale="log", yscale="log", xlim=(k_mpc[0], k_mpc[-1]),
+           ylim=(1e-2, 1e5), title=r"VRO, $z=3.5$",
+           xlabel=r"$k$ [Mpc$^{-1}$]")
+    ax.tick_params(which="both", direction="in", top=True, right=True)
+    ax.grid(which="major", color="0.85", lw=0.6)
+    ax.set_ylabel(r"$P_{ge}^{\rm gas}$ [Mpc$^3$]")
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=1, frameon=False,
                bbox_to_anchor=(0.5, 0.0))
-    save_paper_figure(fig, output_path, rect=(0, 0.14, 1, 1))
-    fig.savefig(data_folder / "preview.png", dpi=170, bbox_inches=None)
+    save_paper_figure(fig, output_path, rect=(0, 0.22, 1, 1))
+    fig.savefig(preview_path, dpi=170, bbox_inches=None)
     (data_folder / "validation.json").write_text(json.dumps(validation, indent=2) + "\n")
     print(json.dumps(validation, indent=2))
     return fig

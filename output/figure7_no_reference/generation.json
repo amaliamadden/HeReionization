@@ -1,0 +1,27 @@
+{
+  "sources": {
+    "paper figures.ipynb": "be526ad5f41d5ebc6459b2ca658e2782c61e30bcb05f9c6a1a274ae533771e3c",
+    "analysis/refresh_pge_combined.py": "ddd6433f1def2f72472c91b9e1ba9cf88a6d3382572912c75dad8f58b7a9bbbd",
+    "analysis/plotstyle.py": "83a12d8882d6533e4d71ab7f59d2b1ac27540840f31b98340b7d14e0c3285c37",
+    "analysis/bandpower_plotting.py": "f1ec5a50f6043b7e1d82b75eaae441ffcc602ec0fbb59536756287792fb125f3",
+    "analysis/gas_completion.py": "375cc0f0b7e9dd9be58bf873c815ccb26c47d2a7e981176af2fef3860070cefa",
+    "output/main_pge_refresh/results.json": "ef14bafdfc8fbd0559da75674b20cad11e5776026110977f9f24206c766ff43b",
+    "output/main_pge_refresh/bands_mm_hd.npz": "60d14816d150334aab92f4cb59e39c1894cc2b1b73aff5271773963941e034ef",
+    "output/main_pge_refresh/bands_vro_so.npz": "b99086764071aed259375993595a9874ada7ba0ade5d601cd82e982592ca26e1"
+  },
+  "outputs": {
+    "pge_MM_CMB_HD_combined.pdf": "5c350be2c7e0e1a401282a41d66134a18cc4ab7d9fe442cb02f76e976e7afab6",
+    "pge_VRO_CMB_SO_combined.pdf": "d03aaa045c914a609b1acd6b7cfe7ed4a5a0a564de3186c78e773d0c980cbca1"
+  },
+  "notebook_cells": [
+    0,
+    2,
+    20,
+    25
+  ],
+  "change": "Remove the large-scale reference overlay only",
+  "forecast_cache_stats": {
+    "hits": 2,
+    "misses": 0
+  }
+}

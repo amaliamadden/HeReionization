@@ -54,7 +54,7 @@ MASS_EXAMPLES = {
     '12.0': (1e12, r'10^{12}', MODEL_FILE),
     '12.5': (5e12, r'5\times10^{12}', ROOT/'QLFmodel/data_files/Nb_tq_4_Me_12.5_C_2_alpha_2.3.csv'),
 }
-SURVEYS = {'mm_hd': 'MegaMapper / CMB-HD', 'vro_so': 'Rubin / CMB-SO'}
+SURVEYS = {'mm_hd': 'MegaMapper / CMB-HD', 'vro_so': 'VRO / CMB-SO'}
 
 
 def load_examples(labels):
@@ -212,9 +212,9 @@ def main():
             ax.xaxis.set_major_formatter(ScalarFormatter())
             ax.xaxis.set_minor_formatter(NullFormatter())
             ax.grid(which='major', **DEFAULT_GRID)
-    output = ROOT/'output/pdf/pge_separation_simple.pdf'
+    output = ROOT/'figures/pge_separation_simple.pdf'
     output.parent.mkdir(parents=True, exist_ok=True)
-    preview = ROOT/'tmp/pdfs/pge_separation_simple.png'
+    preview = ROOT/'figures/diagnostics/pge_separation/pge_separation_simple.png'
     preview.parent.mkdir(parents=True, exist_ok=True)
     save_paper_figure(fig, output)
     fig.savefig(preview, dpi=160, bbox_inches=None)

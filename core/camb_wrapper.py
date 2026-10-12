@@ -101,8 +101,14 @@ class Power_Spectra:
         )
         return karray, parray
 
-    #Growth factor
+    #Growth rate
     def f(self, zarray, kmin, kmax, n=1000):
+        """Return the growth rate ``f(z) = (f sigma8) / sigma8`` from CAMB.
+
+        The result has shape ``(Nz,)`` in the requested earliest-first
+        redshift order. ``kmin`` and ``n`` are retained for compatibility
+        with existing callers but are unused by this calculation.
+        """
         zarray = self._requested_redshifts(zarray)
         camb_kmax = kmax/self.camb_h*Mpc
         self.pars.set_matter_power(redshifts=zarray, kmax=camb_kmax)

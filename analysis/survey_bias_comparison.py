@@ -8,14 +8,14 @@ spectra together, and reuses their survey-dependent weights across histories.
 Reproduce from the repository root, using the installed base environment::
 
     PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MPLBACKEND=Agg \
-        MPLCONFIGDIR=/tmp/survey-bias-mpl /opt/anaconda3/bin/python \
+        MPLCONFIGDIR=/tmp/survey-bias-mpl python \
         -m analysis.survey_bias_comparison --surveys legacy --models headline --verify
 
 ``--surveys current`` reads the current production survey definitions and
 evaluates both their original overlap with the legacy forecast and the full
 adopted 2--5 forecast interval. The ``native`` output key denotes this full
-interval: it is Chen's source support for MegaMapper, but an extrapolation of
-the DESC LSST prescription to helium-reionization redshifts. It leaves fsky
+interval: it is Chen's source support for MegaMapper and the adopted ideal
+UV-luminosity-function population with a density-matched HOD for VRO. It leaves fsky
 and CMB instruments fixed. Output includes every
 input table, model, source-file digest, per-bin SNR squared, and exact checks
 against core.kszfunctions.SNR for full-interval forecasts. Overlap results

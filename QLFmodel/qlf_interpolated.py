@@ -39,9 +39,8 @@ for fn in filenames:
     all_LB.append(LB)
     all_dPhi.append(dPhi)
 
-all_LB   = np.array(all_LB)     # shape = (N, ?) 
-all_dPhi = np.array(all_dPhi)   # shape = (N, ?)
-redshifts = np.array(redshifts)
+all_LB   = np.array(all_LB)     # shape = (n_redshift, n_luminosity)
+all_dPhi = np.array(all_dPhi)   # shape = (n_redshift, n_luminosity)
 if not np.all(all_LB == all_LB[0]):
     raise ValueError("all QLF tables must use the same luminosity grid")
 qlf_table_redshift_signatures = redshift_axis_signatures(
@@ -59,10 +58,6 @@ dPhi_interpolator = RegularGridInterpolator(
     bounds_error=True,
 )
 
-# Reference luminosities used to fit the faint- and bright-end tails.
-Lpow0 = 10**8
-Lpow1 = 10**13
-
 def find_exponents(Lvals, Phivals):
     # Reference luminosities used to fit the faint- and bright-end tails.
     Lpow0 = 10**7 * L_sun
@@ -73,7 +68,6 @@ def find_exponents(Lvals, Phivals):
 
     Lmin, Lmax = Lvals[0], Lvals[-1]
 
-    #print(f'{Lmin=} {Lpow0=} {Lpow1=} {Lmax=}')
     assert Lmin < Lpow0 < Lpow1 < Lmax 
 
     # Power law fits
@@ -83,11 +77,6 @@ def find_exponents(Lvals, Phivals):
 
     alpha = (np.log(Phivals[i0]) - np.log(Phivals[0])) / (np.log(Lvals[i0]) - np.log(Lvals[0]))
     beta = (np.log(Phivals[-1]) - np.log(Phivals[i1])) / (np.log(Lvals[-1]) - np.log(Lvals[i1]))
-    #print(f'{alpha=}')
-    #print(f'{beta=}')
-
-    #assert alpha > -2    # nontrivial check! ensures that int V N(V) converges on low end
-    #assert beta < -2     # nontrivial check! ensures that int V N(V) converges on high end
 
     return alpha, beta
 

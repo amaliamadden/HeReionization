@@ -134,3 +134,13 @@ def test_forecasts_propagate_bias_choice_with_the_expected_information_change(
     assert np.all(np.isfinite(errors[False]))
     np.testing.assert_allclose(snr2[True] / snr2[False], information_ratio, rtol=1e-12)
     np.testing.assert_allclose(errors[True] / errors[False], information_ratio**-0.5, rtol=1e-12)
+
+    # A Rubin-style survey opts into the HOD on all scales. Defaults must
+    # propagate through both public forecast paths, including P_gv and P_gg.
+    linear_model.long_mode_halo_model_bias = True
+    automatic = ksz.SNR(linear_model, _CMB(), _Bubble(), nbins=3,
+                         kSmin=0.1, kSmax=1.0)
+    np.testing.assert_allclose(automatic, snr2[True], rtol=1e-12)
+    automatic_errors = ksz.Delta_Pge(linear_model, _CMB(), _Bubble(), 2., 4.,
+        nzbins=3, nkbins=3, kSmin=.1, kSmax=1., compute_pge=False)[3]
+    np.testing.assert_allclose(automatic_errors, errors[True], rtol=1e-12)

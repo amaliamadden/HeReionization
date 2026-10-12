@@ -1,8 +1,8 @@
-"""Add an exact representative point to the existing SNR lifetime panels.
+"""Render the current SNR grid with its exact representative fiducial point.
 
 Run ``MPLBACKEND=Agg python -m analysis.fiducial_snr_figure`` after the
 targeted calculations have completed. This only executes plotting cells;
-it does not rerun the notebook or alter the existing 70-model grid.
+it does not rerun the notebook or recalculate the 70-model grid.
 """
 from datetime import datetime, timezone
 import json
@@ -21,6 +21,7 @@ OUT = ROOT / 'output/fiducial_snr'
 TARGET_RESULTS = OUT / 'results.json'
 FIGURE_NAMES = (
     'SNR.pdf', 'SNR_MM_CMB_HD_vary_tq.pdf', 'SNR_VRO_CMB_SO_vary_tq.pdf',
+    'SNR_MM_CMB_HD_allowed_histories_tq6.pdf', 'SNR_VRO_CMB_SO_allowed_histories_tq6.pdf',
 )
 NOTEBOOK_CELLS = (2, 30, 32, 33)
 FIDUCIAL = (6, 2, 2.3)
@@ -87,11 +88,15 @@ def main():
     for row in grid['results']:
         verify_row(row)
     point = load_fiducial_point()
+    from analysis.allowed_tq6_snr import load_results
+    lower_forecast = load_results()
+    from analysis.rounded_fiducial_snr import load_results as load_rounded
+    lower_central = load_rounded()
     snr_results, masses = notebook_values(grid)
     notebook_path = ROOT / 'paper figures.ipynb'
     notebook = json.loads(notebook_path.read_text())
-    before = OUT / 'before'
-    before.mkdir(exist_ok=True)
+    before = ROOT / 'figures/archive/output/fiducial_snr/before'
+    before.mkdir(parents=True, exist_ok=True)
     for name in FIGURE_NAMES:
         for folder in ('figures', 'paper/figures'):
             path = ROOT / folder / name
@@ -104,7 +109,11 @@ def main():
         f'# Notebook cell {index}\n' + ''.join(notebook['cells'][index]['source'])
         for index in NOTEBOOK_CELLS) + '\n')
     source_paths = [Path(__file__), ROOT / 'analysis/snr_grid.py',
-                    ROOT / 'analysis/plotstyle.py', notebook_path, captured,
+                    ROOT / 'analysis/plotstyle.py', ROOT / 'analysis/allowed_tq6_snr.py',
+                    ROOT / 'analysis/allowed_tq6_snr_figure.py',
+                    ROOT / 'analysis/rounded_fiducial_snr.py',
+                    ROOT / 'output/rounded_fiducial_snr/results.json',
+                    ROOT / 'output/allowed_tq6_snr/results.json', notebook_path, captured,
                     OUTPUT, TARGET_RESULTS]
     sources = {str(path.relative_to(ROOT)): digest(path) for path in source_paths}
     sources.update(grid['source_sha256'])
@@ -113,12 +122,16 @@ def main():
     sources.update(target_report['input_sha256'])
     sources.update({row['data_file']: row['data_sha256'] for row in grid['results']})
     sources[point['data_file']] = point['data_sha256']
+    sources.update({row['data_file']: row['data_sha256'] for row in lower_forecast['results']})
+    sources.update({row['data_file']: row['data_sha256'] for row in lower_central['results']})
+    sources.update(lower_forecast['input_sha256'])
+    sources.update(lower_central['input_sha256'])
 
-    from core.surveyclass import megamapper, VRO, CMB_HD, CMB_SO, CMB_S4
+    from core.surveyclass import megamapper, VRO, CMB_HD, CMB_SO
     from core.preamble import xgfs
     namespace = dict(np=np, plt=plt, os=os, xgfs=xgfs, output_folder='figures',
                      megamapper=megamapper, VRO=VRO, CMB_HD=CMB_HD,
-                     CMB_SO=CMB_SO, CMB_S4=CMB_S4,
+                     CMB_SO=CMB_SO,
                      snr_results=snr_results, masses_Msolar=masses,
                      SNR_OUTPUT_FILENAMES=set(FIGURE_NAMES))
     for index in NOTEBOOK_CELLS:
@@ -145,15 +158,19 @@ def main():
     plt.close('all')
     generation = dict(
         generated_at_utc=datetime.now(timezone.utc).isoformat(),
-        scope='Upper lifetime panels and combined SNR figure; not a full notebook execution',
+        scope='All SNR panels from the current grid; not a full notebook execution',
         sources=sources, executed_notebook_cells=list(NOTEBOOK_CELLS),
         numerical_grid_file=str(OUTPUT.relative_to(ROOT)),
         numerical_grid_sha256=digest(OUTPUT),
         targeted_results_file=str(TARGET_RESULTS.relative_to(ROOT)),
         targeted_results_sha256=digest(TARGET_RESULTS),
-        unchanged='Original 70-model envelopes, headline curves, and lower-panel values',
+        numerical_inputs='Current 70-model grid, reference points, 42 fixed-lifetime history forecasts, and seven rounded-fiducial forecasts',
         interpolation='PCHIP in log10 mass; exact fiducial mass inserted only into the dashed curve',
         fiducial_point_and_curve_checks=checks,
+        lower_panel_model=lower_central['model'],
+        lower_panel_allowed_histories=lower_forecast['allowed_histories'],
+        lower_panel_results=lower_central['results'],
+        lower_panel_envelope_results=lower_forecast['results'],
         generated_files={f'figures/{name}': value for name, value in outputs.items()},
         copied_paper_figures={f'paper/figures/{name}': value for name, value in outputs.items()},
     )

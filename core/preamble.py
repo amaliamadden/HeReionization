@@ -5,7 +5,6 @@ from scipy import stats
 from scipy.interpolate import interp1d
 from scipy.interpolate import RegularGridInterpolator
 import matplotlib.pyplot as plt
-#from tqdm import tqdm, tqdm_notebook
 import random
 from time import time as tictoc
 from scipy.optimize import fmin
@@ -19,7 +18,7 @@ from scipy.integrate import solve_ivp
 import csv
 from copy import deepcopy
 
-from IPython.core.display import display, HTML
+from IPython.core.display import HTML
 from IPython.display import display, clear_output
 display(HTML("<style>.container { width:100% !important; }</style>"))
 np.set_printoptions(edgeitems=3, linewidth=200) 
@@ -32,7 +31,6 @@ from matplotlib import rc
 rcParams['font.family'] = 'sans-serif'
 font_manager.findfont('serif', rebuild_if_missing=True)
 rcParams.update({'font.size':fontsize})
-#rc('text', usetex=True)
 
 from hmf import MassFunction 
 import camb
@@ -127,11 +125,6 @@ def W(k, R):
                     1,        # value of W at x==0
                     W_full)   # the usual formula everywhere else
 
-#find closest index to a target number in an array
-def find_closest_index(targets, arr):
-    closest_indices = np.abs(arr[:, None] - targets).argmin(axis=0)
-    return closest_indices
-
 # Physical mean electron density when hydrogen and helium are fully ionized.
 def ne_tot(z):
     result = (nH + 2*nHe) * (1+z)**3
@@ -141,7 +134,8 @@ def ne_tot(z):
 # electron.  This is the epsilon used in x_tot = (1-epsilon)+epsilon*x_HeIII.
 epsHe = helium_electron_fraction
 
-#convert between dz and dt during MD:
+# Redshift derivative dz/dt = -(1+z)H(z).
+# Callers take the reciprocal to obtain dt/dz.
 def dt2dz(z):
     result = -(1+z)*H(z)
     return _sign_elementwise_redshift_output("dt2dz", z, result)

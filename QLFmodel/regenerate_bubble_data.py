@@ -1,9 +1,10 @@
 """Regenerate cached bubble-distribution CSVs from the current scientific code.
 
 The command preserves each file's stored lifetime, halo mass, clumping factor,
-redshift samples, and logarithmic volume grid.  Files are generated in a
-temporary directory and replace the existing cache only after every requested
-file succeeds.
+and redshift samples.  The logarithmic volume grid is regenerated using
+VOLUME_GRID_MIN_MPC3, VOLUME_GRID_MAX_MPC3, and VOLUME_GRID_BINS.  Files are
+generated in a temporary directory and replace the existing cache only after
+every requested file succeeds.
 """
 
 from __future__ import annotations

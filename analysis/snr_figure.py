@@ -37,11 +37,11 @@ def main():
     captured_path = ROOT/'output/snr_z5_update/executed_plot_cells.py'
     captured_path.write_text(captured+'\n')
     generation['captured_plot_source_sha256'] = digest(captured_path)
-    from core.surveyclass import megamapper, VRO, CMB_HD, CMB_SO, CMB_S4
+    from core.surveyclass import megamapper, VRO, CMB_HD, CMB_SO
     from core.preamble import xgfs
     namespace = dict(np=np, plt=plt, os=os, xgfs=xgfs, output_folder='figures',
                      megamapper=megamapper, VRO=VRO, CMB_HD=CMB_HD,
-                     CMB_SO=CMB_SO, CMB_S4=CMB_S4,
+                     CMB_SO=CMB_SO,
                      snr_results=snr_results, masses_Msolar=masses)
     for index in (2, 30, 32, 33):
         exec(compile(''.join(notebook['cells'][index]['source']),

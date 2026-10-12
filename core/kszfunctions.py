@@ -9,7 +9,7 @@ from core.my_units import *
 from scipy.interpolate import RegularGridInterpolator
 from core.camb_wrapper import *
 from core. hmf_wrapper import *
-from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
+from core.hmf_wrapper import _mass_array
 from scipy.special import erfc
 from core.redshift_ordering import (
     redshift_axis_signature,
@@ -17,7 +17,6 @@ from core.redshift_ordering import (
 )
 
 _mass_array = deepcopy(_mass_array)
-_dndlog10m_arrays = deepcopy(_dndlog10m_arrays)
 
 _BETA_G_CACHE = {}
 _PGG1H_CACHE = {}
@@ -113,16 +112,17 @@ def NFW_FT(k_vals, m, z, A=7.85, alpha = -0.081, beta = -0.71, Delta_c=None):
 
     Shape conventions
     -----------------
-    - k_vals : (Nk,), comoving wavenumbers
-    - m : (Nm,) (will be broadcast to (1, Nm) internally)
+    - k_vals : (Nk,), comoving wavenumbers in project inverse-length units
+      (for example, 0.1/Mpc).
+    - m : (Nm,), physical halo masses in project mass units
+      (for example, 1e12*MSolar), broadcast to (1, Nm) internally.
     - z : (Nz,) (at least 1D)
 
 
     Returns
     -------
-    u_k : ndarray of shape (Nz, 1, Nm, Nk) collapsed along integration axis ->
-    effectively (Nz, Nm, Nk) after broadcasting. Here we return
-    with the axes consistent with the construction below.
+    u_k : ndarray of shape (Nz, Nm, Nk)
+        Dimensionless transform indexed by redshift, halo mass and wavenumber.
 
     """
     z = np.atleast_1d(np.asarray(z, dtype=float))
@@ -398,10 +398,13 @@ def beta_g(zarray, kspace, experiment):
 
     (1/n_g) int dM n(M) b(M) [<N_c> + <N_s> u_g(M, k)] for the HOD above, whose
     stellar-mass threshold reproduces the survey density. Following Smith et
-    al. (2018), small-scale spectra use this kernel and the default large-scale
-    spectra use the external survey bias. For comparison, forecasts can use
-    this kernel in both large-scale P_gg and P_gv by setting
-    long_mode_halo_model_bias=True.
+    al. (2018), small-scale forecast spectra use this kernel. Long-mode P_gg
+    and P_gv follow ``experiment.long_mode_halo_model_bias`` unless explicitly
+    overridden, falling back to the external survey bias when that attribute
+    is absent.
+    The current VRO factory enables the HOD kernel; MegaMapper uses the
+    external survey bias. Set ``long_mode_halo_model_bias=True`` in a forecast
+    to use this kernel in both long-mode spectra.
     """
     zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
@@ -489,10 +492,17 @@ def Pgg1h(kmin, kmax, experiment, zarray, n=100):
 
 
 #Pgg 2-halo:
-def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
-    """Two-halo galaxy power with the tabulated survey bias, or with the
-    halo-model kernel beta_g(k) when ``halo_model_bias=True``."""
+def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=None):
+    """Two-halo galaxy power with the survey bias or the HOD kernel beta_g(k).
 
+    ``halo_model_bias=True`` selects the HOD kernel; False selects the
+    external survey bias. None follows ``experiment.long_mode_halo_model_bias``,
+    defaulting to False when the attribute is absent. The current VRO factory
+    enables the HOD kernel, while MegaMapper uses the external survey bias.
+    """
+
+    if halo_model_bias is None:
+        halo_model_bias = getattr(experiment, "long_mode_halo_model_bias", False)
     zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
     cache_key = (
@@ -529,13 +539,15 @@ def Pgg2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
 
 
 #Pgv
-def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=False):
+def Pgv2h(kmin, kmax, experiment, zarray, bv=1, n=100, halo_model_bias=None):
     """Galaxy--velocity power using the survey bias or the HOD kernel.
 
     ``halo_model_bias=True`` uses beta_g(k), consistently with the same
-    option in Pgg2h.  The default retains the tabulated survey bias.
+    option in Pgg2h. None follows the survey default (external if unspecified).
     """
 
+    if halo_model_bias is None:
+        halo_model_bias = getattr(experiment, "long_mode_halo_model_bias", False)
     zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
     _check_project_redshift_axes(zarray, requested_redshifts=np.empty(zarray.size))
     cache_key = (
@@ -769,7 +781,7 @@ def _integrate_supported_short_modes(ksmatrix, zarray, pgg, cmb_experiment):
 
 def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
         kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), logbins=True,
-        long_mode_halo_model_bias=False):
+        long_mode_halo_model_bias=None):
     """
     Compute the signal-to-noise ratio (SNR) for kSZ-type measurements 
     from a galaxy survey, CMB experiment, and bubble model.
@@ -795,7 +807,8 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
         Must be True: the current halo-spectrum helpers return logarithmic k grids.
     long_mode_halo_model_bias : bool, optional
         If True, use the HOD beta_g(k) in both long-mode P_gg and P_gv.
-        If False (default), retain the tabulated survey bias there.
+        If False, retain the tabulated survey bias there.
+        None (default) follows the survey: Rubin uses HOD; MegaMapper external bias.
         Short-mode spectra always use the HOD.
 
     Returns
@@ -824,7 +837,6 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
         survey_selection_mask=mask,
     )
     _check_project_redshift_axes(zarray, galaxy_density=ng)
-    nz = len(zarray)  # number of valid redshifts
 
     ##### Short modes (kS) part #####
 
@@ -956,7 +968,7 @@ def SNR(galaxy_survey, cmb_experiment, bubble_model, nbins=56,
 
 def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 20, 
               kSmin=10**(-2)*Mpc**(-1), kSmax=3*Mpc**(-1), nkbins=7, logbins=True,
-              compute_pge=True, long_mode_halo_model_bias=False):
+              compute_pge=True, long_mode_halo_model_bias=None):
     """
     Compute the forecasted error (ΔP_ge) on the galaxy–electron cross power spectrum 
     for a given galaxy survey, CMB experiment, and bubble model. 
@@ -969,12 +981,18 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
         Provides CMB ClTT power spectrum for given multipoles.
     bubble_model : object
         Model for bubble physics, providing cross-spectra and coefficients.
-    nbins : int, optional
-        Number of kS bins (short modes). Default is 7.
+    zmin, zmax : float
+        Lower and upper redshift bounds, with zmin < zmax, within both the
+        galaxy survey and bubble-model support.
+    nzbins : int, optional
+        Number of redshift samples, including both bounds. Default is 20;
+        at least two samples are required.
     kSmin : float, optional
         Minimum short mode wavenumber. Default is 1e-2 Mpc^-1.
     kSmax : float, optional
         Maximum short mode wavenumber. Default is 3 Mpc^-1.
+    nkbins : int, optional
+        Number of kS bins (short modes). Default is 7.
     logbins : bool, optional
         Must be True: the current halo-spectrum helpers return logarithmic k grids.
     compute_pge : bool, optional
@@ -982,17 +1000,23 @@ def Delta_Pge(galaxy_survey, cmb_experiment, bubble_model, zmin, zmax, nzbins = 
         for the 1-halo and 2-halo P_ge arrays. The error bars are still computed.
     long_mode_halo_model_bias : bool, optional
         If True, use the HOD beta_g(k) in both long-mode P_gg and P_gv.
-        If False (default), retain the tabulated survey bias there.
+        If False, retain the tabulated survey bias there.
+        None (default) follows the survey: Rubin uses HOD; MegaMapper external bias.
         Short-mode spectra always use the HOD.
 
     Returns
     -------
-    ksav : array
-        Average kS values for each bin.
-    PgeHe : array
-        Galaxy–electron cross power spectrum values.
-    delta : array
-        Forecasted error bars ΔP_ge for each bin.
+    ksav : array, shape (nkbins,)
+        Geometric mean of the sampled kS values in each bin.
+    PgeHe1h_plot : array, shape (nkbins,), or None
+        One-halo galaxy–electron cross power at (zmin + zmax)/2.
+        None when compute_pge=False.
+    PgeHe2h_plot : array, shape (nkbins,), or None
+        Two-halo galaxy–electron cross power at (zmin + zmax)/2.
+        None when compute_pge=False.
+    delta : array, shape (nkbins,)
+        Forecasted error bars ΔP_ge from information integrated over the
+        redshift interval. Bins with zero information have infinite error bars.
     """
 
     if not logbins:

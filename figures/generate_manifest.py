@@ -36,6 +36,31 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_recorded_path(relative_path: str) -> Path:
+    """Locate a moved figure while preserving its original generation record.
+
+    An existing original path takes precedence so stale files cannot be hidden
+    by a relocation. Callers still validate the recorded content hash.
+    """
+    original = ROOT / relative_path
+    if original.exists():
+        return original
+    registry = ROOT / "figures/relocations.json"
+    if not registry.is_file():
+        return original
+    aliases = json.loads(registry.read_text())["aliases"]
+    matches = [entry for entry in aliases if entry["old_path"] == relative_path]
+    if not matches:
+        return original
+    if len(matches) != 1:
+        raise ValueError(f"Ambiguous figure relocation: {relative_path}")
+    destination = Path(matches[0]["new_path"])
+    if (destination.is_absolute() or ".." in destination.parts
+            or not destination.parts or destination.parts[0] != "figures"):
+        raise ValueError(f"Figure relocation must stay inside figures/: {relative_path}")
+    return ROOT / destination
+
+
 def _expected_pdf_names(notebook: dict) -> list[str]:
     names: set[str] = set()
     for cell in notebook["cells"]:
@@ -152,6 +177,16 @@ def build_partial_manifest(ledger: dict, previous: dict | None = None) -> dict:
         raise ValueError("A partial refresh requires at least one recorded figure run")
 
     outputs = deepcopy(previous["generated_outputs"])
+    retired = ledger.get('retired_outputs', {})
+    for name, archived in retired.items():
+        if name not in outputs:
+            raise ValueError(f'Retired output has no prior provenance: {name}')
+        archive = resolve_recorded_path(archived)
+        if not archive.is_file() or _sha256(archive) != outputs[name]['sha256']:
+            raise ValueError(f'Retired output archive differs from prior generation: {name}')
+        if (FIGURE_DIR / name).exists():
+            raise ValueError(f'Retired output is still in the active figure directory: {name}')
+        del outputs[name]
     updated: set[str] = set()
     identifiers: set[str] = set()
     sources: dict[str, str] = {}
@@ -167,13 +202,13 @@ def build_partial_manifest(ledger: dict, previous: dict | None = None) -> dict:
             if driver not in captured_sources:
                 raise ValueError(f"Driver has no captured source hash: {driver}")
         for name, expected in captured_sources.items():
-            path = ROOT / name
+            path = resolve_recorded_path(name)
             if not path.is_file() or _sha256(path) != expected:
                 raise ValueError(f"Recorded run source changed or missing: {name}")
             sources[name] = expected
         run["evidence_sha256"] = {}
         for name in run["evidence"]:
-            path = ROOT / name
+            path = resolve_recorded_path(name)
             if not path.is_file():
                 raise FileNotFoundError(f"Missing run evidence: {name}")
             run["evidence_sha256"][name] = _sha256(path)
@@ -188,7 +223,7 @@ def build_partial_manifest(ledger: dict, previous: dict | None = None) -> dict:
             outputs[name] = {"sha256": expected, "bytes": path.stat().st_size}
             updated.add(name)
 
-    preserved = sorted(set(previous["generated_outputs"]) - updated)
+    preserved = sorted(set(previous["generated_outputs"]) - updated - set(retired))
     for name in preserved:
         path = FIGURE_DIR / name
         if not path.is_file() or _sha256(path) != outputs[name]["sha256"]:
@@ -213,6 +248,7 @@ def build_partial_manifest(ledger: dict, previous: dict | None = None) -> dict:
         "sources": sources,
         "regeneration_runs": runs,
         "preserved_outputs": preserved,
+        "retired_outputs": retired,
         "historical_provenance": previous,
         "generated_outputs": outputs,
         "legacy_unmanaged_pdfs": sorted(
@@ -225,7 +261,7 @@ def validate_manifest(manifest: dict) -> list[str]:
     """Check recorded provenance without blessing stale outputs with new hashes."""
     issues = []
     for name, expected in manifest["sources"].items():
-        path = ROOT / name
+        path = resolve_recorded_path(name)
         if not path.is_file() or _sha256(path) != expected:
             issues.append(f"source changed or missing: {name}")
     for name, metadata in manifest["generated_outputs"].items():
@@ -244,7 +280,7 @@ def validate_manifest(manifest: dict) -> list[str]:
                 issues.append(f"preserved output provenance changed: {name}")
         for run in manifest["regeneration_runs"]:
             for name, expected in run["evidence_sha256"].items():
-                path = ROOT / name
+                path = resolve_recorded_path(name)
                 if not path.is_file() or _sha256(path) != expected:
                     issues.append(f"run evidence changed or missing: {name}")
             for name, expected in run["outputs"].items():

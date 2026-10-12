@@ -195,7 +195,8 @@ def plot(result):
     ax.text(4.2,2.35,"Beyond DESI range",ha="center",fontsize=9,color="0.35")
     ax.legend(fontsize=8,loc="upper left",frameon=False)
     fig.tight_layout()
-    path=ROOT/"output/quasar_host_mass_bias_comparison.pdf"
+    path=ROOT/"figures/diagnostics/quasar_host_mass/quasar_host_mass_bias_comparison.pdf"
+    path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
     plt.close(fig)
     return path

@@ -66,7 +66,10 @@ def volume_fraction_above(rows, volume_limit):
 
 
 def choose_volume_grid(blocks):
-    """Return (dV, nV) in Mpc^3 adequate for every redshift block of a table.
+    """Return a fine volume grid (dV, nV) for every redshift block of a table.
+
+    ``dV`` is the numeric bin width in Mpc^3; ``nV`` is the dimensionless
+    number of populated bins.
 
     The populated range must contain the single-bubble tail and the bulk of
     the per-halo total.  The bin width resolves either the smallest bubbles
@@ -163,6 +166,29 @@ def _cumulative_volume_interpolator(tvec, Gvec, Vmin, Vmax, alpha):
 
 
 def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False, validate=True):
+    """Compute the probability density of total bubble volume in a halo.
+
+    ``rows`` is one redshift block of a bubble-distribution table. Column 5
+    contains bubble radii in numeric Mpc, in increasing order; column 6
+    contains N_b(V), the number of bubbles per halo per unit volume in
+    numeric Mpc^-3. The preceding columns contain the table's model metadata.
+
+    ``dV`` is the numeric volume-bin width in Mpc^3. ``nV`` is the number of
+    populated bins and ``nfft`` is the number of FFT bins, including padding;
+    both are dimensionless counts. By default, ``nfft`` is twice ``nV``.
+
+    The calculation approximates the continuous bubble distribution by
+    counts at volumes that are integer multiples of ``dV``, preserving the
+    volume assigned to the bins. It then uses FFTs to obtain the distribution
+    of the summed bubble volume. Finer bins and a larger FFT volume range
+    control the discretization and finite-range approximations. The existing
+    truncation, aliasing and mean-volume checks apply when ``validate=True``.
+
+    Return ``(V, P)``: two arrays of length ``nfft``, containing total-volume
+    coordinates and their probability densities. These outputs use project
+    units: divide ``V`` by ``Mpc**3`` for numeric Mpc^3, and multiply ``P`` by
+    ``Mpc**3`` for numeric Mpc^-3.
+    """
     # These parameters are just used to fit the low-V and high-V
     # tails to power laws (see below)
     Vpow0 = 10.0
@@ -210,13 +236,6 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False, validate=T
         V = np.maximum(V, Vmin)  # handle case V < Vmin
         return np.exp(f_interp(np.log(V)))
 
-    # Nb(V) is defined for V > 0 (strict inequality)
-    def Nb(V, check=True):
-        if check:
-            assert np.all(V > 0)   # strict inequality
-            assert np.all(V <= 1.0001*Vmax)
-        return V**alpha * f(V,check=False)
-    
     def volume_integrand(logV):
         """Returns V^2 N_b(V). There is an extra power of V, since integration variable will be log(V)."""
         V = np.exp(logV)
@@ -231,9 +250,9 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False, validate=T
         print(f'Mean volume below Vmin of file (not negligible): {Vbar2}')
         print(f'Should be equal to previous line: {Vbar3}')
 
-    # To compute G(V), we integrate an ODE with "time" t = log(V).
+    # Tabulate the cumulative volume integral on the coordinate t = log(V).
 
-    # tvec = t-values where G will be computed by the ODE solver.
+    # tvec gives the log-volume samples for cumulative quadrature.
     tmin = np.log(Vmin)
     tmax = np.log(Vmax)
     tvec = np.linspace(tmin, tmax, 1000)
@@ -255,27 +274,6 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False, validate=T
     # interpolator.  G(V) must be monotone because its derivative is V*N_b(V)
     # and the bubble abundance is non-negative.
     G = _cumulative_volume_interpolator(tvec, Gvec, Vmin, Vmax, alpha)
-    
-    
-    """
-    Computes P(V) from N_b(V).
-
-    Idea: "quantize" the bubble volume, by replacing N_b(V) by a sum of 
-    delta functions at volumes which are integer multiples of (dV). We
-    also truncate the bubble volume distribution so that (dV*nV) is the
-    maximum allowed volume. Then the integrals which go from N_b(V) to P(V)
-    can be efficiently computed with FFTs.
-    
-    This is an approximation, but should converge to the true P(V) in the 
-    limit dV->0 and (dV*nV)->infty. See below for convergence experiments.
-
-    The return value is a pair of arrays (Vvec, Pvec), where Vvec contains
-    values of V, and Pvec contains corresponding values of P(V).
-    
-    In this notebook, N_b(V) is represented by the global variables Vmax, G). 
-    If this code is incorporated elsewhere, you'll probably want a better way 
-    of representing N_b(V).
-    """
 
     if nfft is None:
         nfft = 2*nV   # overkill, but this function should be fast enough anyway
@@ -339,11 +337,9 @@ def bubble_PDF(rows, dV, nV, nfft=None, regulate=True, verbose=False, validate=T
 
     if regulate:
         
-        # Take bubble volume in the last bin, and divide it evenly between
-        # the upper half of the bins. This regulates a delta function artifact
-        # in P(V) at high V. It's easiest to explain with a plot, so please
-        # refer to "An explanation of the 'regulate' parameter" at the end
-        # of the notebook.
+        # Distribute the last populated bin's volume equally across the upper
+        # nV//2 bins, preserving total volume. This smooths the high-volume
+        # spike caused by folding the single-bubble tail into the last bin.
         
         m = nV//2
         v = Vtot[-1] / m
@@ -426,8 +422,9 @@ def extract_bubble_pdf(filename, dV=None, nV=None, nfft=None, regulate=True, ver
                        bins_per_decade=400):
     """Return (M_e, z, C, x_HeIII, V_edges, V_values, P) for a bubble table.
 
-    ``dV`` and ``nV`` (Mpc^3) set the fine FFT grid; by default they are
-    chosen from the table by :func:`choose_volume_grid`.  Every PDF is
+    ``dV`` is the numeric bin width in Mpc^3 and ``nV`` is the dimensionless
+    number of populated bins in the fine FFT grid. By default, both are
+    chosen from the table by :func:`choose_volume_grid`. Every PDF is
     validated against truncation and aliasing.  The fine PDF is then summed
     into logarithmic volume bins shared by all redshifts: ``V_edges`` are the
     bin edges, ``V_values[z, bin]`` the probability-weighted mean volume in each

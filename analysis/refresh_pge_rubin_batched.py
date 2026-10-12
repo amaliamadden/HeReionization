@@ -28,7 +28,7 @@ def main():
     from analysis.bubble_pdf_cache import cached_bubble_extraction
     from core.my_units import Mpc
     from core.preamble import H
-    from core.surveyclass import VRO, CMB_S4, CMB_SO
+    from core.surveyclass import VRO, CMB_SO
     from core import kszfunctions as ksz
     from QLFmodel.qlf_functions import QLF_model
     start = time.monotonic()
@@ -54,7 +54,7 @@ def main():
         nodes=nodes.tolist(), k_short=k.tolist(), k_edges=edges.tolist(),
         survey_ng=VRO.ngarray.tolist(), survey_bg=VRO.bgarray.tolist()), sort_keys=True).encode()).hexdigest()
     cache = out/f"rubin_redshift_weights_{identity[:24]}.npz"
-    cmbs = dict(vro_s4=CMB_S4, vro_so=CMB_SO)
+    cmbs = dict(vro_so=CMB_SO)
     if cache.exists():
         with np.load(cache) as data: weights = {key: data[key] for key in cmbs}
         print("Rubin weights cache hit", flush=True)
@@ -67,8 +67,8 @@ def main():
                  for key, cmb in cmbs.items()}
         cutoff = edges[:-1]/3
         kl, one = ksz.Pgg1h(1e-3/Mpc, max(cutoff), VRO, nodes, n=50)
-        _, two = ksz.Pgg2h(kl[0], kl[-1], VRO, nodes, n=50, halo_model_bias=False)
-        _, velocity = ksz.Pgv2h(kl[0], kl[-1], VRO, nodes, n=50, halo_model_bias=False)
+        _, two = ksz.Pgg2h(kl[0], kl[-1], VRO, nodes, n=50, halo_model_bias=True)
+        _, velocity = ksz.Pgv2h(kl[0], kl[-1], VRO, nodes, n=50, halo_model_bias=True)
         integrand = kl[None, :]**2*velocity**2/(one+two)
         long = simpson(integrand[:, None, :]*(kl[None, :]<cutoff[:, None])[None, :, :], x=kl, axis=2)
         weights = {key: value*long/H(nodes)[:, None] for key, value in short.items()}
@@ -79,7 +79,7 @@ def main():
         scientific_sources=scientific_sources, weights_cache=str(cache.relative_to(ROOT)),
         redshift_nodes=nodes.tolist(), subbin_edges=[e.tolist() for e in grids],
         settings=dict(k_range_mpc=[.15, 1.2], narrow_k_bins=24, samples_per_k_bin=30,
-                      long_k_samples=50, z_samples_per_slice=3, long_mode_bias="external b_g"),
+                      long_k_samples=50, z_samples_per_slice=3, long_mode_bias="HOD beta_g(k)"),
         verification=[], results={}, figures=[])
     with cached_bubble_extraction():
         for alpha in (2.0, 2.3):
@@ -131,7 +131,7 @@ def main():
     notebook=json.loads((ROOT/"paper figures.ipynb").read_text())
     namespace={"PGE_Z_ALPHA_VALUES":[2.0,2.3]}
     for index in (0,2,22):exec("".join(notebook["cells"][index]["source"]),namespace)
-    for key, filename in (("vro_s4","pge_z_VRO_CMB_S4.pdf"),("vro_so","pge_z_VRO_CMB_SO.pdf")):
+    for key, filename in (("vro_so","pge_z_VRO_CMB_SO.pdf"),):
         series=[]
         for alpha in (2.0,2.3):
             row=report["results"][key][str(alpha)]

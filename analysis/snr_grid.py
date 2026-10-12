@@ -136,11 +136,12 @@ def forecast(task):
                   data_sha256=digest(filename), snr={}, snr2_bins={}, verification=[])
     for name in ('mm_hd', 'vro_so'):
         survey, cmb, weights = _WORKER_STATE[name]
-        values = factored_snr(survey, model, weights)['cmb']['external_bg']
+        convention = 'hod_beta_g' if getattr(survey, 'long_mode_halo_model_bias', False) else 'external_bg'
+        values = factored_snr(survey, model, weights)['cmb'][convention]
         result['snr'][name] = values['snr']
         result['snr2_bins'][name] = values['snr2_bins']
         if task == (*HEADLINE, 12.0):
-            direct = SNR(survey, cmb, model, nbins=NBINS, long_mode_halo_model_bias=False)
+            direct = SNR(survey, cmb, model, nbins=NBINS, long_mode_halo_model_bias=None)
             np.testing.assert_allclose(values['snr2_bins'], direct, rtol=1e-12, atol=0)
             result['verification'].append(dict(case=name, direct_snr=float(np.sqrt(direct.sum())),
                                                maximum_absolute_bin_difference=float(np.max(abs(direct-values['snr2_bins']))),
@@ -177,7 +178,7 @@ def run_grid(workers=1, partition=None, partitions=1):
     output = OUTPUT if partition is None else OUTPUT.with_name(f'snr_grid_current_part{partition}.json')
     started = time.monotonic()
     report = dict(complete=False, source_sha256=provenance, source_signature=signature,
-                  survey_support=[2.0, 5.0], bias='Smith convention: external b_g on long modes; HOD on short modes',
+                  survey_support=[2.0, 5.0], bias='Rubin: HOD on all scales; MegaMapper: external long-mode bias, HOD short-mode bias',
                   nbins=NBINS, samples_per_short_bin=30, long_samples=50,
                   ordinary_gas='held fixed', photoz_and_rsd='omitted as in the existing forecast',
                   mass_file_labels=MASS_LABELS, parameter_triples=TRIPLES, results=rows,

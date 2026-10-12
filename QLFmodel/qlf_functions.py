@@ -2,10 +2,12 @@
 from core.preamble import *
 from core.my_units import *
 from core.hmf_wrapper import *
-from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
+from core.hmf_wrapper import _mass_array
 from core.camb_wrapper import *
 from core.kszfunctions import *
 from core.kszfunctions import _occupied_mass_start
+from core.kszfunctions import _array_cache_key as _shared_array_cache_key
+from core.kszfunctions import _survey_cache_key as _shared_survey_cache_key
 from core.mass_integrals import integrate_above_mass
 import csv
 import os
@@ -41,10 +43,6 @@ def photon_rate(L, alpha=DEFAULT_SED_ALPHA):
     )
     return sed_ratio * L * 4400 * Angstrom / (2 * np.pi) / alpha
 
-
-def photon_rate_scale(alpha, reference_alpha=DEFAULT_SED_ALPHA):
-    """Ionizing photon-rate normalization relative to the reference SED slope."""
-    return photon_rate(10**12*L_sun, alpha=alpha) / photon_rate(10**12*L_sun, alpha=reference_alpha)
 
 # Case-B HeIII recombination coefficient at T = 1e4 K (Storey & Hummer 1995).
 alpha_B_HeIII = 1.53*10**(-12)*CentiMeter**3*Second**-1
@@ -232,7 +230,6 @@ def N_M_V(
 
     Z = np.tile(z.reshape(-1, 1), (1, nbins))
     Vedges = np.logspace(np.log10(Vmin), np.log10(Vmax), nbins+1)
-    dV = np.diff(Vedges)
     V_center_geo = np.sqrt(Vedges[:-1] * Vedges[1:])
     reference_luminosity = 10**12 * L_sun
     reference_photon_rate = photon_rate(reference_luminosity, alpha=sed_alpha)
@@ -347,8 +344,10 @@ class QLF_model:
         profile_n_interp=128,
         profile_adaptive=True,
     ):
-        # dV, nV (Mpc^3) fix the fine FFT volume grid; by default it is chosen
-        # from the table so that no bubble volume is truncated or aliased.
+        # dV is the numeric bin width in Mpc^3; nV is the bin count.
+        # By default, the fine FFT volume grid is chosen from the table and
+        # the resulting PDF is checked against explicit truncation, aliasing
+        # and mean-volume error tolerances in bubble_pdf.
         (self.Me, self.z, self.C, self.x_HeIII,
          self.V_edges, self.V_values, self.PV0) = bubble_pdf.extract_bubble_pdf(
             data_file, dV=dV, nV=nV, verbose=False)
@@ -375,7 +374,7 @@ class QLF_model:
         self.R_eff = self.R_values / finite_F[:,np.newaxis]**(1/3)
         self.V_eff = self.V_values / finite_F[:,np.newaxis]
         self.dR_eff = np.diff(self.R_edges[np.newaxis,:] / finite_F[:,np.newaxis]**(1/3), axis=1)
-        # PR = (2d indexed by z, P(R))
+        # Radius probability density, indexed by (redshift, radius bin).
         self.PR = self.F[:,np.newaxis]**(1/3) * self.PR0
         self.redshift_signatures.update(
             redshift_axis_signatures(
@@ -458,19 +457,8 @@ class QLF_model:
         """Integrate values[z, m(, ...)] over host masses M >= M_e at each redshift."""
         return np.array([integrate_above_mass(self.m, row, self.Me) for row in values])
 
-    @staticmethod
-    def _array_cache_key(values):
-        arr = np.ascontiguousarray(np.atleast_1d(np.asarray(values, dtype=float)))
-        return (arr.shape, arr.dtype.str, arr.tobytes())
-
-    @staticmethod
-    def _experiment_cache_key(experiment):
-        key = [type(experiment).__name__, float(getattr(experiment, "fsky", np.nan))]
-        for attr in ("zarray", "ngarray", "bgarray", "mginterplist"):
-            if hasattr(experiment, attr):
-                arr = np.ascontiguousarray(np.atleast_1d(np.asarray(getattr(experiment, attr), dtype=float)))
-                key.append((attr, arr.shape, arr.dtype.str, arr.tobytes()))
-        return tuple(key)
+    _array_cache_key = staticmethod(_shared_array_cache_key)
+    _experiment_cache_key = staticmethod(_shared_survey_cache_key)
 
     def _record_redshift_signature(self, name, values, axis=0):
         self.redshift_signatures[name] = redshift_axis_signature(
@@ -532,7 +520,7 @@ class QLF_model:
         else:
             nz, n_r = self.R_eff.shape
             window = np.empty((nz, len(karray), n_r), dtype=float)
-            for iz, z in enumerate(self.z):
+            for iz in range(len(self.z)):
                 window[iz] = self._bubble_window_for_z(karray, iz)
 
         self._record_redshift_signature("bubble_window", window)

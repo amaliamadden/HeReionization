@@ -50,7 +50,9 @@ def main():
     if args.stage == "smoothing":
         from analysis.gas_smoothing_figure import make_gas_smoothing_figure
         path = ROOT / "figures/pge_gas_smoothing.pdf"
-        fig = make_gas_smoothing_figure(path, OUT / "gas_smoothing")
+        fig = make_gas_smoothing_figure(
+            path, OUT / "gas_smoothing",
+            preview_path=ROOT / "figures/diagnostics/survey_refresh_pge/gas_smoothing/preview.png")
         plt.close(fig)
         shutil.copy2(path, ROOT / "paper/figures" / path.name)
         return

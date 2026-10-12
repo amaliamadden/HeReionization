@@ -71,16 +71,6 @@ def nuisance_fit(data, matter_power, error):
                 marginalized_snr=float(np.linalg.norm(white_residual)))
 
 
-def weighted_template_fit(data, matter_power, error):
-    result = nuisance_fit(data, matter_power, error)
-    return result['coefficients'], result['fitted'], result['residual']
-
-
-def projected_signal(signal, matter_power, error):
-    result = nuisance_fit(signal, matter_power, error)
-    return result['residual'], result['raw_snr'], result['marginalized_snr']
-
-
 def experiment_cases():
     from core.surveyclass import VRO, megamapper, CMB_SO, CMB_S4, CMB_HD
     return dict(vro_so=(VRO, CMB_SO), vro_s4=(VRO, CMB_S4), mm_hd=(megamapper, CMB_HD))
@@ -235,7 +225,7 @@ def make_plots(cubes, results):
     from matplotlib.ticker import ScalarFormatter, NullFormatter
     plt.rcParams.update({'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False})
     nkbins = results['nkbins']
-    output = ROOT/'output/pdf/pge_separation_diagnostic.pdf'
+    output = ROOT/'figures/diagnostics/pge_separation/pge_separation_diagnostic.pdf'
     output.parent.mkdir(parents=True, exist_ok=True)
 
     def spectrum_page(pdf, intervals, title, subtitle):
@@ -385,7 +375,7 @@ def main():
     if not args.compute_only:
         make_plots(cubes, result)
         result['diagnostic_pdf_sha256'] = hashlib.sha256(
-            (ROOT/'output/pdf/pge_separation_diagnostic.pdf').read_bytes()).hexdigest()
+            (ROOT/'figures/diagnostics/pge_separation/pge_separation_diagnostic.pdf').read_bytes()).hexdigest()
         output.write_text(json.dumps(result, indent=2) + '\n')
 
 

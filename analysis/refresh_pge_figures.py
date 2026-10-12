@@ -1,13 +1,14 @@
 """Regenerate survey-dependent P_ge paper figures without running the SNR grid.
 
 Run from the repository root with OMP_NUM_THREADS=2 MPLBACKEND=Agg.
-The original notebook plotting and forecast functions are executed directly;
-only the redshift sweep endpoint is set explicitly to the adopted z=5 support.
+The current notebook plotting and forecast functions are executed directly,
+including the redshift sweep over the adopted z=5 support.
 The broad-band demonstration remains 3.1 < z < 4.1.
 """
 from __future__ import annotations
 
 import hashlib
+import argparse
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,9 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/he-pge-refresh-mpl")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--broad-only', action='store_true')
+    args = parser.parse_args()
     started = time.monotonic()
     notebook = json.loads((ROOT / "paper figures.ipynb").read_text())
     namespace = {"__name__": "__pge_refresh__"}
@@ -30,15 +34,10 @@ def main():
     executed = []
     for index in cells:
         source = "".join(notebook["cells"][index]["source"])
-        if index == 25:
-            source = source.replace("z_end=4.4", "z_end=5.0")
-            source = source.replace("np.array([0.5, 0.5, 0.15])", "np.array([0.5, 0.5, 0.45])")
-            source = source.replace("xlim=(2.0, 4.5)", "xlim=(2.0, 5.1)")
         print(f"Loading notebook cell {index}", flush=True)
         exec(compile(source, f"paper figures.ipynb:cell{index}", "exec"), namespace)
         executed.append(source)
-    # Include the actual executed definitions in cache provenance, including
-    # the explicit z=5 sweep above if an older notebook was loaded.
+    # Include the actual executed notebook definitions in cache provenance.
     namespace["_forecast_source_signature"]["refresh_driver"] = hashlib.sha256(
         "\n".join(executed).encode()).hexdigest()
     import matplotlib.pyplot as plt
@@ -50,7 +49,7 @@ def main():
         "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "scientific_sources": namespace["_forecast_source_signature"],
         "survey_sources": {c["key"]: c["survey"].source for c in namespace["PGE_CASES"]},
-        "long_mode_bias": "external survey b_g (Smith convention)",
+        "long_mode_bias": "Rubin HOD beta_g(k); MegaMapper external b_g",
         "broad_redshift_interval": [3.1, 4.1],
         "redshift_sweep_edges": [2.1, 3.1, 4.1, 5.0],
         "broad_band_results": {}, "redshift_results": {}, "figures": [],
@@ -86,6 +85,11 @@ def main():
         print(case["key"], report["broad_band_results"][case["key"]], flush=True)
         plt.close("all")
         save()
+    report['broad_figures_complete'] = True
+    save()
+    if args.broad_only:
+        print('Finished broad Pge figure refresh', flush=True)
+        return
     for case in namespace["PGE_CASES"]:
         print("Computing Pge redshift sweep", case["key"], flush=True)
         result = namespace["plot_pge_case_vs_z"](case)
@@ -107,4 +111,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from analysis.bubble_pdf_cache import cached_bubble_extraction
+    with cached_bubble_extraction():
+        main()

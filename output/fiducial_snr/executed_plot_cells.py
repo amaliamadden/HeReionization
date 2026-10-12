@@ -13,12 +13,12 @@ SNR_HEADLINE = (4, 2, 2.3)
 SNR_ALLOWED_HISTORIES = [(2.0, 2), (2.0, 3), (2.0, 4), (2.0, 5), (2.3, 1), (2.3, 2)]
 SNR_CASES = {
     'mm_hd': dict(label='MegaMapper / CMB-HD', survey=megamapper, cmb=CMB_HD, color=xgfs[0]),
-    'vro_so': dict(label='Rubin / CMB-SO', survey=VRO, cmb=CMB_SO, color=xgfs[4]),
+    'vro_so': dict(label='VRO / CMB-SO', survey=VRO, cmb=CMB_SO, color=xgfs[4]),
 }
 
 assert (SNR_HEADLINE[2], SNR_HEADLINE[1]) in SNR_ALLOWED_HISTORIES
 assert SNR_HEADLINE[0] in SNR_TQ_LOG10_VALUES
-assert all(case['cmb'] is not CMB_S4 for case in SNR_CASES.values())
+
 
 # Notebook cell 32
 MASS_TICK_LOGS = np.arange(10, 14)
@@ -26,6 +26,12 @@ MASS_TICK_LOGS = np.arange(10, 14)
 # Notebook cell 33
 from scipy.interpolate import PchipInterpolator
 from analysis.fiducial_snr_figure import load_fiducial_point, FIDUCIAL
+from analysis.allowed_tq6_snr import load_results as load_allowed_tq6_results
+from analysis.allowed_tq6_snr_figure import draw_allowed_tq6_panel
+from analysis.rounded_fiducial_snr import load_results as load_rounded_fiducial
+
+_allowed_tq6_results = load_allowed_tq6_results()
+_rounded_fiducial = load_rounded_fiducial()
 
 _snr_fiducial = load_fiducial_point()
 
@@ -77,7 +83,7 @@ def draw_snr_envelope(ax, case_key, parameter_pairs, central_pair, central_label
         marker_index = int(np.flatnonzero(curve_grid == fiducial_logmass)[0])
         ax.plot(10**curve_grid, curve(curve_grid),
                 color=case['color'], linestyle='--', linewidth=2,
-                marker='*', markevery=[marker_index], markersize=12,
+                marker=None,
                 markeredgecolor='black', markeredgewidth=0.7, zorder=5,
                 label=r'$t_q=10^6\,\mathrm{yr}$')
     # Highlight the comparison interval within the scanned host-mass range.
@@ -107,29 +113,32 @@ plot_specs = [
     dict(case_key='vro_so', parameter_pairs=tq_triples, central_pair=SNR_HEADLINE,
          central_label=rf'$t_q=10^{SNR_HEADLINE[0]}\,\mathrm{{yr}}$',
          range_label=r'$10^4\!\leq t_q/\mathrm{yr}\leq10^8$',
-         title=r'Rubin $\times$ CMB-SO; ' + HEADLINE_LABEL,
+         title=r'VRO $\times$ CMB-SO; ' + HEADLINE_LABEL,
          filename='SNR_VRO_CMB_SO_vary_tq.pdf', show_fiducial=True),
-    dict(case_key='mm_hd', parameter_pairs=history_triples, central_pair=SNR_HEADLINE,
-         central_label=HEADLINE_LABEL, range_label=r'allowed $(\alpha,\bar C)$',
-         title=rf'MegaMapper $\times$ CMB-HD; $t_q=10^{SNR_HEADLINE[0]}\,\mathrm{{yr}}$',
-         filename='SNR_MM_CMB_HD_allowed_histories.pdf'),
-    dict(case_key='vro_so', parameter_pairs=history_triples, central_pair=SNR_HEADLINE,
-         central_label=HEADLINE_LABEL, range_label=r'allowed $(\alpha,\bar C)$',
-         title=rf'Rubin $\times$ CMB-SO; $t_q=10^{SNR_HEADLINE[0]}\,\mathrm{{yr}}$',
-         filename='SNR_VRO_CMB_SO_allowed_histories.pdf'),
+    dict(case_key='mm_hd', kind='allowed_tq6',
+         filename='SNR_MM_CMB_HD_allowed_histories_tq6.pdf'),
+    dict(case_key='vro_so', kind='allowed_tq6',
+         filename='SNR_VRO_CMB_SO_allowed_histories_tq6.pdf'),
 ]
+
+def draw_snr_panel(ax, spec):
+    if spec.get('kind') == 'allowed_tq6':
+        draw_allowed_tq6_panel(ax, spec['case_key'], _allowed_tq6_results, _rounded_fiducial)
+    else:
+        draw_snr_envelope(ax, **{key: value for key, value in spec.items() if key != 'filename'})
+
 
 for spec in plot_specs:
     if spec['filename'] not in globals().get('SNR_OUTPUT_FILENAMES', {s['filename'] for s in plot_specs}):
         continue
     fig, ax = paper_subplots(spec['filename'], figsize=FIGSIZE)
-    draw_snr_envelope(ax, **{key: value for key, value in spec.items() if key != 'filename'})
+    draw_snr_panel(ax, spec)
     save_paper_figure(fig, os.path.join(output_folder, spec['filename']))
     plt.show()
 
 fig, axes = paper_subplots('SNR.pdf', 2, 2, figsize=(12, 9), sharex=True)
 for ax, spec in zip(axes.flat, plot_specs):
-    draw_snr_envelope(ax, **{key: value for key, value in spec.items() if key != 'filename'})
+    draw_snr_panel(ax, spec)
 save_paper_figure(fig, os.path.join(output_folder, 'SNR.pdf'))
 plt.show()
 

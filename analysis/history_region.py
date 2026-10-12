@@ -1,9 +1,8 @@
-"""Figure 3: the continuous completion-allowed (alpha, C) region.
+"""Figure 3: ionization histories for two fixed-parameter families.
 
-Use the same history solver and interpolation as the rest of the paper.
-At each alpha, solve for the C interval with x(3) <= 1 <= x(2.5).
-The history is monotonic in C, so its pointwise extrema occur on these
-interval boundaries. Include the alpha values where boundaries meet C=1,5.
+Use the paper's history solver and interpolation to vary alpha at C=2 and
+C at alpha=2.3. Shade the envelope of each sampled range and draw the shared
+fiducial history through completion, omitting its saturated plateau.
 """
 from pathlib import Path
 
@@ -14,51 +13,6 @@ ALPHA_RANGE = (1.1, 2.3)
 CLUMPING_RANGE = (1., 5.)
 COMPLETION_RANGE = (2.5, 3.)
 HEADLINE = (2.3, 2.)
-
-
-def allowed_region(z, n_alpha=241):
-    from QLFmodel.qlf_functions import get_x_HeIII_history
-
-    z = np.asarray(z)
-    if z.ndim != 1 or np.any(np.diff(z) >= 0):
-        raise ValueError('Expected decreasing redshifts')
-    low_a, high_a = ALPHA_RANGE
-    low_c, high_c = CLUMPING_RANGE
-    late, early = COMPLETION_RANGE
-    alpha = list(np.linspace(low_a, high_a, n_alpha))
-    # Exact intersections prevent the discrete alpha mesh from trimming corners.
-    for c in CLUMPING_RANGE:
-        for zend in COMPLETION_RANGE:
-            f = lambda a: float(get_x_HeIII_history(a)((c, zend))) - 1
-            if f(low_a) * f(high_a) < 0:
-                alpha.append(brentq(f, low_a, high_a, xtol=1e-11))
-    bounds, curves = [], []
-    for a in sorted(set(alpha)):
-        history = get_x_HeIII_history(a)
-        early_f = lambda c: float(history((c, early))) - 1
-        late_f = lambda c: float(history((c, late))) - 1
-        if early_f(high_c) > 1e-9 or late_f(low_c) < -1e-9:
-            continue
-        cmin = (low_c if early_f(low_c) <= 0 else
-                high_c if early_f(high_c) >= 0 else
-                brentq(early_f, low_c, high_c, xtol=1e-11))
-        cmax = (high_c if late_f(high_c) >= 0 else
-                low_c if late_f(low_c) <= 0 else
-                brentq(late_f, low_c, high_c, xtol=1e-11))
-        if cmin > cmax + 1e-9:
-            raise ValueError('Inverted allowed C interval')
-        bounds.append((a, cmin, cmax))
-        boundary = np.clip(history((np.array([cmin, cmax])[:, None], z[None, :])), 0, 1)
-        # Check the ordering used to construct the envelope, including interior C.
-        interior = np.clip(history(((cmin+cmax)/2, z)), 0, 1)
-        assert np.all(boundary[0] >= interior - 1e-10)
-        assert np.all(interior >= boundary[1] - 1e-10)
-        assert early_f(cmin) <= 1e-8 and late_f(cmax) >= -1e-8
-        curves.extend(boundary)
-    curves = np.asarray(curves)
-    return dict(z=z, bounds=np.asarray(bounds), lower=curves.min(axis=0),
-                upper=curves.max(axis=0),
-                headline=np.clip(get_x_HeIII_history(HEADLINE[0])((HEADLINE[1], z)), 0, 1))
 
 
 def plot_ionization_history(z_vals, colors, output_folder):

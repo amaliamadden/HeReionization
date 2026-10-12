@@ -32,7 +32,7 @@ PAPER_WIDTH_FRACTIONS = {
     'NbV.pdf': 0.6,
     'pbR.pdf': 0.64,
     'SNR.pdf': 1.0,
-    'pge_gas_smoothing.pdf': 1.0,
+    'pge_gas_smoothing.pdf': 0.64,
     'pge_separation_simple.pdf': 1.0,
 }
 

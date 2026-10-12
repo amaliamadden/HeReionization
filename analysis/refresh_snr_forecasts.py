@@ -338,13 +338,15 @@ def plot(report):
                      MASS_TICK_LOGS=np.arange(10, 14), output_folder=str(ROOT / "figures"))
     names = ["SNR.pdf", "SNR_MM_CMB_HD_vary_tq.pdf", "SNR_VRO_CMB_SO_vary_tq.pdf",
              "SNR_MM_CMB_HD_allowed_histories.pdf", "SNR_VRO_CMB_SO_allowed_histories.pdf"]
-    before = OUT / "before"
-    before.mkdir(exist_ok=True)
+    before = ROOT / "figures/archive/output/main_forecast_refresh/before"
+    before.mkdir(parents=True, exist_ok=True)
     for name in names:
         if (ROOT / "figures" / name).exists() and not (before / name).exists():
             shutil.copy2(ROOT / "figures" / name, before / name)
     exec("".join(notebook["cells"][33]["source"]), namespace)
-    namespace["fig"].savefig(OUT / "SNR_preview.png", dpi=130)
+    preview = ROOT / "figures/diagnostics/main_forecast_refresh/SNR_preview.png"
+    preview.parent.mkdir(parents=True, exist_ok=True)
+    namespace["fig"].savefig(preview, dpi=130)
     for name in names:
         shutil.copy2(ROOT / "figures" / name, ROOT / "paper/figures" / name)
     write_json(OUT / "figure_provenance.json", dict(

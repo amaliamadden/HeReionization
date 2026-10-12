@@ -10,21 +10,19 @@ as a function of redshift (z), halo mass (M), and radius (r).
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
-import os
 
 from core.preamble import *
 from core.my_units import *
 from scipy.interpolate import RegularGridInterpolator
 from core.camb_wrapper import *
 from core. hmf_wrapper import *
-from core.hmf_wrapper import _mass_array, _dndlog10m_arrays
+from core.hmf_wrapper import _mass_array
 from core.surveyclass import *
 from core.kszfunctions import *
 from copy import deepcopy
 from core.redshift_ordering import redshift_axis_signature, redshift_axis_signatures
 
 _mass_array = deepcopy(_mass_array)
-_dndlog10m_arrays = deepcopy(_dndlog10m_arrays)
 
 
 def _sign_vector_redshift_result(name, z, values):
@@ -36,20 +34,6 @@ def _sign_vector_redshift_result(name, z, values):
         redshift_axis_signature(result, redshifts, name=name)
     return values
 
-def get_output_dir():
-    """
-    Determine output directory - use /mnt/user-data/outputs if it exists,
-    otherwise use current directory
-    """
-    if os.path.exists('/mnt/user-data/outputs'):
-        return '/mnt/user-data/outputs'
-    else:
-        # Create outputs directory in current location
-        output_dir = './outputs'
-        os.makedirs(output_dir, exist_ok=True)
-        return output_dir
-
-
 def critical_density(z):
     """
     Critical density at redshift z
@@ -59,13 +43,14 @@ def critical_density(z):
 
 def r200c(M200c, z):
     """
-    Virial radius R_200c(M,z), defined by:
+    Comoving R_200c in project length units for a mass in project mass units.
 
-        M200c = (4π/3) * 200 * ρ_c(z) * R_200c^3
+    The physical radius obeys M200c = (4π/3) * 200 * ρ_c(z) * R_phys^3.
+    Return (1+z) * R_phys; divide by Mpc for a numeric radius in comoving Mpc.
     """
     rho_c = critical_density(z)
     R = (3.0 * M200c / (4.0 * np.pi * 200.0 * rho_c)) ** (1.0 / 3.0)
-    R_com = R * (1.0 + z)  # convert to comoving Mpc
+    R_com = R * (1.0 + z)  # Convert to comoving project length units.
     return _sign_vector_redshift_result("r200c", z, R_com)
 
 
@@ -162,7 +147,7 @@ def validate_sorini_mass_range(M200c):
 def eta0_simba50(M200c):
     """
     Present-day slope η0(M) for Simba-50.
-    M200c in Msun.
+    M200c is in project mass units, e.g. 1e12 * MSolar.
     """
     validate_sorini_mass_range(M200c)
     x = np.log10(M200c / MREF)
@@ -171,7 +156,7 @@ def eta0_simba50(M200c):
 def beta_simba50(M200c):
     """
     Redshift-evolution exponent β(M) for Simba-50.
-    M200c in Msun.
+    M200c is in project mass units, e.g. 1e12 * MSolar.
     """
     validate_sorini_mass_range(M200c)
     x = np.log10(M200c / MREF)
@@ -226,16 +211,17 @@ def gas_density_profile(r, M200c, z):
     Parameters
     ----------
     r : float or array
-        Radius.
-    M200c : float
-        Halo mass in Msun.
+        Comoving radius in project length units, with the same convention as r200c.
+    M200c : float or array
+        Halo mass in project mass units, e.g. 1e12 * MSolar.
     z : float
         Redshift.
 
     Returns
     -------
     rho : float or array
-        Gas density ρ_gas(r).
+        Comoving gas density in project mass per project length cubed.
+        The physical critical-density normalization is divided by (1+z)^3.
     """
     scalar_input = np.asarray(r).ndim == 0
     r = np.atleast_1d(r).astype(float)
@@ -266,9 +252,9 @@ def fourier_transform_gas_profile(k, M_200c, z, r_max_factor=1.0, n_r=500):
     Parameters:
     -----------
     k : float or array, shape (n_k,)
-        Wavenumber in inverse length units
+        Comoving wavenumber in inverse project length units, e.g. 0.1 / Mpc.
     M_200c : float or array, shape (n_m,)
-        Halo mass(es)
+        Halo mass(es) in project mass units, e.g. 1e12 * MSolar.
     z : float
         Redshift
     r_max_factor : float, optional
@@ -278,9 +264,13 @@ def fourier_transform_gas_profile(k, M_200c, z, r_max_factor=1.0, n_r=500):
 
     Returns:
     --------
-    u_k : array, shape (n_m, n_k)
+    u_k : scalar or array
         Dimensionless Fourier transform normalized by the fitted gas mass
         enclosed over 0.05--``r_max_factor`` times R_200c.
+        A scalar is returned when both input axes have one element, including
+        two length-one arrays. If only the mass axis has one element, the
+        shape is (n_k,); if only the wavenumber axis has one element, the shape
+        is (n_m,). Otherwise the shape is (n_m, n_k).
     """
     from scipy.integrate import simpson
 
@@ -328,7 +318,7 @@ def fourier_transform_gas_profile(k, M_200c, z, r_max_factor=1.0, n_r=500):
     # Integrate over r (axis=2): shape (n_m, n_k)
     u_k = simpson(integrand, x=r_3d, axis=2)
 
-    # Squeeze output if inputs were scalar
+    # Squeeze each axis with one element; return a scalar when both have one.
     if n_m == 1 and n_k == 1:
         return u_k[0, 0]
     elif n_m == 1:
@@ -347,13 +337,13 @@ def baryon_mass_in_halo(M_200c, z, R_eff=1.0):
     R_200c = r200c(M_200c,z)
 
     def integrand(r):
-        # This is your new ρ_e(r, M, z) ≡ gas_density_profile(r, M, z)
+        # Integrate the fitted comoving gas density.
         rho_gas = gas_density_profile(r, M_200c, z)
         return 4.0 * np.pi * r**2 * rho_gas
 
     r_min = 0.05 * R_200c
     r_max = max(R_eff, 0.05) * R_200c
-    integrated_mass, error = quad(integrand, r_min, r_max)
+    integrated_mass, _ = quad(integrand, r_min, r_max)
     return integrated_mass
 
 
@@ -443,7 +433,6 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
     consequently the fitted gas-density amplitude is not used as a retained-
     gas fraction in this model.
     """
-    #rho_b = OmegaB * RhoCrit
     zarray = np.sort(np.atleast_1d(np.asarray(zarray, dtype=float)))[::-1]
     redshift_axis_signatures(
         zarray,
@@ -453,7 +442,6 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
     kspace = np.logspace(np.log10(kmin), np.log10(kmax), n)
     m = deepcopy(_mass_array)                       # halo masses
     dndm = mass_function_interp(zarray)            # shape: (len(zarray), len(m))
-    mask0 = mass_mask_pge(m)
     thresholds = experiment.log10_mstellar_thr(zarray)   # HOD stellar-mass threshold
     redshift_axis_signatures(
         zarray,
@@ -461,7 +449,6 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
         mass_function=dndm,
         stellar_mass_threshold=thresholds,
     )
-    #i_array = find_closest_index(Mg, m)
 
     Pge1h = []
     for i, z in enumerate(zarray):
@@ -529,7 +516,8 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
     integral_e = []
 
     for i, z in enumerate(zarray):
-        # Restrict P_ge to the same notebook test range to avoid unstable low-mass fits.
+        # Apply the configured PGE_M200C_MIN/MAX window after converting
+        # virial masses to M200c.
         m200 = m200c_from_mvir(m, z)
         eligible = mass_mask_pge(m200)
         m_slice = m[eligible]

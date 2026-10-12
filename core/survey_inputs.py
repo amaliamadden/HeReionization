@@ -7,12 +7,10 @@ the source samples' large-scale clustering; they are distinct from any
 scale-dependent galaxy kernel computed by the halo model.
 """
 
-from math import gamma
-
 import numpy as np
 
 from core.cosmology import LITTLE_H
-from core.my_units import Mpc, arcmin
+from core.my_units import Mpc
 
 
 MEGAMAPPER_SOURCE = {
@@ -36,40 +34,24 @@ MEGAMAPPER_NGAL_MILLI_H3 = (3.1, 1.5, 0.60, 0.31, 0.16, 0.084, 0.040)
 MEGAMAPPER_BIAS = (2.5, 3.2, 4.1, 4.9, 5.7, 6.5, 7.4)
 
 
-LSST_Y10_SOURCE = {
-    "citation": "LSST DESC SRD, arXiv:1809.01669, Appendices D1.1, F1, and F3",
-    "url": "https://arxiv.org/pdf/1809.01669#page=54",
-    "density_calibration_url": "https://arxiv.org/pdf/1809.01669#page=86",
-    "redshift_calibration_url": "https://arxiv.org/pdf/1809.01669#page=89",
-    "ksz_method_reference": "https://arxiv.org/pdf/1810.13423#page=17",
-    "ksz_method_note": (
-        "Smith et al. (2018), Section V and Table I, use the DESC Y10 gold "
-        "sample with 48 arcmin^-2, mean redshift 1.1, and rounded bias 1.6. "
-        "The functions here supply the redshift dependence from Smith's "
-        "survey reference, rather than extrapolating that one snapshot."
-    ),
-    "selection": "Y10 photometric gold clustering sample, i < 25.3",
-    "surface_density_arcmin2": 48.0,
-    "z0": 0.28,
-    "alpha": 0.90,
-    "bias_amplitude": 0.95,
-    "source_forecast_photoz_range": (0.2, 1.2),
-    "empirical_redshift_comparison_max": 1.4,
+RUBIN_SOURCE = {
+    "citation": "Wilson & White (2019), arXiv:1904.13378, Table 5 and Section 3.4",
+    "url": "https://arxiv.org/pdf/1904.13378#page=32",
+    "selection": "Photometric BX, u-, g-, and r-dropout samples",
+    "redshift_range": (2.0, 5.0),
+    "tabulated_density_unit": "h^3 Mpc^-3",
+    "interpolation": "Linear in density and bias between approximate z=2,3,4,5 sample nodes",
     "caveat": (
-        "The analytic high-redshift tail is an extrapolation: the DEEP2 "
-        "comparison reaches z approximately 1.4, while the source's clustering "
-        "forecast uses 0.2 <= photo-z <= 1.2. The 48 arcmin^-2 normalization "
-        "already includes the source's 12 percent masking correction. Bias "
-        "follows the intended 0.95/D(z) prescription with D(0)=1, rather than "
-        "the different per-bin values used in the SRD v1 data vectors "
-        "(Appendix D1.1, footnote 32)."
+        "Idealized high-redshift samples with different magnitude and color cuts, "
+        "not a single observed Rubin catalog. The source does not give the BX "
+        "photometric bias: b_g(2)=2.277410548513136 is an assumed endpoint. "
+        "The stellar-mass-selected HOD is density matched, not calibrated to UV "
+        "selection. Photometric-redshift scatter and interlopers are omitted."
     ),
 }
-
-LSST_Y10_SURFACE_DENSITY_ARCMIN2 = 48.0
-LSST_Y10_Z0 = 0.28
-LSST_Y10_ALPHA = 0.90
-LSST_Y10_BIAS_AMPLITUDE = 0.95
+RUBIN_REDSHIFTS = (2.0, 3.0, 4.0, 5.0)
+RUBIN_LOG10_NGAL_H3 = (-2.06, -3.15, -2.45, -3.00)
+RUBIN_BIAS = (2.277410548513136, 4.0, 3.2, 5.4)
 
 
 def megamapper_source_inputs():
@@ -85,43 +67,13 @@ def megamapper_source_inputs():
     return redshifts, ngal, bias
 
 
-def lsst_y10_redshift_pdf(z):
-    """Return the DESC Y10 redshift PDF, normalized on ``0 <= z < infinity``.
+def rubin_source_inputs():
+    """Return fresh Wilson--White photometric sample nodes in natural units.
 
-    This is Eq. (5) of the DESC SRD with its analytic normalization supplied.
-    The input may be a scalar or an array of finite, nonnegative redshifts.
+    Table 5 densities are in h^3 Mpc^-3; apply little h exactly once.
+    GalaxySurvey performs linear interpolation and rejects extrapolation.
+    The BX bias at z=2 is an explicit assumption, not a tabulated measurement.
     """
-
-    redshifts = np.asarray(z, dtype=float)
-    if np.any(~np.isfinite(redshifts)) or np.any(redshifts < 0):
-        raise ValueError("LSST redshifts must be finite and nonnegative")
-    alpha = LSST_Y10_ALPHA
-    z0 = LSST_Y10_Z0
-    normalization = alpha / (z0**3 * gamma(3.0 / alpha))
-    return normalization * redshifts**2 * np.exp(-(redshifts / z0)**alpha)
-
-
-def lsst_y10_source_inputs(z):
-    """Return ``(ngal, bg)`` for finite, positive redshifts, preserving shape.
-
-    Convert the angular selection to comoving density using
-    ``ngal = (dN/dz/dOmega) H(z) / chi(z)**2``. The project's Hubble rate
-    and comoving distance use natural units with c=1, so no additional speed
-    of light or little-h conversion is needed. No survey-area factor enters
-    this local number density. Applying the formula in the helium-era
-    redshift range uses the explicitly documented high-z extrapolation.
-    """
-
-    redshifts = np.asarray(z, dtype=float)
-    if np.any(~np.isfinite(redshifts)) or np.any(redshifts <= 0):
-        raise ValueError("LSST source redshifts must be finite and positive")
-
-    # Keep the table/PDF helpers usable without importing the numerical
-    # cosmology stack, and avoid cycles during surveyclass initialization.
-    from core.preamble import H, chi, growth_factor
-
-    density_per_steradian = LSST_Y10_SURFACE_DENSITY_ARCMIN2 / arcmin**2
-    ngal = density_per_steradian * lsst_y10_redshift_pdf(redshifts)
-    ngal = ngal * H(redshifts) / chi(redshifts)**2
-    bias = LSST_Y10_BIAS_AMPLITUDE / growth_factor(redshifts)
-    return ngal, bias
+    return (np.asarray(RUBIN_REDSHIFTS, dtype=float),
+            10.0**np.asarray(RUBIN_LOG10_NGAL_H3)*LITTLE_H**3/Mpc**3,
+            np.asarray(RUBIN_BIAS, dtype=float))

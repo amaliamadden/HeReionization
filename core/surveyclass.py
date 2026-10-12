@@ -6,8 +6,6 @@ from pathlib import Path
 sys.path.insert(0, os.path.abspath('..'))
 
 
-#os.chdir(os.pardir)
-
 from core.preamble import *
 from core.my_units import *
 from core.kszfunctions import *
@@ -28,7 +26,7 @@ from core.kszfunctions import galaxy_occupation, log10_halo_mass_from_stellar, _
 # core.survey_inputs; beta_g predicts the bias of our own HOD.
 
 class GalaxySurvey:
-    def __init__(self, z_values, ng_values, bg_values, fsky):
+    def __init__(self, z_values, ng_values, bg_values, fsky, *, density_model=None):
         self.zarray = np.asarray(z_values, dtype=float)
         self.ngarray = np.asarray(ng_values, dtype=float)
         self.bgarray = np.asarray(bg_values, dtype=float)
@@ -54,6 +52,12 @@ class GalaxySurvey:
             bgarray=self.bgarray,
         )
         self._ng_interp = interp1d(self.zarray, self.ngarray, kind="linear", bounds_error=True)
+        if density_model is not None:
+            # A physical abundance model can be evaluated directly between
+            # nodes, instead of interpolating densities of different samples.
+            np.testing.assert_allclose(density_model(self.zarray), self.ngarray,
+                                       rtol=1e-12, atol=0)
+            self._ng_interp = density_model
         self._bg_interp = interp1d(self.zarray, self.bgarray, kind="linear", bounds_error=True)
 
         # Match the HOD stellar-mass threshold to n_g(z) on a fine redshift grid
@@ -153,8 +157,8 @@ class GalaxySurvey:
         return result
     
 from core.survey_inputs import (
-    MEGAMAPPER_SOURCE, LSST_Y10_SOURCE,
-    megamapper_source_inputs, lsst_y10_source_inputs,
+    MEGAMAPPER_SOURCE, RUBIN_SOURCE,
+    megamapper_source_inputs, rubin_source_inputs,
 )
 
 # Chen et al. (2019), arXiv:1810.00911, Table 1: the idealized m_UV < 24.5
@@ -162,18 +166,59 @@ from core.survey_inputs import (
 # or above z=5; number density and external bias use linear interpolation.
 MM_z, MM_ngal, MM_bg = megamapper_source_inputs()
 
-# LSST DESC SRD, arXiv:1809.01669, Appendix D1.1: Y10 gold sample.
-# Sample its analytic prescription finely to preserve GalaxySurvey's common
-# interpolation/HOD machinery. The adopted 2 <= z <= 5 helium-era interval
-# extrapolates the empirical redshift distribution (validated only to z~1.4).
-VRO_z = np.linspace(2.0, 5.0, 301)
-VRO_ngal, VRO_bg = lsst_y10_source_inputs(VRO_z)
+# Wilson & White Table 5 photometric BX and dropout samples, assigned to
+# z=2,3,4,5; linearly interpolate density and bias, as in the adopted comparison.
+VRO_z, VRO_ngal, VRO_bg = rubin_source_inputs()
 
 megamapper = GalaxySurvey(MM_z, MM_ngal, MM_bg, 0.5)
-VRO = GalaxySurvey(VRO_z, VRO_ngal, VRO_bg, 0.5)
+VRO_table5 = GalaxySurvey(VRO_z, VRO_ngal, VRO_bg, 0.5)
 megamapper.source = MEGAMAPPER_SOURCE
-VRO.source = LSST_Y10_SOURCE
+VRO_table5.source = RUBIN_SOURCE
 
+
+def rubin_luminosity_function_survey(magnitude_limit=24.5, *, completeness=1.0,
+                                    fsky=0.5):
+    """Controlled UV-population comparison over 2 <= z <= 5.
+
+    S=1 is an ideal magnitude-limited population, not Rubin completeness.
+    The external bias is ONLY an empirical diagnostic. Call SNR/Delta_Pge
+    with the survey default to use beta_g on all scales.
+    VRO_table5 retains the previous selection for comparisons.
+    """
+    from core.uv_luminosity_function import number_density, empirical_bias
+    if callable(completeness):
+        raise ValueError("This comparison factory requires a scalar completeness; "
+                         "use number_density directly for a selection function")
+    magnitude_limit = float(magnitude_limit)
+    completeness = float(completeness)
+    if not np.isfinite(completeness) or not 0 < completeness <= 1:
+        raise ValueError("survey completeness must be in (0,1]")
+    z = np.unique(np.r_[np.linspace(2., 5., 301), 3.8, 4.9])
+    def density(redshift):
+        return number_density(redshift, magnitude_limit,
+                              completeness=completeness)/Mpc**3
+    survey = GalaxySurvey(z, density(z), empirical_bias(z, magnitude_limit),
+                          fsky, density_model=density)
+    survey.long_mode_halo_model_bias = True
+    survey.source = dict(
+        citation="Wilson & White (2019), Table 3 and Eqs. (2.5)--(2.7)",
+        url="https://arxiv.org/abs/1904.13378",
+        selection="Ideal apparent-UV-magnitude-limited population",
+        magnitude_limit=magnitude_limit, completeness=completeness,
+        redshift_range=[2., 5.],
+        lf_interpolation="Linear M* and alpha; linear log(phi*) in redshift",
+        density="Direct luminosity-function integral at each requested redshift",
+        bias="Density-matched stellar-mass HOD beta_g(k) on all scales",
+        diagnostic_bias="Eq. (2.7); z~2 extrapolation is not a BX calibration",
+        caveat="Not calibrated to Rubin detection/color completeness or UV halo occupation; "
+               "residual UV color correction, photo-z scatter and interlopers omitted.",
+    )
+    return survey
+
+
+
+VRO = rubin_luminosity_function_survey(24.5, completeness=1.0)
+VRO_z, VRO_ngal, VRO_bg = VRO.zarray, VRO.ngarray, VRO.bgarray
 
 
 #### CMB SPECTRUM NOISE ####
@@ -242,8 +287,11 @@ def cmb_combined(x):
 class CMB_experiment:
     def __init__(self, DeltaT, theta_FWHM):
         """
-            deltaT_uK : 1-D array  [μK·rad]
-            theta_fwhm : 1-D array [rad]
+        DeltaT : float or 1-D array
+            Channel noise in project temperature units times radians.
+            Convert noise in μK arcmin with noise_uK_arcmin * 1e-6 * Kelvin * arcmin.
+        theta_FWHM : float or 1-D array
+            Channel beam full width at half maximum in radians.
         """
 
         self.DeltaT = np.atleast_1d(DeltaT)
@@ -300,7 +348,6 @@ class CMB_experiment:
         return 1 / inverse
 
 # CMB experiment parameters from    # 2207.07660
-#freqs_GHz                 = np.array([39, 93, 145, 225, 280])
 
 #SIMONS OBSERVATORY 
 theta_fwhm_SO      = np.array([5.1, 2.2, 1.4, 1.0, 0.9])*arcmin

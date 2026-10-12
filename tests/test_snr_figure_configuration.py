@@ -40,8 +40,8 @@ def test_snr_candidates_exclude_cmb_s4_and_have_four_outputs():
     assert source.count("filename='SNR_") == 4
     assert "SNR_MM_CMB_HD_vary_tq.pdf" in source
     assert "SNR_VRO_CMB_SO_vary_tq.pdf" in source
-    assert "SNR_MM_CMB_HD_allowed_histories.pdf" in source
-    assert "SNR_VRO_CMB_SO_allowed_histories.pdf" in source
+    assert "SNR_MM_CMB_HD_allowed_histories_tq6.pdf" in source
+    assert "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf" in source
 
 
 def test_all_required_bubble_grids_exist():

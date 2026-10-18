@@ -50,7 +50,7 @@ def main():
     sources = {str(p.relative_to(ROOT)): digest(p) for p in (
         ROOT / 'paper figures.ipynb', Path(__file__),
         ROOT / 'analysis/plotstyle.py', ROOT / 'analysis/bandpower_plotting.py',
-        ROOT / 'analysis/gas_completion.py', ROOT / 'output/main_pge_refresh/results.json')}
+        ROOT / 'analysis/sorini_gas.py', ROOT / 'output/main_pge_refresh/results.json')}
     outputs = {}
     for case in ns['PGE_CASES']:
         path = ROOT / f"output/main_pge_refresh/bands_{case['key']}.npz"

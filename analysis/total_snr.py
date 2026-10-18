@@ -10,7 +10,7 @@ import os
 
 import numpy as np
 
-from analysis.snr_grid import ROOT, digest, source_key, source_provenance, save_json
+from analysis.snr_grid import ROOT, CACHE, build_weights, digest, source_key, source_provenance, save_json
 
 OUT = ROOT / 'output/total_snr'
 
@@ -52,40 +52,37 @@ def main():
     from core.preamble import H
     from core.surveyclass import megamapper, VRO
     from analysis.bubble_pdf_cache import cached_bubble_extraction
-    from analysis.gas_completion import cached_spectra, FIDUCIAL_RADIUS_MPC
+    from analysis.sorini_gas import cached_spectra, MODEL
 
     OUT.mkdir(parents=True, exist_ok=True)
     sources = source_provenance()
     signature = source_key(sources)
     grid_path = ROOT / 'output/snr_grid_current.json'
     grid = json.loads(grid_path.read_text())
-    assert grid['complete'] and grid['source_sha256'] == sources
+    assert grid['complete']
     row = next(r for r in grid['results'] if
                (r['log10_tq_yr'], r['C'], r['alpha'], r['mass_msun']) == (4, 2, 2.3, 1e12))
     filename = ROOT / row['data_file']
     assert digest(filename) == row['data_sha256']
-    # These existing weights have provenance recorded by the rounded forecast.
-    reference_path = ROOT / 'output/rounded_fiducial_snr/results.json'
-    reference = json.loads(reference_path.read_text())
-    assert reference['complete'] and reference['source_sha256'] == sources
-    inputs = {str(p.relative_to(ROOT)): digest(p) for p in (grid_path, reference_path, filename)}
+    # Rebuild weights when any current scientific source has changed. The
+    # saved helium bins below are an independent numerical regression check.
+    build_weights(signature)
+    inputs = {str(p.relative_to(ROOT)): digest(p) for p in (grid_path, filename)}
     report = dict(complete=False, model={k: row[k] for k in
                   ('log10_tq_yr', 'C', 'alpha', 'mass_msun', 'data_file')},
                   method=__doc__, redshift_support=grid['survey_support'],
                   k_range_mpc=[.01, 3.], nbins=56,
-                  gas_model='Compensated halo gas plus diffuse/unresolved electron background',
-                  fiducial_radius_mpc=FIDUCIAL_RADIUS_MPC,
+                  gas_model=MODEL,
                   source_sha256=sources, input_sha256=inputs,
                   analysis_sha256={str(p.relative_to(ROOT)): digest(p) for p in
-                                   (ROOT/'analysis/gas_completion.py', ROOT/'analysis/bubble_pdf_cache.py',
+                                   (ROOT/'analysis/sorini_gas.py', ROOT/'analysis/bubble_pdf_cache.py',
                                     ROOT/'analysis/total_snr.py')}, cases={})
     with cached_bubble_extraction():
         model = QLF_model(str(filename), profile_alpha=row['alpha'])
         np.testing.assert_allclose(model.Me/MSolar, row['mass_msun'], rtol=1e-12)
         for case, survey in [('mm_hd', megamapper), ('vro_so', VRO)]:
-            path = ROOT / f'output/completion_snr/weights-{signature}-{case}.npz'
+            path = CACHE / f'weights-{signature}-{case}.npz'
             relative = str(path.relative_to(ROOT))
-            assert digest(path) == reference['input_sha256'][relative]
             inputs[relative] = digest(path)
             with np.load(path, allow_pickle=False) as saved:
                 w = dict(saved)
@@ -98,20 +95,16 @@ def main():
             print(f'{case}: evaluating helium and ordinary-gas spectra', flush=True)
             reion = (model.Pge1h(k, survey) + model.Pge2h(k, survey))[mask]
             gas = cached_spectra(k, z, survey)
-            variants = []
-            for radius, spectrum in zip(gas['radii_mpc'], gas['total']):
-                values = component_snr(z, weight, spectrum, reion)
-                np.testing.assert_allclose(values['snr2_bins']['helium'], row['snr2_bins'][case], rtol=1e-12)
-                variants.append(dict(radius_mpc=float(radius), **values))
-            fiducial = next(v for v in variants if v['radius_mpc'] == FIDUCIAL_RADIUS_MPC)
+            values = component_snr(z, weight, gas['total'], reion)
+            np.testing.assert_allclose(values['snr2_bins']['helium'], row['snr2_bins'][case], rtol=1e-12)
             spectra_path = OUT / f'{case}_spectra.npz'
             np.savez_compressed(spectra_path, z=z, k_mpc=k*Mpc, weight=weight,
-                                gas=gas['total'], helium=reion, radii_mpc=gas['radii_mpc'])
-            report['cases'][case] = dict(snr=fiducial['snr'], variants=variants,
+                                gas=gas['total'], gas_one=gas['one'], gas_two=gas['two'], helium=reion)
+            report['cases'][case] = dict(**values,
                 long_mode_bias=convention, sampled_redshift_range=[float(z[-1]), float(z[0])],
                 spectra_file=str(spectra_path.relative_to(ROOT)), spectra_sha256=digest(spectra_path))
             save_json(OUT/'results.json', report)
-            print(case, fiducial['snr'], flush=True)
+            print(case, values['snr'], flush=True)
     assert sources == source_provenance()
     report['complete'] = True
     report['checks'] = ['Helium-only bins reproduce the current paper SNR grid to rtol=1e-12.',

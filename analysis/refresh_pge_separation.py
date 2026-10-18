@@ -24,7 +24,6 @@ def main():
     from scipy.interpolate import RegularGridInterpolator
     from analysis import pge_separation_demo as demo
     from analysis.pge_bandpowers import coadd_bandpowers
-    from analysis.gas_completion import coadded_spectra
     from core.my_units import Mpc
     from core.camb_wrapper import Power_Spectra
     from core.kszfunctions import Delta_Pge
@@ -43,7 +42,6 @@ def main():
         Path("QLFmodel/data_files") / f"Nb_tq_4_Me_12.0_C_2_alpha_{alpha:.1f}.csv")
     namespace["model_headline_tanh"] = None  # A miss must fail, not silently use old inputs.
     examples = {"12.0": {}, "12.5": {}}
-    completion_by_case = {}
     references = {}
     for case in namespace["PGE_CASES"]:
         if case["key"] not in demo.SURVEYS:
@@ -56,8 +54,6 @@ def main():
         k, z, error = reference["fine_k"], reference["z"], reference["fine_error"]
         _, matter = Power_Spectra().lin_spec(z[::-1], k[0], k[-1], n=len(k))
         matter, per_k_error = coadd_bandpowers(matter[::-1], error, axis=0)
-        completion = coadded_spectra(k, z, error, case["survey"])
-        completion_by_case[key] = completion
         band = dict(k=k*Mpc, reion=(bands["fine_one"]+bands["fine_two"])/Mpc**3,
                     gas=(bands["fine_gas_one"]+bands["fine_gas_two"])/Mpc**3,
                     matter=matter/Mpc**3, error=per_k_error/Mpc**3)
@@ -102,28 +98,8 @@ def main():
                           model_file_sha256=hashlib.sha256(demo.MASS_EXAMPLES["12.5"][2].read_bytes()).hexdigest())
         examples["12.5"][key] = (dict(base, reion=reion/Mpc**3), provenance)
 
-    def complete(band, provenance, survey):
-        key = "mm_hd" if survey is demo.experiment_cases()["mm_hd"][0] else "vro_so"
-        completion = completion_by_case[key]
-        variants = completion["fine"] / Mpc**3
-        results = [demo.analyze_example(dict(band, gas=gas)) for gas in variants]
-        original = demo.analyze_example(band)
-        for result in results:
-            np.testing.assert_allclose(
-                result["fits"]["matter_plus_constant"]["surviving_reionization"],
-                original["fits"]["matter_plus_constant"]["surviving_reionization"],
-                rtol=1e-9, atol=1e-9)
-        result = results[completion["fiducial_index"]]
-        result["gas_completion"] = dict(
-            radii_mpc=completion["radii_mpc"].tolist(), fiducial_radius_mpc=1.0,
-            gas_variants=variants.tolist(), surviving_fixed_gas_variants=[
-                r["fits"]["fixed_gas_shape"]["surviving_reionization"] for r in results],
-            original_halo_gas=original)
-        return result
-
     # Reuse the original plotting code and output schema exactly.
     demo.load_examples = lambda labels: {label: examples[label] for label in labels}
-    demo.complete_example = complete
     demo.main()
     output = ROOT / "output/pge_separation_simple.json"
     result = json.loads(output.read_text())

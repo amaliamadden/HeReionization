@@ -66,7 +66,7 @@ Compare diffuse tanh profiles with a top-hat bubble. Here, `radius = 2.0` is an 
 import numpy as np
 import matplotlib.pyplot as plt
 from QLFmodel.bubble_profiles import tanh_window_mpc
-from analysis.gas_completion import top_hat_window
+from analysis.profile_windows import top_hat_window
 
 k = np.geomspace(0.01, 10**1.5, 400)
 radius = 2.0
@@ -82,24 +82,24 @@ plt.show()
 
 ### Galaxy–electron gas power spectrum
 
-Calculate the compensated gas contribution at redshift 3.5 with 1 Mpc smoothing. `VRO` is the bundled ideal magnitude-limited Rubin-like galaxy sample. This example includes halo/profile integrations and is slower than the preceding plots.
+Calculate the original Sorini one-halo plus two-halo gas contribution at redshift 3.5. `VRO` is the bundled ideal magnitude-limited Rubin-like galaxy sample. This example includes halo/profile integrations and is slower than the preceding plots.
 
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
 from core.my_units import Mpc
 from core.surveyclass import VRO
-from analysis.gas_completion import spectra
+from analysis.sorini_gas import spectra
 
 k = np.geomspace(1e-3, 10.0, 160)
-result = spectra(k / Mpc, np.array([3.5]), VRO, radii_mpc=(1.0,))
-plt.loglog(k, result["total"][0, 0] / Mpc**3)
+result = spectra(k / Mpc, np.array([3.5]), VRO)
+plt.loglog(k, result["total"][0] / Mpc**3)
 plt.xlabel(r"$k$ [Mpc$^{-1}$]")
 plt.ylabel(r"$P_{ge}^{\rm gas}$ [Mpc$^3$]")
 plt.show()
 ```
 
-`result` also contains the one-halo and two-halo terms (`one` and `two`), with axes `[smoothing radius, redshift, wavenumber]`.
+`result` also contains the one-halo and two-halo terms (`one` and `two`), with axes `[redshift, wavenumber]`.
 
 ## Forecasts and further examples
 
@@ -110,6 +110,18 @@ OMP_NUM_THREADS=2 MPLBACKEND=Agg python -m analysis.snr_grid --workers 1
 ```
 
 This writes `output/snr_grid_current.json` and reusable caches under `output/snr_grid_cache/`. It is a substantially longer calculation. Specialized SNR plotting drivers require additional calculated results and matching caches; check their input requirements before running the full plotting notebook.
+
+The separate Fisher draft uses the ASO Table 1 goal specifications and VRO Gaussian photo-z scatter `sigma_z = 0.03 * (1 + z)`. Its calculations are in `analysis/aso_photoz_forecasts.py` (`weights`, `bands`, and `scan` modes), with inputs from `analysis/aso_goal_forecasts.py`. The photo-z integral damps both galaxy legs and leaves Poisson noise unchanged; MegaMapper retains the spectroscopic approximation. Results and reusable model spectra are saved under `output/aso_goal_photoz/`. These assumptions belong to this draft's analysis pipeline; the original `analysis.snr_grid` command above retains its original instrument and zero-photo-z settings.
+
+The Fisher draft now adds a simple analytic foreground covariance: fixed thermal SZ, clustered and Poisson CIB, and radio-source templates combined with standard minimum-variance ILC weights. Both surveys also use the shared angular covariance in `analysis/photoz_forecast.py`, with survey inputs prepared by `analysis/redshift_covariance.py`. Linear Kaiser RSD modifies the long galaxy-velocity spectrum and coherent two-halo galaxy covariance; one-halo and Poisson terms receive no Kaiser enhancement, and short modes retain the nearly transverse approximation. VRO retains its Gaussian photo-z window and MegaMapper uses zero radial scatter. Run `python -m analysis.foreground_forecasts` to reweight the saved spectra, then `python -m analysis.aso_goal_figures --foregrounds` to render the updated figures. Results are in `output/aso_foregrounds/`; foreground assumptions and template provenance are in [analysis/data/foregrounds/README.md](analysis/data/foregrounds/README.md). This includes residual foreground variance and the instrumental cost of cleaning, without new foreground nuisance parameters or a map simulation.
+
+Next run `python -m analysis.model_scan_fisher` and `python -m analysis.model_scan_fisher_figures`. These fit a separate helium amplitude and the gas nuisance amplitudes for every scanned quasar model, using that model's helium spectrum and kSZ coefficient. The new `output/aso_foregrounds/scan_fisher_*.json` files preserve the original known-gas results and add all five Fisher scenarios. Two figures compare known gas with independent one- and two-halo gas amplitudes in six redshift bins: the lifetime and allowed-history scans each use survey columns and matching axes for the two gas assumptions. Shading spans sampled physical models, not a confidence interval; lines connect computed values in log host mass. The existing cumulative Fisher figure shows the intermediate gas freedoms for the optimistic model.
+
+Run `python -m analysis.halo_component_snr` for the optimistic benchmark's separate helium-bubble one- and two-halo SNRs, including a joint amplitude fit and a comparison that frees only the ordinary-gas one-halo amplitude. Its current foreground/photo-z/RSD inputs and results are recorded in `output/halo_component_snr/`. Next run `python -m analysis.halo_component_scan` to recompute both bubble components and the gas-one-halo-only case for the 36 sampled lifetime/host-mass models, then `python -m analysis.halo_component_figures` to render the projection curves. The component figure compares conditional and joint fits; the gas figure expands the original lifetime comparison to three rows (known gas, free gas 1h, free gas 1h+2h), using the same survey panels, lifetime envelopes, and host-mass interval. The paper omits the former two-row history-scan figure; its computations and generated artifacts remain available. The retained projections use plain gray host-mass shading, with ASO goal sensitivity specified in captions rather than panel titles. These fixed-history calculations distinguish bubble-template detection from the additional mean-ionization information in the full kSZ normalization; they do not forecast physical history parameters.
+
+Run `python -m analysis.halo_history_scan` and then `python -m analysis.halo_history_figures` for companion component and three-row gas projections at fixed `t_q=1e4` years. These vary `(alpha,C)` over `(2,2)`, `(2,3)`, `(2,4)`, `(2,5)`, `(2.3,1)`, and `(2.3,2)`, with seven host masses per history. The solid reference is `(2.3,2)`; colored bands span the six models satisfying `2.5 <= z_end <= 3.0`, not confidence intervals. The new history reports and figure manifest are separate from the unchanged lifetime outputs.
+
+After those calculations, `python -m analysis.build_fisher_draft` updates `paper/draft fisher.tex`, verifying the halo-component report before adding its figures and interpretation. Build that source with LaTeX, then run `python -m analysis.build_fisher_draft --package` to update the editable source archive. Matching instrument-only forecasts with RSD are recorded as `no_foreground_rsd` in `output/aso_foregrounds/results.json`; `no_rsd` records the foreground calculation with RSD disabled. The earlier forecasts in `output/aso_goal_photoz/` omit both RSD and frequency-dependent foregrounds. Numerical validation is in `output/aso_foregrounds/rsd_validation.json`, and the saved RSD before/after comparison is in `output/rsd_comparison/`.
 
 For interactive examples, see the [bubble-profile notebook](QLFmodel/bubble_profile_tests.ipynb) and [Sorini gas-profile notebook](sorini_reproduction/sorini%20reproduction.ipynb).
 

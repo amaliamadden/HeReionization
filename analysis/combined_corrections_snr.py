@@ -57,27 +57,24 @@ def summarize(data):
         w = data[case+'_weight']
         gas = data[case+'_gas']
         mix = data[case+'_mixed_fixed_mean']
-        rows=[]
-        for ir,radius in enumerate(data['radii_mpc']):
-            prod=data[case+'_product'][ir]
-            signals={'baseline':base, 'product_only':base+prod,
-                     'mixed_only':base+mix,'both':base+prod+mix,
-                     'both_fixed_bubbles':base+prod+data[case+'_mixed_fixed_bubbles']}
-            estimates={}
-            for name,signal in signals.items():
-                estimates[name]={}
-                for nuisance in ['fixed_gas','gas_amplitude_per_z','matter_plus_constant_per_z']:
-                    values=[]
-                    for i in range(len(z)):
-                        templates=None
-                        if nuisance=='gas_amplitude_per_z': templates=gas[ir,i,:,None]
-                        if nuisance=='matter_plus_constant_per_z':
-                            templates=np.column_stack((data['matter'][i],np.ones(len(k))))
-                        values.append(projected_norm(signal[i],templates,w[i]))
-                    estimates[name][nuisance]=float(np.sqrt(zw@values))
-                estimates[name]['snr2_by_z']=(zw*np.sum(w*signal**2,axis=1)).tolist()
-            rows.append(dict(Rd_mpc=float(radius),estimates=estimates))
-        out[case]=rows
+        prod=data[case+'_product']
+        signals={'baseline':base, 'product_only':base+prod,
+                 'mixed_only':base+mix,'both':base+prod+mix,
+                 'both_fixed_bubbles':base+prod+data[case+'_mixed_fixed_bubbles']}
+        estimates={}
+        for name,signal in signals.items():
+            estimates[name]={}
+            for nuisance in ['fixed_gas','gas_amplitude_per_z','matter_plus_constant_per_z']:
+                values=[]
+                for i in range(len(z)):
+                    templates=None
+                    if nuisance=='gas_amplitude_per_z': templates=gas[i,:,None]
+                    if nuisance=='matter_plus_constant_per_z':
+                        templates=np.column_stack((data['matter'][i],np.ones(len(k))))
+                    values.append(projected_norm(signal[i],templates,w[i]))
+                estimates[name][nuisance]=float(np.sqrt(zw@values))
+            estimates[name]['snr2_by_z']=(zw*np.sum(w*signal**2,axis=1)).tolist()
+        out[case]=dict(estimates=estimates)
     return out
 
 
@@ -99,7 +96,7 @@ def main():
         assert digest(path)==report['cases'][case]['spectra_sha256']
         saved=dict(np.load(path))
         if not data:
-            data.update(z=saved['z'],k_mpc=saved['k_mpc'],radii_mpc=saved['radii_mpc'])
+            data.update(z=saved['z'],k_mpc=saved['k_mpc'],gas_model='Sorini halo gas')
         else:
             np.testing.assert_array_equal(data['z'],saved['z'])
             np.testing.assert_array_equal(data['k_mpc'],saved['k_mpc'])
@@ -111,7 +108,7 @@ def main():
         print('Baseline',case,actual,flush=True)
     z,k=data['z'],data['k_mpc']
     for case in ['mm_hd','vro_so']:
-        data[case+'_product']=np.zeros((3,len(z),len(k)))
+        data[case+'_product']=np.zeros((len(z),len(k)))
         for name in ['mixed_fixed_mean','mixed_fixed_bubbles','mixed_explicit']:
             data[case+'_'+name]=np.zeros((len(z),len(k)))
     for key in ['sigma_A_squared','log_volume_shift','poisson_x','target_x','normalization_ratio']:
@@ -151,8 +148,7 @@ def main():
             product=product_snapshot(model,float(z[i]),survey=survey,k_mpc=k,
                                     linear_power=lambda kk:np.exp(spline(np.log(kk))))
             np.testing.assert_allclose(product['x_poisson'],mixed['poisson_x'],atol=1e-12)
-            for ir,variant in enumerate(product['variants']):
-                data[case+'_product'][ir,i]=ratio*np.array(variant['combined_correction_mpc3'])
+            data[case+'_product'][i]=ratio*np.array(product['gas']['combined_correction_mpc3'])
             # Native retained power has a slightly different 2h covering-depth
             # normalization; preserve the actual saved production signal.
         data['completed'][i]=True
@@ -174,9 +170,9 @@ def main():
                  'Original Fisher weights unchanged; photo-z errors remain omitted.',
                  'Nuisance fits free separate parameters in each redshift slice.'])
     (OUT/'results.json').write_text(json.dumps(results,indent=2)+'\n')
-    for case,rows in results['cases'].items():
-        for row in rows:
-            print(case,row['Rd_mpc'],{key:value['fixed_gas'] for key,value in row['estimates'].items()},flush=True)
+    for case,row in results['cases'].items():
+        print(case,{key:value['fixed_gas'] for key,value in row['estimates'].items()
+                    if isinstance(value, dict)},flush=True)
 
 
 if __name__=='__main__':

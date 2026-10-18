@@ -38,7 +38,7 @@ def dump(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("pge", "smoothing"), default="pge")
+    parser.add_argument("--stage", choices=("pge", "gas"), default="pge")
     parser.add_argument("--plot-only", action="store_true",
                         help="Use saved arrays for a change to figure labels or style")
     args = parser.parse_args()
@@ -47,12 +47,12 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     import matplotlib.pyplot as plt
 
-    if args.stage == "smoothing":
-        from analysis.gas_smoothing_figure import make_gas_smoothing_figure
-        path = ROOT / "figures/pge_gas_smoothing.pdf"
-        fig = make_gas_smoothing_figure(
-            path, OUT / "gas_smoothing",
-            preview_path=ROOT / "figures/diagnostics/survey_refresh_pge/gas_smoothing/preview.png")
+    if args.stage == "gas":
+        from analysis.sorini_gas_figure import make_sorini_gas_figure
+        path = ROOT / "figures/pge_sorini_gas.pdf"
+        fig = make_sorini_gas_figure(
+            path, OUT / "sorini_gas",
+            preview_path=ROOT / "figures/diagnostics/survey_refresh_pge/sorini_gas/preview.png")
         plt.close(fig)
         shutil.copy2(path, ROOT / "paper/figures" / path.name)
         return
@@ -146,7 +146,7 @@ def plot_saved():
     scientific_sources = [
         *sorted((ROOT / "core").glob("*.py")),
         *sorted((ROOT / "QLFmodel").glob("*.py")),
-        ROOT / "analysis/pge_bandpowers.py", ROOT / "analysis/gas_completion.py",
+        ROOT / "analysis/pge_bandpowers.py", ROOT / "analysis/sorini_gas.py",
     ]
     for path in scientific_sources:
         recorded = report["source_sha256"][str(path.relative_to(ROOT))]

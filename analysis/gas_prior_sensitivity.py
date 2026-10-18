@@ -14,17 +14,19 @@ SOURCE = ROOT / 'output/combined_corrections_snr/spectra.npz'
 
 def main():
     p = np.load(SOURCE)
+    if 'gas_model' not in p or str(p['gas_model']) != 'Sorini halo gas':
+        raise ValueError('Regenerate the additive-correction spectra with the Sorini gas model first')
     z = p['z']
     zw = np.r_[(z[0]-z[1])/2, (z[:-2]-z[2:])/2, (z[-2]-z[-1])/2]
     result = dict(scope=__doc__, source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
-                  Rd_mpc=1., method='F_marg=F_ss-sum_j F_sA,j^2/(F_AA,j+1/sigma_A^2). '
+                  gas_model='Sorini halo gas', method='F_marg=F_ss-sum_j F_sA,j^2/(F_AA,j+1/sigma_A^2). '
                   'Original z quadrature weights; amplitudes multiply gas only; priors centered at true gas.',
                   caveats=['Additive helium correction remains incomplete.',
                            'Gas shape is known exactly; amplitudes independently constant in each specified bin.',
                            'Original noise weights; photo-z errors omitted.'], cases={})
     for case in ['mm_hd', 'vro_so']:
-        s = p[case+'_baseline']+p[case+'_product'][1]+p[case+'_mixed_fixed_mean']
-        g = p[case+'_gas'][1]
+        s = p[case+'_baseline']+p[case+'_product']+p[case+'_mixed_fixed_mean']
+        g = p[case+'_gas']
         w = zw[:, None]*p[case+'_weight']
         ss = float(np.sum(w*s*s))
         rows = []

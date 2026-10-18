@@ -102,10 +102,10 @@ def main():
             plt.close("all")
             save()
 
-    print("Computing gas smoothing appendix", flush=True)
-    from analysis.gas_smoothing_figure import make_gas_smoothing_figure
-    filename = "pge_gas_smoothing.pdf"
-    make_gas_smoothing_figure(ROOT/"figures"/filename)
+    print("Computing Sorini gas appendix", flush=True)
+    from analysis.sorini_gas_figure import make_sorini_gas_figure
+    filename = "pge_sorini_gas.pdf"
+    make_sorini_gas_figure(ROOT/"figures"/filename)
     shutil.copy2(ROOT/"figures"/filename, ROOT/"paper/figures"/filename)
     report["figures"].append(dict(filename=filename,
         sha256=hashlib.sha256((ROOT/"figures"/filename).read_bytes()).hexdigest()))

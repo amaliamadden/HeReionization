@@ -100,10 +100,10 @@ def main():
         record_figures(case, ("z_filename",))
         plt.close("all")
         save()
-    print("Computing gas smoothing figure", flush=True)
-    from analysis.gas_smoothing_figure import make_gas_smoothing_figure
-    make_gas_smoothing_figure(ROOT / "figures/pge_gas_smoothing.pdf")
-    shutil.copy2(ROOT / "figures/pge_gas_smoothing.pdf", ROOT / "paper/figures/pge_gas_smoothing.pdf")
+    print("Computing Sorini gas figure", flush=True)
+    from analysis.sorini_gas_figure import make_sorini_gas_figure
+    make_sorini_gas_figure(ROOT / "figures/pge_sorini_gas.pdf")
+    shutil.copy2(ROOT / "figures/pge_sorini_gas.pdf", ROOT / "paper/figures/pge_sorini_gas.pdf")
     plt.close("all")
     report["complete"] = True
     save()

@@ -134,38 +134,6 @@ def analyze_example(band):
                 joint_physical_template_amplitudes=joint_amplitudes.tolist())
 
 
-def complete_example(band, provenance, survey):
-    """Replace the halo-only baseline using each example's own noise weights."""
-    from analysis.gas_completion import coadded_spectra
-    from core.my_units import Mpc
-
-    with np.load(ROOT/provenance['path'], allow_pickle=False) as saved:
-        cube = dict(saved)
-    select = (cube['z'] > 3.1) & (cube['z'] < 4.1)
-    completed = coadded_spectra(cube['k']/Mpc, cube['z'][select],
-                               cube['error'][select]*Mpc**3, survey)
-    np.testing.assert_allclose(completed['error']/Mpc**3, band['error'], rtol=1e-12)
-    variants = completed['bands']/Mpc**3
-    results = [analyze_example(dict(band, gas=gas)) for gas in variants]
-    original = analyze_example(band)
-    # For a fixed linear design, the residual difference projects only the
-    # added signal. A change in the baseline must leave A P_lin+B unchanged.
-    for result in results:
-        np.testing.assert_allclose(
-            result['fits']['matter_plus_constant']['surviving_reionization'],
-            original['fits']['matter_plus_constant']['surviving_reionization'],
-            rtol=1e-9, atol=1e-9)
-    result = results[completed['fiducial_index']]
-    result['gas_completion'] = dict(
-        radii_mpc=completed['radii_mpc'].tolist(),
-        fiducial_radius_mpc=float(completed['radii_mpc'][completed['fiducial_index']]),
-        gas_variants=variants.tolist(),
-        surviving_fixed_gas_variants=[
-            r['fits']['fixed_gas_shape']['surviving_reionization'] for r in results],
-        original_halo_gas=original)
-    return result
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compute-only', action='store_true')
@@ -184,13 +152,12 @@ def main():
     fig, axes = paper_subplots('pge_separation_simple.pdf', 2, 2,
                               figsize=(12, 9), sharex=True, sharey=True)
     results = {}
-    experiments = experiment_cases()
     for col, (label, cases) in enumerate(examples.items()):
         mass, _, model_file = MASS_EXAMPLES[label]
         results[label] = dict(mass_msun=mass, model_file=str(model_file.relative_to(ROOT)), cases={})
         for row, case in enumerate(SURVEYS):
             band, provenance = cases[case]
-            result = complete_example(band, provenance, experiments[case][0])
+            result = analyze_example(band)
             result['provenance'] = provenance
             results[label]['cases'][case] = result
             ax = axes[row, col]
@@ -201,7 +168,7 @@ def main():
             ax.plot(k, result['fits']['matter_plus_constant']['surviving_reionization'],
                     color='#c05a35', lw=2.2, label=r'Remaining: $A P_{\rm lin}+B$ fit')
             ax.plot(k, result['fits']['fixed_gas_shape']['surviving_reionization'],
-                    color='#275ca4', lw=2.2, label='Remaining: extended gas shape fit')
+                    color='#275ca4', lw=2.2, label='Remaining: Sorini gas shape fit')
             if col == 0:
                 ax.set_ylabel(SURVEYS[case]+'\n'+r'$P_{ge}^{\rm reion}\ [\mathrm{Mpc}^{3}]$')
             if row == 1:
@@ -223,11 +190,11 @@ def main():
     report = dict(
         generator=str(Path(__file__).relative_to(ROOT)),
         generator_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        gas_completion_sha256=hashlib.sha256((ROOT/'analysis/gas_completion.py').read_bytes()).hexdigest(),
+        sorini_gas_sha256=hashlib.sha256((ROOT/'analysis/sorini_gas.py').read_bytes()).hexdigest(),
         model_options=MODEL_OPTIONS, z_range=[3.1, 4.1], k_range_mpc=[.15, 1.2],
         number_of_k_bins=24, examples=results,
         method='Surviving signal = independently fitted total residual minus fitted gas residual',
-        limitations='Each gas-shape fit frees amplitude only. Shading spans illustrative smoothing choices, not a confidence interval or joint shape marginalization. No detection significance inferred.',
+        limitations='Each gas-shape fit frees amplitude only. No detection significance inferred.',
         pdf_sha256=hashlib.sha256(output.read_bytes()).hexdigest())
     (ROOT/'output/pge_separation_simple.json').write_text(json.dumps(report, indent=2)+'\n')
     print('Saved', output, flush=True)

@@ -1,9 +1,9 @@
 """Audit the omitted ionization-density product; no production model changes.
 
 Exact Poisson (unclustered halo) sector, with the existing bubble marks and
-resolved compensated gas profiles, plus a leading conditional-mean response
+resolved Sorini gas profiles, plus a leading conditional-mean response
 estimate for the two-halo term. This is NOT the full clustered correction or
-a revised SNR. See output/ionization_density_product_check.txt for derivation.
+a revised SNR. The gas normalization and mass window follow core.gasprofile.
 All numerical integrals below use Mpc and solar masses.
 """
 from pathlib import Path
@@ -19,7 +19,6 @@ os.environ.setdefault('MPLCONFIGDIR', '/tmp/he-product-mpl')
 import numpy as np
 from scipy.integrate import simpson
 from scipy.interpolate import CubicSpline
-from scipy.special import erf
 from scipy.stats import poisson
 
 
@@ -48,7 +47,7 @@ def check_poisson_identity():
                                            [mean, cov], rtol=1e-11, atol=1e-12)
                 worst = max(worst, abs(measured_mean-mean), abs(measured_cov-cov))
     # Two independent cells also check the distinct-halo subtraction -J B,
-    # signed compensated profiles, and a nontrivial separation from galaxies.
+    # signed density weights, and a nontrivial separation from galaxies.
     n0, n1 = np.meshgrid(np.arange(100), np.arange(100), indexing='ij')
     for rates, gas_weights, bubbles in [
         ((.2, .8), (2., -.5), (.7, .2)),
@@ -75,20 +74,8 @@ def check_poisson_identity():
     return worst
 
 
-def smooth_patch(r, radius, sigma):
-    """Normalized top hat convolved with a 3D Gaussian, in Mpc^-3."""
-    r = np.asarray(r)
-    a = (radius+r)/(np.sqrt(2)*sigma)
-    b = (radius-r)/(np.sqrt(2)*sigma)
-    safe = np.maximum(r, 1e-10)
-    f = .5*(erf(a)+erf(b))+sigma/(np.sqrt(2*np.pi)*safe)*(np.exp(-a*a)-np.exp(-b*b))
-    f = np.where(r == 0, erf(radius/(np.sqrt(2)*sigma))
-                 - np.sqrt(2/np.pi)*radius/sigma*np.exp(-radius**2/(2*sigma**2)), f)
-    return f/(4*np.pi*radius**3/3)
-
-
 def snapshot(model, target_z, radial_samples=513, profile_nodes=128, *,
-             survey=None, k_mpc=None, linear_power=None, smoothing_radii=None):
+             survey=None, k_mpc=None, linear_power=None):
     from core.my_units import Mpc, MSolar, OmegaM, RhoCrit
     from core.surveyclass import VRO
     from core.kszfunctions import galaxy_occupation, NFW_FT, beta_g
@@ -111,8 +98,7 @@ def snapshot(model, target_z, radial_samples=513, profile_nodes=128, *,
     dn = model.dndm[iz]*MSolar*Mpc**3
     rho = OmegaM*RhoCrit/(MSolar/Mpc**3)
     thr = float(survey.log10_mstellar_thr(z))
-    occupation = galaxy_occupation(model.m, z, thr)
-    ng = simpson(dn*occupation, x=mass)
+    ng = float(survey.ng(z))
     ug = NFW_FT(k/Mpc, model.m, z)[0]
     gk = galaxy_occupation(model.m, z, thr, ug)/ng
     host_threshold = model.Me/MSolar
@@ -134,9 +120,7 @@ def snapshot(model, target_z, radial_samples=513, profile_nodes=128, *,
     m, number = mass[resolved], dn[resolved]
     r200 = r200c(m200[resolved], z)/Mpc
     eta = eta_simba50(m200[resolved], z)
-    rl = (3*m/(4*np.pi*rho))**(1/3)
-    radii = [.5, 1., 2.] if smoothing_radii is None else list(smoothing_radii)
-    rgrid = np.linspace(0, max(rl)+10*max(radii), 8*radial_samples+1)
+    rgrid = np.linspace(0, max(r200), 8*radial_samples+1)
     bgrid = np.empty_like(rgrid)
     for start in range(0, len(rgrid), 256):
         rr = rgrid[start:start+256]
@@ -166,55 +150,41 @@ def snapshot(model, target_z, radial_samples=513, profile_nodes=128, *,
         linear = np.asarray(linear_power(k))
     bg = beta_g(np.array([z]), k/Mpc, survey)[0]
     two = eps*neutral/q*host_n*host_bias*mean_bubble_ft*bg*linear
-    results = []
-    for sigma in radii:
-        rr = (rl[:, None]+10*sigma)*np.linspace(0, 1, radial_samples)[None, :]
-        patch = 4*np.pi*rr**2*smooth_patch(rr, rl[:, None], sigma)
-        # Independent normalization check on convolution quadrature.
-        np.testing.assert_allclose(simpson(patch, x=rr, axis=1), 1, rtol=1e-6)
-        sinc = np.sinc(rr[:, :, None]*k[None, None, :]/np.pi)
-        wb = simpson((patch*bubble(rr))[:, :, None]*sinc, x=rr[:, :, None], axis=1)
-        wb0 = simpson(patch*bubble(rr), x=rr, axis=1)
-        wc = simpson(patch[:, :, None]*sinc, x=rr[:, :, None], axis=1)
-        from analysis.gas_completion import top_hat_window
-        expected_wc = np.exp(-.5*(sigma*k)**2)[None, :]*top_hat_window(rl[:, None]*k)
-        np.testing.assert_allclose(wc, expected_wc, atol=1e-6)
-        h = ub-wb
-        h0 = ub0-wb0
-        weight = number*m/rho
-        J = integrate_above_mass(m, weight*h0, host_threshold)
-        D = integrate_above_mass(m, weight[:, None]*gk[resolved]*h, host_threshold)
-        Cgas = simpson(weight[:, None]*gk[resolved]*(uk-wc), x=m, axis=0)
-        product = neutral*(D-J*B)
-        # Convert raw density correction to the production q-normalized units.
-        correction = eps/q*product
-        # Response of E[e*x | delta_lin] to a linear density mode, keeping
-        # the internal Poisson average exact. This neglects clustering terms
-        # in conditional shot covariance and nonlinear density bispectra.
-        Jbias = integrate_above_mass(m,
-            weight[:, None]*model.b[iz, resolved, None]*h, host_threshold)
-        Bbias = host_n*host_bias*mean_bubble_ft
-        correction_two = eps*neutral/q*bg*(Jbias-J*Bbias)*linear
-        mean_exact = q+eps*neutral*J
-        old_poisson = Cgas+one
-        exact_poisson = (q*Cgas+eps*neutral*(D+(1-J)*B))/mean_exact
-        # Check general normalized identity, including corrected mean.
-        np.testing.assert_allclose(exact_poisson,
-            q/mean_exact*(old_poisson+correction), rtol=1e-12, atol=1e-12)
-        results.append(dict(Rd_mpc=sigma, J=J, mean_ionized_electron_fraction=mean_exact,
-                            mean_relative_shift=(mean_exact/q-1),
-                            product_correction_mpc3=correction.tolist(),
-                            product_to_retained_1h=(correction/one).tolist(),
-                            product_to_retained_total=(correction/(one+two)).tolist(),
-                            response_2h_correction_mpc3=correction_two.tolist(),
-                            combined_correction_mpc3=(correction+correction_two).tolist(),
-                            combined_to_retained_total=((correction+correction_two)/(one+two)).tolist(),
-                            gas_poisson_mpc3=Cgas.tolist(),
-                            exact_poisson_Pge_mpc3=exact_poisson.tolist()))
+    h, h0 = ub, ub0
+    weight = number*m/rho
+    J = integrate_above_mass(m, weight*h0, host_threshold)
+    D = integrate_above_mass(m, weight[:, None]*gk[resolved]*h, host_threshold)
+    Cgas = simpson(weight[:, None]*gk[resolved]*uk, x=m, axis=0)
+    product = neutral*(D-J*B)
+    # Convert raw density correction to the production q-normalized units.
+    correction = eps/q*product
+    # Response of E[e*x | delta_lin] to a linear density mode, keeping
+    # the internal Poisson average exact. This neglects clustering terms
+    # in conditional shot covariance and nonlinear density bispectra.
+    Jbias = integrate_above_mass(m,
+        weight[:, None]*model.b[iz, resolved, None]*h, host_threshold)
+    Bbias = host_n*host_bias*mean_bubble_ft
+    correction_two = eps*neutral/q*bg*(Jbias-J*Bbias)*linear
+    mean_exact = q+eps*neutral*J
+    old_poisson = Cgas+one
+    exact_poisson = (q*Cgas+eps*neutral*(D+(1-J)*B))/mean_exact
+    # Check general normalized identity, including corrected mean.
+    np.testing.assert_allclose(exact_poisson,
+        q/mean_exact*(old_poisson+correction), rtol=1e-12, atol=1e-12)
+    result = dict(J=J, mean_ionized_electron_fraction=mean_exact,
+                        mean_relative_shift=(mean_exact/q-1),
+                        product_correction_mpc3=correction.tolist(),
+                        product_to_retained_1h=(correction/one).tolist(),
+                        product_to_retained_total=(correction/(one+two)).tolist(),
+                        response_2h_correction_mpc3=correction_two.tolist(),
+                        combined_correction_mpc3=(correction+correction_two).tolist(),
+                        combined_to_retained_total=((correction+correction_two)/(one+two)).tolist(),
+                        gas_poisson_mpc3=Cgas.tolist(),
+                        exact_poisson_Pge_mpc3=exact_poisson.tolist())
     return dict(z=z, k_mpc=k.tolist(), x_global=float(model.x_HeIII[iz]),
                 x_poisson=float(1-neutral), q=float(q),
                 bubble_central_fraction=float(bgrid[0]),
-                bubble_1h_mpc3=one.tolist(), bubble_2h_mpc3=two.tolist(), variants=results)
+                bubble_1h_mpc3=one.tolist(), bubble_2h_mpc3=two.tolist(), gas_model='Sorini halo gas', gas=result)
 
 
 def main():
@@ -232,10 +202,9 @@ def main():
                        profile_nodes=256 if args.fine else 128)
         result['snapshots'].append(row)
         print('z', row['z'], 'x', row['x_global'], 'xPoisson', row['x_poisson'], flush=True)
-        for variant in row['variants']:
-            indices = [0, 12, 24]
-            print(' Rd', variant['Rd_mpc'], 'J', variant['J'], 'mean shift', variant['mean_relative_shift'],
-                  'correction/total', np.array(variant['product_to_retained_total'])[indices], flush=True)
+        gas = row['gas']
+        print('J', gas['J'], 'mean shift', gas['mean_relative_shift'],
+              'correction/total', np.array(gas['product_to_retained_total'])[[0, 12, 24]], flush=True)
     target = ROOT/'output'/('ionization_density_product_check_fine.json' if args.fine
                             else 'ionization_density_product_check.json')
     target.write_text(json.dumps(result, indent=2)+'\n')

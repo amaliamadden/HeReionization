@@ -109,9 +109,6 @@ def main():
                        fixed_gas_snr=float(np.linalg.norm(signal/updated_error)),
                        **{name+'_snr': projected_snr(signal, design, updated_error)
                           for name, design in designs.items()},
-                       gas_amplitude_radius_variants_snr=[
-                           projected_snr(signal, np.array(g)[:, None], updated_error)
-                           for g in case['gas_completion']['gas_variants']],
                        fisher_weight_ratio=ratio[iz].tolist())
             rows.append(row)
             print({key: value for key, value in row.items() if key != 'fisher_weight_ratio'}, flush=True)
@@ -121,7 +118,7 @@ def main():
                model=report['model_options'], host_mass_msun=1e12,
                survey='VRO / CMB-SO', z_range=report['z_range'],
                k_range_mpc=report['k_range_mpc'], nbins=len(k),
-               smoothing_radii_mpc=case['gas_completion']['radii_mpc'], results=rows,
+               gas_model='Sorini one-halo + two-halo', results=rows,
                checks=['Zero-scatter reproduces saved Figure 9 fits.',
                        '64/128-node angular quadrature agrees within 2e-5.',
                        'Projection equals joint Fisher Schur complement.',

@@ -1,7 +1,7 @@
-"""Create a separate Fisher manuscript without modifying the current draft.
+"""Build the main Fisher manuscript from the archived pre-Fisher source.
 
 Run after analysis.foreground_forecasts and analysis.aso_goal_figures
---foregrounds (which reuse the earlier validated forecasts). Build paper/draft fisher.tex with latexmk, then
+--foregrounds (which reuse the earlier validated forecasts). Build paper/draft new.tex with latexmk, then
 use --package to snapshot its complete editable TeX sources.
 """
 import argparse
@@ -17,8 +17,8 @@ from analysis.advanced_so_manuscript import ASO_BIB, add_advanced_so
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT/'paper'
 OUT = ROOT/'output/fisher_forecast'
-SOURCE = PAPER/'draft new.tex'
-TARGET = PAPER/'draft fisher.tex'
+SOURCE = PAPER/'old notes/draft pre-fisher.tex'
+TARGET = PAPER/'draft new.tex'
 
 SECTION = r'''
 \subsection{Fisher forecasts with uncertain ordinary gas}
@@ -188,7 +188,7 @@ def build():
     report = json.loads((OUT/'results.json').read_text())
     assert report['complete']
     original = {str(p.relative_to(ROOT)): digest(p) for p in
-                [SOURCE, PAPER/'main.bib', ROOT/'output/pdf/helium_reionization_ksz_draft.pdf']}
+                [SOURCE, PAPER/'main.bib']}
     mm, vro = [report['cases'][c]['forecasts'] for c in ('mm_hd', 'vro_so')]
     values = {}
     for prefix, case, forecasts in [('MM', 'mm_hd', mm), ('VRO', 'vro_so', vro)]:
@@ -216,7 +216,7 @@ def build():
     text = replace_once(text,
         r'For the most optimistic models consistent with observational constraints, we forecast that CMB-SO+VRO could reach ${\rm SNR}\sim 6$ and CMB-HD+MegaMapper ${\rm SNR}\sim 11$.',
         r'\seprev{For our optimistic model, a known ordinary-gas contribution gives ${\rm SNR}\simeq11.2$ for CMB-HD+MegaMapper and $5.8$ for CMB-SO+VRO. A Fisher forecast marginalizing over independent Sorini one- and two-halo gas amplitudes in six redshift bins of width $\Delta z=0.5$ gives ${\rm SNR}\simeq9.1$ and $2.6$, respectively, with the gas-profile and reionization shapes held fixed.}')
-    # Repair a pre-existing missing space in this separate copy only.
+    # Repair a pre-existing missing space from the archived source.
     text = text.replace('complementingLyman-', 'complementing Lyman-')
     text = replace_once(text,
         'We also examine the separation of these contributions using simple fits to the gas signal.',
@@ -272,6 +272,10 @@ Fig.~\ref{fig:SNR} continue to assume a known gas contribution.}
     text = adopt_mean_ionization(text)
     from analysis.shared_background_manuscript import adopt_shared_background
     text = adopt_shared_background(text)
+    from analysis.section_vi_review_manuscript import review_section_vi
+    text = review_section_vi(text)
+    from analysis.three_row_components_manuscript import adopt_three_row_components
+    text = adopt_three_row_components(text)
     text = replace_once(text, r'\bibliography{main}', r'\bibliography{main,fisher_forecast}')
     assert 'gas_fit_residual' not in text and 'gas_separation_simple' not in text
     TARGET.write_text(text)
@@ -323,6 +327,16 @@ Fig.~\ref{fig:SNR} continue to assume a known gas contribution.}
     manifest['shared_background_sha256']=digest(ROOT/manifest['shared_background'])
     manifest['shared_background_results']='output/shared_background/results.json'
     manifest['shared_background_results_sha256']=digest(ROOT/manifest['shared_background_results'])
+    manifest['bubble_background_results']='output/shared_background/bubble_components.json'
+    manifest['bubble_background_results_sha256']=digest(ROOT/manifest['bubble_background_results'])
+    manifest['bubble_background_forecast']='analysis/bubble_background_forecast.py'
+    manifest['bubble_background_forecast_sha256']=digest(ROOT/manifest['bubble_background_forecast'])
+    manifest['section_vi_review']='analysis/section_vi_review_manuscript.py'
+    manifest['section_vi_review_sha256']=digest(ROOT/manifest['section_vi_review'])
+    manifest['three_row_components']='output/three_row_components/results.json'
+    manifest['three_row_components_sha256']=digest(ROOT/manifest['three_row_components'])
+    manifest['three_row_manuscript']='analysis/three_row_components_manuscript.py'
+    manifest['three_row_manuscript_sha256']=digest(ROOT/manifest['three_row_manuscript'])
     manifest['builder']='analysis/build_fisher_draft.py'
     manifest['builder_sha256']=digest(ROOT/manifest['builder'])
     manifest['changes']=[
@@ -345,14 +359,15 @@ Fig.~\ref{fig:SNR} continue to assume a known gas contribution.}
         'Restore Figure 8 panels to their original 0.45 text-width size, with two across and the third centered below.',
         'Discuss the separate bubble components and the additional mean-ionization response of the full kSZ observable.',
         'Simplify helium-background separation to one helium amplitude and one common ordinary-gas background amplitude; remove split-background scenarios from the manuscript and replace their plots with verified shared-background fits.',
-        'Label Table VI explicitly as combined-helium SNR with the ordinary-gas background fixed or marginalized; distinguish the separate helium-component diagnostic with background fixed.',
-        'Add Table VII with conditional and joint reionization bubble 1h/2h SNRs for all five survey combinations, holding ordinary gas fixed and rounding the verified component forecasts to one decimal.']
+        'Combine the forecasts in Table VI with bold, plain-language headings for one shared helium amplitude versus separate helium 1h and 2h amplitudes, signal labels in each row, and an explicit background-treatment column.',
+        'Define the general three-amplitude model in Equation 89 and its Fisher errors in Equation 90; distinguish the restricted tied-helium fit from the full fit and omit the duplicate component-model equation.',
+        'Merge Sections VI B and C into one subsection covering background separation, bubble-component fits and mean ionization; update cross-references and retain the quasar-model scans as the next subsection.']
     (OUT/'draft_manifest.json').write_text(json.dumps(manifest, indent=2)+'\n')
     print(TARGET)
 
 
 def package():
-    """Snapshot exactly the TeX inputs referenced by the separate manuscript."""
+    """Snapshot exactly the TeX inputs referenced by the main manuscript."""
     text = TARGET.read_text()
     figures = set(re.findall(r'\\(?:includegraphics(?:\[[^\]]*\])?|sepfigure)\{([^}]+)\}', text))
     # Ignore the macro's placeholder argument; all concrete figure paths exist.
@@ -362,7 +377,7 @@ def package():
         z.write(TARGET, 'draft.tex')
         for name in ['main.bib', 'fisher_forecast.bib', 'h-physrev.bst', *sorted(figures)]:
             z.write(PAPER/name, name)
-        z.writestr('BUILD.txt', 'Separate Fisher-forecast draft.\n\nBuild: latexmk -pdf draft.tex\nRequires a TeX installation with REVTeX 4.2 and the packages listed in draft.tex.\n\nThe original manuscript is unchanged. The Fisher section uses the adopted shape-only Sorini gas templates within the stated halo-mass window, the full headline modes, and fixed fiducial covariance. The long-mode cut is kL_min=0.001 Mpc^-1 and kL_max=kS_bin_min/3, with no separate 0.1 Mpc^-1 cap.\nVRO uses ASO Table 1 goal sensitivity and Gaussian photo-z scatter sigma_z=0.03(1+z), following Hotinli et al. (2023). MegaMapper/ASO goal and MegaMapper/CMB-HD retain the spectroscopic approximation.\nBoth surveys include linear Kaiser RSD in the coherent long-mode galaxy covariance and galaxy-velocity spectrum, retaining the nearly transverse short-mode approximation.\nAll survey combinations include fixed tSZ, clustered/Poisson CIB and simple radio foreground templates in a standard minimum-variance ILC. The assumptions and references are given in the manuscript.\nHelium-background separation fits A_He times the full reionization template plus A_bg times the full ordinary-gas background. Both amplitudes are shared across all scales and redshifts; neither background halo term is fitted independently. The lifetime and history figures compare background fixed against one free background amplitude in two rows. Table VI reports the combined-helium SNR for these two choices. Table VII reports conditional and joint SNRs for independent helium 1h/2h amplitudes across the same five survey combinations. These separate helium-component diagnostics hold the background fixed. The cumulative-Fisher figure and total-cross-power SNR table are omitted. Quoted SNRs use one decimal place, while calculation reports retain full precision. Each model retains its independent Fisher fit with its physical history fixed.\nThe halo-component figures show conditional and joint bubble 1h/2h SNR curves across 36 lifetime/host-mass models. The former two-row history-scan figure is omitted. Two matching companion figures hold tq=1e4 years fixed and span six completion-compatible (alpha,C) pairs across seven host masses; every point has new component and gas-nuisance forecasts. Plain gray shading marks the illustrative host-mass interval, and ASO goal sensitivity is specified in the captions. The text distinguishes these fixed-history template forecasts from mean-ionization information in the full kSZ normalization.\n')
+        z.writestr('BUILD.txt', 'Main Fisher-forecast manuscript.\n\nBuild: latexmk -pdf draft.tex\nRequires a TeX installation with REVTeX 4.2 and the packages listed in draft.tex.\n\nThe pre-Fisher manuscript is preserved in old notes/draft pre-fisher.tex. The Fisher section uses the adopted shape-only Sorini gas templates within the stated halo-mass window, the full headline modes, and fixed fiducial covariance. The long-mode cut is kL_min=0.001 Mpc^-1 and kL_max=kS_bin_min/3, with no separate 0.1 Mpc^-1 cap.\nVRO uses ASO Table 1 goal sensitivity and Gaussian photo-z scatter sigma_z=0.03(1+z), following Hotinli et al. (2023). MegaMapper/ASO goal and MegaMapper/CMB-HD retain the spectroscopic approximation.\nBoth surveys include linear Kaiser RSD in the coherent long-mode galaxy covariance and galaxy-velocity spectrum, retaining the nearly transverse short-mode approximation.\nAll survey combinations include fixed tSZ, clustered/Poisson CIB and simple radio foreground templates in a standard minimum-variance ILC. The assumptions and references are given in the manuscript.\nEquation 89 defines independent helium 1h and 2h amplitudes plus A_bg times the full ordinary-gas background. All three amplitudes are shared across all scales and redshifts; neither background halo term is fitted independently. The lifetime and history figures compare background fixed against one free background amplitude in two rows. The benchmark Fisher table is omitted. Both component scan figures now have three rows: other helium and background fixed, other helium free with background fixed, and both other amplitudes free. Section VI B combines benchmark fits, component and model scans, and mean-ionization interpretation. The cumulative-Fisher figure and total-cross-power SNR table are omitted. Quoted SNRs use one decimal place, while calculation reports retain full precision. Each model retains its independent Fisher fit with its physical history fixed.\nThe halo-component figures show conditional and joint bubble 1h/2h SNR curves across 36 lifetime/host-mass models. The former two-row history-scan figure is omitted. Two matching companion figures hold tq=1e4 years fixed and span six completion-compatible (alpha,C) pairs across seven host masses; every point has new component and gas-nuisance forecasts. Plain gray shading marks the illustrative host-mass interval, and ASO goal sensitivity is specified in the captions. The text distinguishes these fixed-history template forecasts from mean-ionization information in the full kSZ normalization.\n')
     manifest = json.loads((OUT/'draft_manifest.json').read_text())
     assert all(digest(ROOT/p) == h for p, h in manifest['base_files_unchanged'].items())
     manifest.update(source_archive=str(archive.relative_to(ROOT)), source_archive_sha256=digest(archive),

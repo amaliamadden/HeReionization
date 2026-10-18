@@ -16,20 +16,24 @@ def _caption(figure, caption):
     return figure[:start] + r'\caption{\seprev{' + caption + '}}\n' + figure[end:]
 
 
-def bubble_component_table():
-    """Use the verified, full-precision fixed-background component fits."""
-    from analysis.halo_component_manuscript import verified_report
+def forecast_table(foreground):
+    """Combine tied and independent bubble amplitudes without mixing their fits."""
+    from analysis.bubble_background_forecast import verified_report
     report = verified_report()
     cases = ['vro_so', 'vro_aso_baseline', 'vro_aso', 'mm_hd', 'mm_aso']
-    rows = []
-    for fit, key in [('Conditional', 'conditional_snr'), ('Joint', 'joint_snr')]:
-        if rows:
-            rows.append(r'\midrule')
-        for component, name in [('one', '1h'), ('two', '2h')]:
-            values = [report['cases'][c]['helium']['fixed'][key][component]
-                      for c in cases]
-            rows.append(' & '.join([fit if component == 'one' else '', name,
-                                   *[f'{v:.1f}' for v in values]]) + r' \\')
+    rows = [r'\multicolumn{7}{l}{\textbf{One shared helium amplitude (1h + 2h)}} \\',
+            r'\addlinespace[2pt]']
+    for label, scenario in [('Fixed', 'fixed'), ('Free', 'shared_total')]:
+        values = [foreground['cases'][c]['forecasts'][scenario]['snr'] for c in cases]
+        rows.append(' & '.join(['1h + 2h', label,
+                               *[f'{v:.1f}' for v in values]]) + r' \\')
+    rows += [r'\addlinespace[3pt]', r'\midrule',
+             r'\multicolumn{7}{l}{\textbf{Separate helium 1h and 2h amplitudes}} \\',
+             r'\addlinespace[2pt]']
+    for component, name in [('one', '1h'), ('two', '2h')]:
+        values = [report['cases'][c]['free_background']['joint_snr'][component]
+                  for c in cases]
+        rows.append(' & '.join([name, 'Free', *[f'{v:.1f}' for v in values]]) + r' \\')
     return r'''\begin{table}[htbp]
 \centering
 \color{separationrevision}
@@ -39,35 +43,40 @@ def bubble_component_table():
 \toprule
  & & \multicolumn{3}{c}{VRO} & \multicolumn{2}{c}{MegaMapper} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-7}
-Fit & Helium component & SO & ASO baseline & ASO goal & CMB-HD & ASO goal \\
+Helium signal & Background & SO & ASO baseline & ASO goal & CMB-HD & ASO goal \\
 \midrule
 ''' + '\n'.join(rows) + r'''
 \bottomrule
 \end{tabular}
-\caption{\seprev{SNRs of the separate reionization bubble amplitudes
-$A_{\rm He,1h}$ and $A_{\rm He,2h}$, with the entire ordinary-gas
-background fixed. The benchmark and survey assumptions match
-Table~\ref{tab:gas_fisher}. Conditional fits fix the other bubble
-amplitude at unity; joint fits marginalize over it.}}
-\label{tab:helium_components}
+\caption{\seprev{Helium-reionization SNRs for the optimistic benchmark
+of Fig.~\ref{fig:Pge_grid}, using Eq.~\ref{eq:fisher_gas_model}.
+In the first two rows, one amplitude scales the sum of the 1h and 2h
+helium terms. In the last two rows, $A_{\rm He,1h}$,
+$A_{\rm He,2h}$, and $A_{\rm bg}$ are fitted simultaneously.
+The background column specifies $A_{\rm bg}=1$ (fixed) or one free
+amplitude for the full ordinary-gas template. Each SNR marginalizes over
+all other free amplitudes. Fits cover $2\le z\le5$ and
+$0.01\le k_S\le3\,{\rm Mpc}^{-1}$ with the assumptions of
+Sec.~\ref{sec:exp_params}.}}
+\label{tab:gas_fisher}
 \end{table}'''
 
 
 METHOD = r'''\begin{separationchanges}
-We test whether the helium-reionization signal can be separated from an
-ordinary-gas background of uncertain normalization. Let
+Let
 $R_i=R_i^{\rm 1h}+R_i^{\rm 2h}$ denote the full reionization template and
 $G_i=G_i^{\rm 1h}+G_i^{\rm 2h}$ the full ordinary-gas background in
 wavenumber bin $i$. We fit
 \begin{equation}
- \mu_i(z)=A_{\rm He}R_i(z)+A_{\rm bg}G_i(z).
+ \mu_i(z)=A_{\rm He,1h}R_i^{\rm 1h}(z)
+          +A_{\rm He,2h}R_i^{\rm 2h}(z)+A_{\rm bg}G_i(z).
  \label{eq:fisher_gas_model}
 \end{equation}
-Both amplitudes have fiducial value one and are common to all wavenumbers
-and redshifts. $A_{\rm bg}$ rescales the entire ordinary-gas background;
-its one- and two-halo terms are not varied independently.
-Likewise, $A_{\rm He}$ rescales the sum of the reionization terms,
-preserving their predicted relative strengths.
+The three amplitudes have fiducial value one and are common to all
+wavenumbers and redshifts. $A_{\rm He,1h}$ and $A_{\rm He,2h}$ allow the
+two reionization components to vary independently. $A_{\rm bg}$ rescales
+the entire ordinary-gas background, preserving the relative strengths
+of its one- and two-halo terms.
 The background uses the normalized Sorini et al.~\cite{Sorini:2024qkh}
 profile shapes, halo weights, and mass window of App.~\ref{App:pgetot}.
 The spectral shapes and their redshift evolution, reionization history,
@@ -82,15 +91,20 @@ $W_i(z)=A K_T^2(z)\mathcal I_i(z)/[12\pi^3 H(z)]$;
 the corresponding Fisher matrix is
 @@MATRIX@@
 We integrate over $2\le z\le5$ without first averaging the spectra
-over redshift. The free-background fit has two parameters,
-$\boldsymbol\theta=(A_{\rm He},A_{\rm bg})$, with no external amplitude
-priors or positivity bounds. Its helium SNR is $1/\sigma(A_{\rm He})$
+over redshift. We impose no external priors on the fitted amplitudes.
+The full fit varies
+$\boldsymbol\theta=(A_{\rm He,1h},A_{\rm He,2h},A_{\rm bg})$
+and is reported in the last two rows of Table~\ref{tab:gas_fisher}.
+For the combined-signal forecasts in its first two rows, we impose
+$A_{\rm He,1h}=A_{\rm He,2h}\equiv A_{\rm He}$, so that one amplitude
+multiplies $R_i$. This restricted fit has two free parameters,
+$(A_{\rm He},A_{\rm bg})$. Its helium SNR is $1/\sigma(A_{\rm He})$
 after marginalizing over $A_{\rm bg}$: only the part of the helium
 template that cannot be absorbed by rescaling the background contributes
-\cite{TaylorKitching2010}. For comparison, fixing $A_{\rm bg}=1$
-gives the known-background helium SNR.
+\cite{TaylorKitching2010}.
 
-Table~\ref{tab:gas_fisher} compares these two fits. For the optimistic
+The first two rows compare this fit with $A_{\rm bg}=1$, the
+known-background case. For the optimistic
 benchmark, marginalizing over the background leaves the helium SNRs
 nearly unchanged, at $@@MM@@$, $@@VRO@@$, and $@@ASO@@$ for
 MegaMapper/CMB-HD, VRO/ASO goal, and MegaMapper/ASO goal.
@@ -168,7 +182,6 @@ def adopt_shared_background(text):
         if name.endswith('.pdf'):
             assert digest(ROOT/'paper/figures'/name) == value
     foreground = json.loads((ROOT/'output/aso_foregrounds/results.json').read_text())
-    cases = ['vro_so', 'vro_aso_baseline', 'vro_aso', 'mm_hd', 'mm_aso']
     rows = report['results']['lifetime']
     row = lambda t: next(r for r in rows if r['log10_tq_yr'] == t and r['mass_msun'] == 1e12)
     f = lambda value: f'{value:.1f}'
@@ -182,53 +195,41 @@ def adopt_shared_background(text):
         for scenario in ('fixed', 'shared_total'):
             best = max(selected, key=lambda r: r['forecasts'][case][scenario])
             assert (best['alpha'], best['C']) == (2.3, 2)
-    tokens['MATRIX'] = _float(text, 'equation', 'eq:fisher_gas_matrix')
+    tokens['MATRIX'] = replace_once(
+        _float(text, 'equation', 'eq:fisher_gas_matrix'),
+        r'\sigma(A_{\rm He})=\sqrt{(F^{-1})_{A_{\rm He}A_{\rm He}}}',
+        r'\sigma(\theta_\alpha)=\sqrt{(F^{-1})_{\alpha\alpha}}')
 
-    table = _float(text, 'table', 'tab:gas_fisher')
-    header = table[:table.index(r'\midrule')+len(r'\midrule')]
-    header = header.replace('Gas-amplitude freedom', 'Ordinary-gas background')
-    header = header.replace(r'N_{\rm gas}', r'N_{\rm bg}')
-    lines = []
-    for title, n, scenario in [('Fixed normalization', 0, 'fixed'), ('One free amplitude', 1, 'shared_total')]:
-        values = [foreground['cases'][c]['forecasts'][scenario]['snr'] for c in cases]
-        lines.append(' & '.join([title, str(n), *[f(v) for v in values]]) + r' \\')
-    table = header + '\n' + '\n'.join(lines) + r'''
-\bottomrule
-\end{tabular}
-\caption{\seprev{SNR of the combined helium-reionization amplitude
-$A_{\rm He}$ for the optimistic benchmark of Fig.~\ref{fig:Pge_grid}.
-Rows specify only the treatment of the ordinary-gas background:
-$A_{\rm bg}=1$ fixed, or one free $A_{\rm bg}$ shared across all scales
-and redshifts. $N_{\rm bg}$ counts background nuisance parameters.
-In both rows the reionization one- and two-halo terms share one amplitude;
-they are not fitted separately here. Fits cover $2\le z\le5$ and
-$0.01\le k_S\le3\,{\rm Mpc}^{-1}$ with the assumptions of
-Sec.~\ref{sec:exp_params}.}}
-\label{tab:gas_fisher}
-\end{table}'''
+    table = forecast_table(foreground)
 
-    # Preserve the separate helium-component diagnostic, with explicit names.
+    # Separate the three-amplitude table from the fixed-background scan figures.
     start = text.index(r'\begingroup', text.index(r'\label{tab:gas_fisher}'))
     figure = _float(text, 'figure', 'fig:halo_components')
     end = text.index(figure, start) + len(figure)
     components = text[start:end]
-    components = replace_once(components, 'To distinguish the bubble components, we replace',
-        r'''This separate diagnostic fits the reionization one- and two-halo
-components while holding the entire ordinary-gas background fixed;
-it differs from the combined-signal fit in Table~\ref{tab:gas_fisher}.
-We replace''')
-    components = components.replace(r'A_{\rm 1h}', r'A_{\rm He,1h}').replace(r'A_{\rm 2h}', r'A_{\rm He,2h}')
-    components = components.replace(r'\Needspace{12\baselineskip}', r'\Needspace{6\baselineskip}')
-    summary_start = components.index(r'Figure~\ref{fig:halo_components} shows both measures')
+    model_start = components.index('To distinguish the bubble components, we replace')
+    model_end = components.index('The one-halo term arises', model_start)
+    components = components[:model_start] + r'''With all three amplitudes free, each bubble SNR in the last two rows of
+Table~\ref{tab:gas_fisher} marginalizes over the other bubble amplitude
+and the common background amplitude.
+The one-halo bubble term dominates this optimistic benchmark.
+
+''' + components[model_end:]
+    components = replace_once(components, r'''\Needspace{12\baselineskip}
+\subsection{Separate halo contributions and mean ionization}
+\label{sec:halo_components}
+''', '')
+    components = components.replace('vanishes at completion.\n', 'vanishes at completion.\n\n')
+    summary_start = components.index('With ordinary gas fixed, the conditional SNR')
     summary_end = components.index('Because the templates are correlated', summary_start)
-    components = components[:summary_start] + r'''Table~\ref{tab:helium_components} gives both measures for all five
-survey combinations at the optimistic benchmark, where the one-halo
-bubble term dominates. Figure~\ref{fig:halo_components} extends the
-comparison across host masses and lifetimes.
+    components = components[:summary_start] + r'''Figures~\ref{fig:halo_components} and \ref{fig:halo_components_history}
+isolate the correlations between the two bubble components across quasar
+models by holding the background fixed. In these figures, the conditional
+SNR $\sqrt{F_{hh}}$ fixes the other bubble amplitude, while the joint SNR
+$1/\sqrt{(F^{-1})_{hh}}$ marginalizes over it, using the corresponding
+two-parameter Fisher matrix with $h\in\{\mathrm{1h},\mathrm{2h}\}$.
 ''' + components[summary_end:]
-    components = replace_once(components, figure,
-                              bubble_component_table() + '\n\n'
-                              + figure.replace('[htbp]', '[!htbp]', 1))
+    components = replace_once(components, figure, figure.replace('[htbp]', '[!htbp]', 1))
     lifetime = _float(text, 'figure', 'fig:gas_twohalo_retained')
     lifetime = lifetime.replace('SNR_gas_twohalo_comparison.pdf', 'SNR_shared_background_lifetime.pdf')
     tokens['LIFETIME_FIG'] = _caption(lifetime, r'''Combined helium-reionization SNR versus minimum quasar host
@@ -279,7 +280,8 @@ single unknown normalization of the ordinary-gas background alongside the
 helium amplitude. This tests whether the two specified templates can be
 distinguished, keeping their scale and redshift dependence fixed.
 The reionization one- and two-halo contributions share one amplitude
-in this fit. Their separate detectability, with background fixed, and
+in this fit. Their separate detectability with both bubble amplitudes and
+the background amplitude free, and
 the additional mean-ionization information are discussed in
 Sec.~\ref{sec:halo_components}.}''' + text[end:]
     start = text.index('For the longer episodic lifetime $t_q=10^6$ yr,')
@@ -322,4 +324,6 @@ can be sufficiently constrained.}
     assert all(phrase not in text for phrase in ['both gas amplitudes', 'freeing only gas one-halo',
         'conservative bound', 'gas amplitudes in six', 'gas one-halo amplitude in each',
         'SNR_gas_twohalo_comparison.pdf', 'SNR_gas_twohalo_comparison_history.pdf'])
+    text = text.replace(r'\ref{sec:halo_components}', r'\ref{sec:gas_fisher}')
+    assert 'tab:helium_components' not in text and 'sec:halo_components' not in text
     return text

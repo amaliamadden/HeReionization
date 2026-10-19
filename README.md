@@ -6,6 +6,8 @@ Python tools for modeling quasar-driven helium reionization, ionized bubbles, ga
 
 The Fisher manuscript is now the main draft in `paper/draft new.tex`. The `paper/` directory is a separate Git repository synced to Overleaf. The previous manuscript is preserved in `paper/old notes/draft pre-fisher.tex`; `paper/draft fisher.tex` is a compatibility entry point. Build from `paper/` with `latexmk -pdf -jobname=helium_reionization_ksz_draft "draft new.tex"`.
 
+The 19 October recombination correction makes individual episodes use the same evolving mean electron density as the global history (Eqs. 6 and 8). The generation code and manuscript now implement this common mean-density approximation. **The bundled bubble CSVs and saved forecast figures/SNRs still use the earlier fixed pre-HeIII density and have not been regenerated.** Regenerate the bubble tables with `python -m QLFmodel.regenerate_bubble_data`, then refresh the dependent spectra and forecasts before treating those outputs as predictions of the revised model. The matched-source continuous-equation check and fresh finite-grid moment diagnostics are recorded separately in `output/recombination_consistency/validation.json`; the latter still show numerical integration residuals.
+
 ## Repository guide
 
 | Path | What you will find |

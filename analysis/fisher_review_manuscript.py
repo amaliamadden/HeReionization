@@ -14,6 +14,47 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
+def adopt_consistent_recombination(text):
+    """Keep episode decay and the global history on the same mean density."""
+    text = replace_once(text,
+        r'\bar n_{e,\rm pre} (1+z)^3 V_q^{\mathrm{eff}}',
+        r'\rev{\bar n_e^{\rm ion}(z)} (1+z)^3 V_q^{\mathrm{eff}}')
+    start = text.index(r'Here $\bar n_{e,\rm pre}=')
+    end = text.index('In the previous section we introduced', start)
+    text = text[:start] + r'''\rev{Here
+$\bar n_e^{\rm ion}(z)=\bar n_{\rm H}+\bar n_{\rm He}[1+\bar x_{\rm He}(z)]$
+is the same evolving comoving electron density used in
+Eq.~\ref{eq:dxe_dt}. Each episode recombines in this common mean
+background, with $\bar n_{\rm He}V_q^{\rm eff}(t)$ tracking its surviving
+ionized helium content. This is a mean-density approximation to
+recombination within the bubble.}
+''' + text[end:]
+    text = replace_once(text,
+        r"y(t) \equiv \bar C \mathcal{A}_{\rm B} \, \bar n_{e,\rm pre} \int_0^t dt' \, (1+z')^3.",
+        r"\rev{y(t) \equiv \bar C \mathcal{A}_{\rm B} \int_{t_i}^t dt' \, \bar n_e^{\rm ion}(z') (1+z')^3.}")
+    text = replace_once(text,
+        r'\label{eq:y_def}' + '\n\\end{equation}',
+        r'''\label{eq:y_def}
+\end{equation}
+\rev{Here $z'=z(t')$, and $t_i$ is the initial time at $z_i=6$,
+where we set $\bar x_{\rm He}(t_i)=0$ and begin the episode population.
+The electron density must remain inside the time integral.}''')
+    text = replace_once(text,
+        r"\frac{1}{V_q^{\mathrm{eff}}}\int_0^t dt_0 \, " + '\n',
+        r"\frac{1}{V_q^{\mathrm{eff}}}\int_{t_i}^t dt_0 \," + '\n')
+    text = replace_once(text,
+        r'Ideally, this matches the global history $\bar x_{\rm He}(z)$ of Eq.~\ref{eq:dxe_dt}. However, within the halo model (see \S\ref{sec:halo_model}), overlaps are treated differently, giving',
+        r'''\rev{Before completion, using the same emissivity, source integration
+limits, and recombination background in Eqs.~\ref{eq:dxe_dt} and
+\ref{eq:dVq_dt}, this unrescaled volume sum obeys the global evolution
+equation with the same zero initial condition. Hence
+$x_{\rm micro}(z)=\bar x_{\rm He}(z)$ in the continuum limit; numerical
+tables must recover this identity within their integration accuracy.}
+However, within the halo model (see \S\ref{sec:halo_model}), overlaps
+are treated differently, giving''')
+    return text
+
+
 def apply_review_corrections(text):
     # Preserve the Fisher draft's current journal style on regeneration.
     text = replace_once(text,
@@ -382,4 +423,4 @@ on the quasar model as well as on the survey.
         'Calibrating the ordinary-density' + mean,
         'Extending these template forecasts' + extension,
     ]) + '}\n' + text[end:]
-    return text
+    return adopt_consistent_recombination(text)

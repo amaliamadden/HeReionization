@@ -177,6 +177,34 @@ def xe_capped(C, z_values, sed_alpha=DEFAULT_SED_ALPHA):
 ### GENERATE N(M,V): ###
 
 
+def episode_recombination_exponent(z, x_HeIII, C):
+    """Return the recombination depth from each epoch to the final epoch.
+
+    Use the same evolving mean electron density as ``ion_rate``.  This is
+    the shared mean-density approximation, not a local ionization-profile
+    calculation.  Both arrays are ordered from high to low redshift.
+    """
+    z = np.asarray(z, dtype=float)
+    x_HeIII = np.asarray(x_HeIII, dtype=float)
+    redshift_axis_signature(
+        x_HeIII, z, convention="earliest_first",
+        name="episode recombination HeIII fraction",
+    )
+    ne = mean_free_electron_density_today(x_HeIII)
+    # dt/dz = -1/[(1+z)H(z)]; ne is comoving and must remain
+    # inside the integral because it evolves during the episode's decay.
+    integrand = -ne * (1 + z)**2 / H(z)
+    segments = 0.5 * (integrand[1:] + integrand[:-1]) * np.diff(z)
+    integral = np.concatenate(([0.0], np.cumsum(segments[::-1])))[::-1]
+    exponent = C * alpha_B_HeIII * integral
+    redshift_axis_signatures(
+        z, convention="earliest_first", electron_density=ne,
+        recombination_integrand=integrand, cumulative_integral=integral,
+        recombination_exponent=exponent,
+    )
+    return exponent
+
+
 def N_M_V(
     Vmin,
     Vmax,
@@ -198,32 +226,11 @@ def N_M_V(
         convention="earliest_first",
         name="N_M_V HeIII fraction",
     )
-    # Recombination background before the additional HeII -> HeIII electron:
-    # hydrogen is HII and helium is HeII.
-    ne = nH + nHe
-
-    # Vectorized cumulative trapezoid: evaluate the integral from each source
-    # turn-on redshift to the final redshift in one pass.
-    f   = -(1 + z)**2 / H(z)            # integrand
-    dz  = np.diff(z)                    # Δz between grid points
-    trap_seg = 0.5 * (f[1:] + f[:-1]) * dz   # area of each trapezoid
-    z_midpoints = 0.5 * (z[1:] + z[:-1])
-    redshift_axis_signatures(
-        z_midpoints,
-        convention="earliest_first",
-        dz=dz,
-        trapezoid_segments=trap_seg,
-    )
-    # cumulative sum from the right:
-    I = np.concatenate(([0], np.cumsum(trap_seg[::-1])))[::-1]
-
-    y_t = alpha_B_HeIII * ne * C * I
+    y_t = episode_recombination_exponent(z, x_HeIII, C)
     exp_factor = np.exp(y_t)
     redshift_axis_signatures(
         z,
         convention="earliest_first",
-        recombination_integrand=f,
-        cumulative_integral=I,
         recombination_exponent=y_t,
         exponential_factor=exp_factor,
     )

@@ -1,18 +1,17 @@
 """ASO Table 1 goal forecasts for the separate Fisher manuscript.
 
-Run with OMP_NUM_THREADS=2 python -m forecasts.aso_goal_forecasts weights|scan|bands.
+Run with OMP_NUM_THREADS=2 python -m forecasts.survey.aso_goal_forecasts weights|scan|bands.
 Caches include current scientific sources and exact numerical grids. Existing
 SO and CMB-HD forecasts remain available as regression references.
 """
 import argparse
-import json
 import os
-from pathlib import Path
 import time
 from contextlib import contextmanager
 
 import numpy as np
-from forecasts.snr_grid import ROOT, digest, resolve_saved_path, source_provenance, LinearPowerCache
+from forecasts.snr.snr_grid import ROOT, digest, resolve_saved_path, source_provenance, LinearPowerCache
+from forecasts.common.io_utils import load_cache, read_json, save_cache, save_json
 
 OUT = ROOT/'output/forecasts/aso_goal_forecasts'
 from core.surveyclass import (ASO_GOAL_DEPTHS as DEPTHS, ASO_GOAL_BEAMS as BEAMS,
@@ -20,23 +19,17 @@ from core.surveyclass import (ASO_GOAL_DEPTHS as DEPTHS, ASO_GOAL_BEAMS as BEAMS
 
 
 def save(path, value):
-    def convert(v):
-        if isinstance(v, np.ndarray): return v.tolist()
-        if isinstance(v, np.generic): return v.item()
-        raise TypeError(type(v).__name__)
-    path.write_text(json.dumps(value, indent=2, default=convert, allow_nan=False)+'\n')
+    save_json(path, value, allow_nan=False, numpy_values=True)
 
 
 def cached(name, identity, calculate):
     path = OUT/(name+'.npz')
-    stamp = json.dumps(identity, sort_keys=True)
-    if path.exists():
-        with np.load(path) as f:
-            if str(f['identity']) == stamp:
-                print('Cache:', name, flush=True)
-                return {k:f[k] for k in f.files if k != 'identity'}
+    result = load_cache(path, identity)
+    if result is not None:
+        print('Cache:', name, flush=True)
+        return result
     result = calculate()
-    np.savez_compressed(path, identity=stamp, **result)
+    save_cache(path, identity, result)
     return result
 
 
@@ -64,9 +57,9 @@ def weights():
     from core.surveyclass import megamapper, CMB_HD
     from core.my_units import Mpc
     from core import kszfunctions as ksz
-    from forecasts.fisher_gas_forecast import check_inputs, SCENARIOS, nuisance_templates, amplitude_forecast, quadrature_weights
-    from forecasts.total_snr import component_snr
-    base = json.loads((ROOT/'output/forecasts/total_snr/results.json').read_text())
+    from forecasts.analysis.fisher_gas_forecast import check_inputs, SCENARIOS, nuisance_templates, amplitude_forecast, quadrature_weights
+    from forecasts.snr.total_snr import component_snr
+    base = read_json(ROOT/'output/forecasts/total_snr/results.json')
     check_inputs(base)
     ksz.ps = LinearPowerCache(ksz.ps)
     report = dict(complete=False, sources=source_provenance(), depths=DEPTHS, beams=BEAMS,
@@ -76,7 +69,7 @@ def weights():
         path=next(p for p in base['input_sha256'] if p.endswith('-'+old+'.npz'))
         with np.load(resolve_saved_path(ROOT/path)) as f: w=dict(f)
         if name=='vro_aso':
-            comp=json.loads((ROOT/'output/forecasts/advanced_so_comparison/results.json').read_text())
+            comp=read_json(ROOT/'output/forecasts/advanced_so_comparison/results.json')
             for field in ('source_sha256','analysis_sha256','input_sha256'):
                 for p,h in comp[field].items(): assert digest(ROOT/p)==h,p
             with np.load(ROOT/'output/forecasts/advanced_so_comparison/weights_aso_goal.npz') as f:
@@ -126,7 +119,7 @@ def scan(partition=None,partitions=1,assemble_only=False,select_files=None):
     from core.kszfunctions import KSZ_coeff
     from core.preamble import H
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
-    reports={name:json.loads((ROOT/path).read_text()) for name,path in [
+    reports={name:read_json(ROOT/path) for name,path in [
         ('grid','output/forecasts/snr_grid_current.json'),('fiducial','output/forecasts/fiducial_snr/results.json'),
         ('allowed','output/forecasts/allowed_tq6_snr/results.json'),('rounded','output/forecasts/rounded_fiducial_snr/results.json')]}
     # Only these grid rows appear in the current lifetime panels; the lower
@@ -138,7 +131,7 @@ def scan(partition=None,partitions=1,assemble_only=False,select_files=None):
     for name in ('mm_aso','vro_aso'):
         with np.load(OUT/(name+'_weights.npz')) as f:
             weights[name]=dict(z=f['z'],mask=f['mask'],kmean=f['kmean'],short={'cmb':f['short']},long={'external_bg':f['long_external'],'hod_beta_g':f['long_hod']})
-    baseline=json.loads((ROOT/'output/forecasts/total_snr/results.json').read_text())
+    baseline=read_json(ROOT/'output/forecasts/total_snr/results.json')
     for name in ('mm_hd','vro_so'):
         path=next(p for p in baseline['input_sha256'] if p.endswith('-'+name+'.npz'))
         assert digest(ROOT/path)==baseline['input_sha256'][path]
@@ -175,7 +168,7 @@ def scan(partition=None,partitions=1,assemble_only=False,select_files=None):
             print(f'{i+1}/{len(unique)} {filename}: {calculated[filename]["snr"]} ({time.monotonic()-start:.0f}s)',flush=True)
     if partition is not None:return
     for name,report in reports.items():
-        from forecasts.snr_grid import source_key
+        from forecasts.snr.snr_grid import source_key
         result=dict(complete=True,results=[calculated[r['data_file']] for r in report['results']],
             source_sha256=sources,source_signature=source_key(sources),instrument='ASO goal Table 1',
             survey_support=[2.,5.],nbins=56,k_range_mpc=[.01,3.],
@@ -183,7 +176,7 @@ def scan(partition=None,partitions=1,assemble_only=False,select_files=None):
                     'Galaxy kernels cached only at identical mass, survey, redshift and k; each bubble spectrum recomputed.'],
             forecast_weights_sha256={n:digest(OUT/(n+'_weights.npz')) for n in ('vro_aso','mm_aso')},
             driver_sha256=digest(__file__))
-        forecast_report=json.loads((OUT/'results.json').read_text())
+        forecast_report=read_json(OUT/'results.json')
         result['forecast_report_sha256']=digest(OUT/'results.json')
         result['sigma_z_over_1pz']={n:forecast_report.get('photoz',{}).get('sigma_z_over_1pz',0.) if n=='vro_aso' else 0.
                                   for n in ('mm_hd','vro_so','mm_aso','vro_aso')}
@@ -201,18 +194,17 @@ def bands():
     from core import kszfunctions as ksz
     from QLFmodel.qlf_functions import QLF_model
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
-    from core.kszfunctions import coadd_bandpowers
+    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
     from core.gasprofile import cached_gas_spectra
     ksz.ps=LinearPowerCache(ksz.ps)
     sources=source_provenance()
     grids=[np.linspace(lo,hi,n+1) for lo,hi,n in [(2.1,3.1,10),(3.1,4.1,10),(4.1,5.,8)]]
-    intervals=[(lo,hi) for g in grids for lo,hi in zip(g[:-1],g[1:])]
-    nodes=np.unique(np.concatenate([np.linspace(hi,lo,3) for lo,hi in intervals]))[::-1]
-    centers=np.array([(lo+hi)/2 for lo,hi in intervals])
-    indices=[np.array([np.argmin(abs(nodes-z)) for z in np.linspace(hi,lo,3)]) for lo,hi in intervals]
+    intervals,nodes,centers,indices=redshift_grid(grids)
     k,bins,edges=ksz._build_short_mode_grid(.15/Mpc,1.2/Mpc,24,30)
     kc=np.exp(np.mean(np.log(bins),axis=1))
-    report=dict(complete=False,sources=sources,subbin_edges=grids,verification=[],cases={})
+    report=dict(complete=False,sources=sources,subbin_edges=grids,verification=[],cases={},
+                bandpower_utils_sha256=digest(ROOT/'forecasts/common/bandpower_utils.py'),
+                io_utils_sha256=digest(ROOT/'forecasts/common/io_utils.py'))
     with cached_bubble_extraction():
         for name,survey in [('vro_aso',VRO),('mm_aso',megamapper)]:
             identity=dict(sources=sources,nodes=nodes.tolist(),k=k.tolist(),depths=DEPTHS,beams=BEAMS)
@@ -230,7 +222,7 @@ def bands():
                 long=simpson(integrand[:,None,:]*(kl[None,:]<cutoff[:,None])[None,:,:],x=kl,axis=2)
                 return dict(weight=short*long/H(nodes)[:,None])
             cov=cached(name+'_band_covariance',identity,calculate)
-            signals={}; errors={}
+            signals={}
             for alpha,profile in [(2.3,'tanh'),(2.3,'top_hat'),(2.0,'tanh')]:
                 filename=ROOT/f'QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_{alpha:.1f}.csv'
                 def signal_calc():
@@ -253,7 +245,7 @@ def bands():
                 # signed zero after integrating descending redshift nodes.
                 # Both infinities represent the same zero precision.
                 sig['error']=np.abs(sig['error'])
-                signals[(alpha,profile)]=sig;errors[alpha]=sig['error']
+                signals[(alpha,profile)]=sig
             # Compare the batched quadrature with the unmodified production routine.
             model=QLF_model(str(ROOT/'QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv'),profile_alpha=2.3)
             for ibin in (10,27):
@@ -263,26 +255,10 @@ def bands():
                 np.testing.assert_allclose(sig['error'][ibin],direct[3],rtol=1e-5)
                 np.testing.assert_allclose(sig['one'][ibin]+sig['two'][ibin],direct[1]+direct[2],rtol=1e-12)
                 report['verification'].append(dict(case=name,z=[lo,hi],max_relative_error=float(np.max(abs(sig['error'][ibin]/direct[3]-1)))))
-            tanh=signals[(2.3,'tanh')]; top=signals[(2.3,'top_hat')]
-            err=tanh['error'][10:20]; shape=(10,3,8)
-            def band(v): return coadd_bandpowers(v.reshape(shape),err.reshape(shape),axis=(0,2))[0]
-            def curve(v): return coadd_bandpowers(v,err,axis=0)[0]
             gas=cached_gas_spectra(kc,centers[10:20][::-1],survey)
             result=dict(k=np.sqrt(np.geomspace(.15/Mpc,1.2/Mpc,4)[:-1]*np.geomspace(.15/Mpc,1.2/Mpc,4)[1:]),fine_k=kc)
-            for field in ('one','two'):
-                result[field]=band(tanh[field][10:20]); result['fine_'+field]=curve(tanh[field][10:20])
-                result['gas_'+field]=band(gas[field][::-1]); result['fine_gas_'+field]=curve(gas[field][::-1])
-            result['fine_top']=curve(top['one'][10:20]+top['two'][10:20])
-            result['delta']=coadd_bandpowers(tanh['one'][10:20].reshape(shape),err.reshape(shape),axis=(0,2))[1]
+            result,sweep=combine_bandpowers(signals,gas,grids,result)
             np.savez_compressed(OUT/('bands_'+name+'.npz'),**result)
-            sweep={}
-            for alpha in (2.,2.3):
-                sig=signals[(alpha,'tanh')]; p=sig['one']+sig['two']; rows=[];offset=0
-                for grid in grids:
-                    count=len(grid)-1;shape=(count,3,8)
-                    mean,error=coadd_bandpowers(p[offset:offset+count].reshape(shape),sig['error'][offset:offset+count].reshape(shape),axis=(0,2))
-                    rows.append(dict(power_mpc3=mean/Mpc**3,error_mpc3=error/Mpc**3));offset+=count
-                sweep[str(alpha)]=rows
             report['cases'][name]=sweep
             save(OUT/'bands.json',report)
     report['complete']=True;save(OUT/'bands.json',report)

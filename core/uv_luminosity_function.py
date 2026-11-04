@@ -1,7 +1,7 @@
 """High-redshift UV abundances from Wilson & White (2019), Table 3.
 
 https://arxiv.org/abs/1904.13378, equations (2.5)--(2.7).
-Distances are in physical Mpc; densities returned here are physical Mpc^-3.
+Distances and comoving number densities use the units in core.my_units.
 The luminosity function describes a UV population, not Rubin completeness.
 Selection must be stated separately. No extrapolation outside Table 3.
 """
@@ -10,6 +10,7 @@ import numpy as np
 from scipy.integrate import quad
 
 from core.cosmology import H0_KM_S_MPC, LITTLE_H, OMEGA_M, OMEGA_LAMBDA
+from core.my_units import Mpc
 
 LF_Z = np.array([2.0, 3.0, 3.8, 4.9, 5.9])
 LF_MSTAR = np.array([-20.60, -20.86, -20.63, -20.96, -20.91])
@@ -28,18 +29,18 @@ def parameters(z):
         raise ValueError("UV luminosity function requires 2 <= z <= 5.9")
     return (np.interp(z, LF_Z, LF_MSTAR),
             np.exp(np.interp(z, LF_Z, np.log(LF_PHISTAR_MILLI_H3)))
-            * 1e-3 * LITTLE_H**3,
+            * 1e-3 * LITTLE_H**3 / Mpc**3,
             np.interp(z, LF_Z, LF_ALPHA))
 
 
-def luminosity_distance_mpc(z):
+def luminosity_distance(z):
     """Flat project cosmology, consistent with core.preamble.chi."""
     z = np.asarray(z, dtype=float)
     parameters(z)  # enforce the model's domain for all public entry points
     def distance(zi):
         integral = quad(lambda x: 1/np.sqrt(OMEGA_M*(1+x)**3 + OMEGA_LAMBDA),
                         0, zi, epsabs=1e-11, epsrel=1e-11)[0]
-        return (1+zi)*299792.458/H0_KM_S_MPC*integral
+        return (1+zi)*299792.458/H0_KM_S_MPC*integral*Mpc
     return np.array([distance(zi) for zi in z.ravel()]).reshape(z.shape)
 
 
@@ -49,11 +50,11 @@ def absolute_magnitude_limit(z, magnitude_limit):
                                              np.asarray(magnitude_limit, dtype=float))
     if np.any(~np.isfinite(magnitude_limit)):
         raise ValueError("magnitude limit must be finite")
-    return magnitude_limit - 5*np.log10(luminosity_distance_mpc(z)) - 25 + 2.5*np.log10(1+z)
+    return magnitude_limit - 5*np.log10(luminosity_distance(z)/Mpc) - 25 + 2.5*np.log10(1+z)
 
 
 def luminosity_function(magnitude, z):
-    """Phi(M,z) per magnitude per physical comoving Mpc^3."""
+    """Phi(M,z) per magnitude per comoving volume in project units."""
     mstar, phistar, alpha = parameters(z)
     magnitude = np.asarray(magnitude, dtype=float)
     if np.any(~np.isfinite(magnitude)):

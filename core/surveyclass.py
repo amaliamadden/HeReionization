@@ -196,7 +196,7 @@ def rubin_luminosity_function_survey(magnitude_limit=24.5, *, completeness=1.0,
     z = np.unique(np.r_[np.linspace(2., 5., 301), 3.8, 4.9])
     def density(redshift):
         return number_density(redshift, magnitude_limit,
-                              completeness=completeness)/Mpc**3
+                              completeness=completeness)
     survey = GalaxySurvey(z, density(z), empirical_bias(z, magnitude_limit),
                           fsky, density_model=density)
     survey.long_mode_halo_model_bias = True

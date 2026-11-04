@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from scipy.integrate import quad, simpson
-from forecasts.photoz_forecast import joint_mode_integral
+from forecasts.survey.photoz_forecast import joint_mode_integral
 
 
 class CMB:
@@ -101,7 +101,7 @@ def test_combined_photoz_rsd_matches_direct_signal_covariance_integral():
 
 
 def test_forecast_covariance_uses_smith_for_both_clustered_halo_terms(monkeypatch):
-    from forecasts import redshift_covariance
+    from forecasts.survey import redshift_covariance
     calls = []
     def capture(*args, **kwargs):
         calls.append(kwargs)

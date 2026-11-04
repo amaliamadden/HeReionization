@@ -1,7 +1,7 @@
 """Add model-by-model gas marginalization to the foreground/RSD scans.
 
 Run with ``OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m
-forecasts.model_scan_fisher``. Existing scans and their raw spectra are read
+forecasts.analysis.model_scan_fisher``. Existing scans and their raw spectra are read
 only. The new ``scan_fisher_*.json`` files retain the original known-gas SNRs
 and add independent Fisher calculations for each quasar model and survey.
 
@@ -16,11 +16,12 @@ from pathlib import Path
 
 import numpy as np
 
-from forecasts.fisher_gas_forecast import (
+from forecasts.analysis.fisher_gas_forecast import (
     LABELS, SCENARIOS, Z_EDGES, amplitude_forecast, digest,
     nuisance_templates, quadrature_weights,
 )
-from forecasts.snr_grid import ROOT, resolve_saved_path, source_provenance
+from forecasts.snr.snr_grid import ROOT, source_provenance
+from forecasts.common.io_utils import read_json, read_npz, save_json
 
 
 OUT = ROOT / 'output/forecasts/aso_foregrounds'
@@ -32,11 +33,6 @@ SUMMARY_FIELDS = (
     'retained_information', 'nuisance_count', 'nuisance_rank',
     'scaled_fisher_condition',
 )
-
-
-def read_npz(path):
-    with np.load(resolve_saved_path(path), allow_pickle=False) as saved:
-        return dict(saved)
 
 
 def inverse_variance_density(coefficient, hubble, fsky, short, long):
@@ -91,7 +87,7 @@ def main():
 
     sources = source_provenance()
     headline_path = OUT / 'results.json'
-    headline = json.loads(headline_path.read_text())
+    headline = read_json(headline_path)
     assert headline['complete'] and headline['sources'] == sources
     assert headline['rsd']['enabled']
     verify_hashes(headline['analysis_sha256'])
@@ -123,8 +119,9 @@ def main():
 
     analyses = {
         str(path.relative_to(ROOT)): digest(path) for path in (
-            Path(__file__), ROOT / 'forecasts/fisher_gas_forecast.py',
-            ROOT / 'core/gasprofile.py', ROOT / 'forecasts/foreground_forecasts.py',
+            Path(__file__), ROOT / 'forecasts/analysis/fisher_gas_forecast.py',
+            ROOT / 'core/gasprofile.py', ROOT / 'forecasts/survey/foreground_forecasts.py',
+            ROOT / 'forecasts/common/io_utils.py',
         )
     }
     setup = {
@@ -145,10 +142,10 @@ def main():
     verified_headline = False
     for kind in KINDS:
         input_path = OUT / f'scan_{kind}.json'
-        report = json.loads(input_path.read_text())
+        report = read_json(input_path)
         assert report['complete'] and report['source_sha256'] == sources
         assert report['forecast_report_sha256'] == digest(headline_path)
-        assert report['driver_sha256'] == digest(ROOT / 'forecasts/foreground_forecasts.py')
+        assert report['driver_sha256'] == digest(ROOT / 'forecasts/survey/foreground_forecasts.py')
         for case in CASES:
             assert report['forecast_weights_sha256'][case] == digest(OUT / f'{case}_weights.npz')
         result = copy.deepcopy(report)
@@ -214,7 +211,7 @@ def main():
         }
         result['complete'] = True
         path = OUT / f'scan_fisher_{kind}.json'
-        path.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
+        save_json(path, result, allow_nan=False)
         for case in CASES:
             fixed = [row['fisher'][case]['fixed']['snr'] for row in result['results']]
             separated = [row['fisher'][case]['binned_split']['snr'] for row in result['results']]

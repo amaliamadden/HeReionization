@@ -5,13 +5,13 @@ while Poisson noise and the nearly transverse short mode are unchanged.
 Cached inputs record their complete numerical grids.
 """
 import hashlib
-import json
 from pathlib import Path
 
 import numpy as np
 
-from forecasts.aso_goal_forecasts import digest, source_provenance
-from forecasts.photoz_forecast import joint_mode_integral
+from forecasts.survey.aso_goal_forecasts import digest, source_provenance
+from forecasts.survey.photoz_forecast import joint_mode_integral
+from forecasts.common.io_utils import load_cache, save_cache
 
 
 def _array_identity(value):
@@ -52,6 +52,7 @@ def covariance(z, bins, pgg_short, survey, cache_path, legacy=None):
         for key in ('kl', 'pgg_long', 'pgv', 'shot')}
     identity = dict(
         sources=source_provenance(), generator_sha256=digest(__file__),
+        io_utils_sha256=digest(Path(__file__).resolve().parents[1] / 'common/io_utils.py'),
         z=_array_identity(z), bins=_array_identity(bins),
         pgg_short=_array_identity(pgg_short),
         long_mode_halo_model_bias=use_hod,
@@ -63,12 +64,10 @@ def covariance(z, bins, pgg_short, survey, cache_path, legacy=None):
     )
     if not use_hod:
         identity['survey']['bias_at_z'] = _array_identity(survey.bg(z))
-    stamp = json.dumps(identity, sort_keys=True)
     cache_path = Path(cache_path)
-    if cache_path.exists():
-        with np.load(cache_path, allow_pickle=False) as saved:
-            if str(saved['identity']) == stamp:
-                return {key: saved[key] for key in saved.files if key != 'identity'}
+    cached = load_cache(cache_path, identity)
+    if cached is not None:
+        return cached
 
     if legacy is not None:
         kl = legacy_arrays['kl']
@@ -102,9 +101,7 @@ def covariance(z, bins, pgg_short, survey, cache_path, legacy=None):
     result = dict(pgg_short=pgg_short, kl=kl, pgg_long=pgg_long, pgv=pgv,
                   shot=shot, pgg_long_coherent=two, rsd_beta=beta)
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = cache_path.with_suffix('.tmp.npz')
-    np.savez_compressed(temporary, identity=stamp, **result)
-    temporary.replace(cache_path)
+    save_cache(cache_path, identity, result, atomic=True)
     return result
 
 

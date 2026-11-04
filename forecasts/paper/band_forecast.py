@@ -3,9 +3,9 @@ import json
 
 import numpy as np
 
-from forecasts.model_scan_fisher import read_npz
-from forecasts.redshift_covariance import integral
-from forecasts.snr_grid import ROOT, digest, resolve_saved_path
+from forecasts.common.io_utils import read_json, read_npz
+from forecasts.survey.redshift_covariance import integral
+from forecasts.snr.snr_grid import ROOT, digest, resolve_saved_path
 
 BASE = ROOT / "output/forecasts/aso_foregrounds"
 
@@ -18,21 +18,15 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
     from core.surveyclass import VRO, megamapper
     from scipy.interpolate import interp1d
     from core.cmb_foregrounds import LEGACY_FOREGROUND_RTOL, instruments
-    from core.kszfunctions import coadd_bandpowers
+    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
     from core.gasprofile import cached_gas_spectra
     from forecasts.figures import aso_goal_figures
 
     base = ROOT / "output/forecasts/aso_goal_forecasts"
-    old = json.loads((BASE / "bands.json").read_text())
+    old = read_json(BASE / "bands.json")
     assert old["complete"] and old["sources"] == previous["sources"]
     grids = [np.array(g) for g in old["subbin_edges"]]
-    intervals = [(lo, hi) for g in grids for lo, hi in zip(g[:-1], g[1:])]
-    nodes = np.unique(np.concatenate([np.linspace(hi, lo, 3) for lo, hi in intervals]))[::-1]
-    centers = np.array([(lo + hi) / 2 for lo, hi in intervals])
-    indices = [
-        np.array([np.argmin(abs(nodes - z)) for z in np.linspace(hi, lo, 3)])
-        for lo, hi in intervals
-    ]
+    _, nodes, centers, indices = redshift_grid(grids)
     _, bins, _ = ksz._build_short_mode_grid(0.15 / Mpc, 1.2 / Mpc, 24, 30)
     kc = np.exp(np.mean(np.log(bins), axis=1))
     # Reuse the exact historical model coefficients instead of recalculating
@@ -59,6 +53,7 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
         coeff[alpha] = interp1d(z, d["coefficient"], bounds_error=True)(nodes)
     new = dict(old)
     new["cases"] = {}
+    new["bandpower_utils_sha256"] = digest(ROOT / "forecasts/common/bandpower_utils.py")
     if verification is not None:
         new["checks"] = {"historical": old["checks"]}
         new["verification"] = verification
@@ -98,44 +93,13 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
                 errors[alpha, profile] = np.divide(
                     1, np.sqrt(info), out=np.full_like(info, np.inf), where=info > 0
                 )
-            tanh = signals[2.3, "tanh"]
-            top = signals[2.3, "top_hat"]
-            err = errors[2.3, "tanh"][10:20]
-            shape = (10, 3, 8)
-
-            def band(v):
-                return coadd_bandpowers(v.reshape(shape), err.reshape(shape), axis=(0, 2))[0]
-
-            def curve(v):
-                return coadd_bandpowers(v, err, axis=0)[0]
-
-            result = read_npz(base / f"bands_{parent}.npz")
-            for field in ("one", "two"):
-                result[field] = band(tanh[field][10:20])
-                result["fine_" + field] = curve(tanh[field][10:20])
-                result["gas_" + field] = band(gas[field][::-1])
-                result["fine_gas_" + field] = curve(gas[field][::-1])
-            result["fine_top"] = curve(top["one"][10:20] + top["two"][10:20])
-            result["delta"] = coadd_bandpowers(
-                tanh["one"][10:20].reshape(shape), err.reshape(shape), axis=(0, 2)
-            )[1]
-            sweep = {}
-            for alpha in (2.0, 2.3):
-                signal = signals[alpha, "tanh"]
-                p = signal["one"] + signal["two"]
-                rows = []
-                offset = 0
-                for grid in grids:
-                    count = len(grid) - 1
-                    shape = (count, 3, 8)
-                    mean, error = coadd_bandpowers(
-                        p[offset : offset + count].reshape(shape),
-                        errors[alpha, "tanh"][offset : offset + count].reshape(shape),
-                        axis=(0, 2),
-                    )
-                    rows.append(dict(power_mpc3=mean / Mpc**3, error_mpc3=error / Mpc**3))
-                    offset += count
-                sweep[str(alpha)] = rows
+            with_errors = {
+                key: {**signal, "error": errors[key]}
+                for key, signal in signals.items()
+            }
+            result, sweep = combine_bandpowers(
+                with_errors, gas, grids, read_npz(base / f"bands_{parent}.npz")
+            )
             return result, sweep
 
         # Verify the reconstruction against the exact existing forecast before
@@ -165,7 +129,7 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
         np.savez_compressed(output_dir / f"bands_{name}.npz", **result)
         new["cases"][name] = sweep
         print("Reweighted and verified bandpowers:", name, flush=True)
-    from forecasts.aso_goal_forecasts import save
+    from forecasts.survey.aso_goal_forecasts import save
 
     save(output_dir / "bands.json", new)
     aso_goal_figures.OUT = output_dir

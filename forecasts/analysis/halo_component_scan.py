@@ -1,7 +1,7 @@
 """Separate bubble components and gas-nuisance choices across the lifetime scan.
 
 Run ``OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m
-forecasts.halo_component_scan``. The same 35 lifetime-grid models and extra
+forecasts.analysis.halo_component_scan``. The same 35 lifetime-grid models and extra
 fiducial host-mass node used by the existing lifetime figure are retained.
 Every component sum and the two existing gas-nuisance forecasts are checked
 against the current foreground/photo-z/RSD scan before publishing the report.
@@ -13,11 +13,11 @@ from pathlib import Path
 
 import numpy as np
 
-from forecasts.aso_goal_forecasts import save, shared_galaxy_kernels
-from forecasts.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
-from forecasts.halo_component_snr import split_forecast
-from forecasts.model_scan_fisher import inverse_variance_density, read_npz, verify_hashes
-from forecasts.snr_grid import ROOT, LinearPowerCache, digest, source_provenance
+from forecasts.survey.aso_goal_forecasts import save, shared_galaxy_kernels
+from forecasts.analysis.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
+from forecasts.analysis.halo_component_snr import split_forecast
+from forecasts.analysis.model_scan_fisher import inverse_variance_density, read_npz, verify_hashes
+from forecasts.snr.snr_grid import ROOT, LinearPowerCache, digest, source_provenance
 
 
 BASE = ROOT / 'output/forecasts/aso_foregrounds'
@@ -58,9 +58,9 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     sources = source_provenance()
     analyses = {str(p.relative_to(ROOT)): digest(p) for p in (
-        Path(__file__), ROOT / 'forecasts/halo_component_snr.py',
-        ROOT / 'forecasts/fisher_gas_forecast.py', ROOT / 'forecasts/model_scan_fisher.py',
-        ROOT / 'QLFmodel/bubble_pdf_cache.py', ROOT / 'forecasts/aso_goal_forecasts.py',
+        Path(__file__), ROOT / 'forecasts/analysis/halo_component_snr.py',
+        ROOT / 'forecasts/analysis/fisher_gas_forecast.py', ROOT / 'forecasts/analysis/model_scan_fisher.py',
+        ROOT / 'QLFmodel/bubble_pdf_cache.py', ROOT / 'forecasts/survey/aso_goal_forecasts.py',
     )}
     inputs = {}
 
@@ -102,7 +102,7 @@ def main():
         scan = load_report(BASE / f'scan_fisher_{kind}.json')
         assert scan['source_sha256'] == sources
         assert scan['forecast_report_sha256'] == digest(BASE / 'results.json')
-        assert scan['driver_sha256'] == digest(ROOT / 'forecasts/foreground_forecasts.py')
+        assert scan['driver_sha256'] == digest(ROOT / 'forecasts/survey/foreground_forecasts.py')
         verify_hashes(scan['fisher_analysis_sha256'])
         verify_hashes(scan['fisher_input_sha256'])
         for case in CASES:

@@ -13,18 +13,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_snr_constructor_and_cache_share_the_sed_slope(tmp_path, monkeypatch):
     import pytest
-    from forecasts import snr_grid
+    from forecasts.snr import snr_grid
     from QLFmodel import qlf_functions
 
     notebook = json.loads((ROOT / 'test_notebooks/paper figures.ipynb').read_text())
     cell = next((cell for cell in notebook['cells']
                  if cell['cell_type'] == 'code'
-                 and 'from forecasts.snr_grid import' in ''.join(cell.get('source', []))), None)
-    assert cell is not None, 'The paper SNR calculation must use forecasts.snr_grid'
+                 and 'from forecasts.snr.snr_grid import' in ''.join(cell.get('source', []))), None)
+    assert cell is not None, 'The paper SNR calculation must use forecasts.snr.snr_grid'
     tree = ast.parse(''.join(cell['source']))
     grid_names = {alias.asname or alias.name
                   for node in ast.walk(tree)
-                  if isinstance(node, ast.ImportFrom) and node.module == 'forecasts.snr_grid'
+                  if isinstance(node, ast.ImportFrom) and node.module == 'forecasts.snr.snr_grid'
                   for alias in node.names if alias.name == 'run_grid'}
     assert any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                and node.func.id in grid_names for node in ast.walk(tree))

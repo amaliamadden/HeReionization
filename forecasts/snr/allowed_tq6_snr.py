@@ -3,7 +3,7 @@ import argparse
 import json
 import time
 import numpy as np
-from forecasts.snr_grid import ROOT, ALLOWED, digest, source_provenance, source_key, save_json, LinearPowerCache
+from forecasts.snr.snr_grid import ROOT, ALLOWED, digest, source_provenance, source_key, save_json, LinearPowerCache
 
 OUT = ROOT/'output/forecasts/allowed_tq6_snr'
 RESULTS = OUT/'results.json'
@@ -35,7 +35,7 @@ def main():
     grid_path=ROOT/'output/forecasts/snr_grid_current.json'
     grid=json.loads(grid_path.read_text())
     assert grid['complete'] and grid['source_sha256']==sources
-    from forecasts.optimistic_scan import completion_redshift
+    from forecasts.snr.optimistic_scan import completion_redshift
     histories=[dict(alpha=a,C=c,completion_redshift=completion_redshift(a,c)) for a,c in ALLOWED]
     assert all(2.5<=r['completion_redshift']<=3.0 for r in histories)
     masses=sorted({r['mass_msun'] for r in grid['results']})
@@ -64,7 +64,7 @@ def main():
         from core.surveyclass import VRO,megamapper,CMB_SO,CMB_HD
         from core.camb_wrapper import Power_Spectra
         import core.kszfunctions as ksz
-        from forecasts.survey_bias_comparison import factored_snr
+        from forecasts.snr.survey_bias_comparison import factored_snr
         from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
         ksz.ps=LinearPowerCache(ksz.ps);linear=LinearPowerCache(Power_Spectra())
         kernels={};cases={'mm_hd':(megamapper,CMB_HD),'vro_so':(VRO,CMB_SO)}
@@ -102,7 +102,7 @@ def main():
     assert sources==source_provenance()
     complete=all(valid(t) for t in tasks)
     report=dict(complete=complete,source_sha256=sources,source_signature=signature,input_sha256=inputs,
-        generator='forecasts/allowed_tq6_snr.py',generator_sha256=digest(__file__),
+        generator='forecasts/snr/allowed_tq6_snr.py',generator_sha256=digest(__file__),
         verification_model=dict(alpha=2.0,C=3,lifetime_yr=1e6,completion_redshift=completion_redshift(*FIDUCIAL)),
         allowed_histories=histories,validity=dict(completion_redshift_range=[2.5,3.0],sampled_alphas=[1.4,1.7,2.0,2.3],sampled_C=[1,2,3,4,5]),
         survey_support=[2.,5.],nbins=56,photoz_and_rsd='omitted',ordinary_gas='held fixed',

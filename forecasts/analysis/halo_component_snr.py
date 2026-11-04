@@ -1,6 +1,6 @@
 """Separate helium-bubble 1h/2h forecasts with current FG/photo-z/RSD weights.
 
-Run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.halo_component_snr
+Run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.analysis.halo_component_snr
 Amplitudes have fiducial value one. Covariance and ionization history are fixed;
 these are template-detection forecasts, not errors on the mean ionization history.
 """
@@ -8,9 +8,9 @@ import csv
 import json
 import numpy as np
 
-from forecasts.aso_goal_forecasts import save
-from forecasts.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
-from forecasts.snr_grid import ROOT, LinearPowerCache, digest, source_provenance
+from forecasts.survey.aso_goal_forecasts import save
+from forecasts.analysis.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
+from forecasts.snr.snr_grid import ROOT, LinearPowerCache, digest, source_provenance
 
 BASE = ROOT / 'output/forecasts/aso_foregrounds'
 OUT = ROOT / 'output/forecasts/halo_component_snr'
@@ -69,7 +69,7 @@ def write_summary(report):
                   r['joint_snr']['one'], r['joint_snr']['two'], r['tied_amplitude_snr']]
         lines.append(f'{case:20s} ' + ' '.join(f'{v:8.3f}' for v in values))
     lines += ['', 'Validation: ' + ' '.join(report['checks']),
-              'Reproduce: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.halo_component_snr']
+              'Reproduce: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.analysis.halo_component_snr']
     (OUT/'summary.txt').write_text('\n'.join(lines)+'\n')
 
 
@@ -130,7 +130,7 @@ def main():
     inputs[str(filename.relative_to(ROOT))] = digest(filename)
     report = dict(complete=False, source_sha256=sources, input_sha256=inputs,
                   analysis_sha256={str(p.relative_to(ROOT)): digest(p) for p in
-                                   (ROOT/'forecasts/halo_component_snr.py', ROOT/'forecasts/fisher_gas_forecast.py',
+                                   (ROOT/'forecasts/analysis/halo_component_snr.py', ROOT/'forecasts/analysis/fisher_gas_forecast.py',
                                     ROOT/'QLFmodel/bubble_pdf_cache.py')},
                   model=dict(data_file=str(filename.relative_to(ROOT)), log10_tq_yr=4,
                              mass_msun=1e12, C=2, alpha=2.3),

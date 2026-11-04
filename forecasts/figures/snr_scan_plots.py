@@ -1,9 +1,9 @@
 """Render matching SNR plots from the reweighted lifetime and history scans."""
 import numpy as np
-from forecasts.shared_background_forecast import CASES, COLORS, NAMES
+from forecasts.analysis.shared_background_forecast import CASES, COLORS, NAMES
 from forecasts.figures.scan_curves import scan_families, mass_grid, interpolate_families
 from forecasts.figures.halo_component_figures import style, format_axis, COMPONENT_COLORS
-from forecasts.snr_grid import ROOT
+from forecasts.snr.snr_grid import ROOT
 
 OUT = ROOT / "output/forecasts/simple_noise_forecast/figures"
 

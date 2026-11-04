@@ -12,7 +12,7 @@ import shutil
 
 import numpy as np
 
-from forecasts.snr_grid import (
+from forecasts.snr.snr_grid import (
     ROOT, OUTPUT, digest, notebook_values, resolve_saved_path, source_key, source_provenance,
 )
 
@@ -88,9 +88,9 @@ def main():
     for row in grid['results']:
         verify_row(row)
     point = load_fiducial_point()
-    from forecasts.allowed_tq6_snr import load_results
+    from forecasts.snr.allowed_tq6_snr import load_results
     lower_forecast = load_results()
-    from forecasts.rounded_fiducial_snr import load_results as load_rounded
+    from forecasts.snr.rounded_fiducial_snr import load_results as load_rounded
     lower_central = load_rounded()
     snr_results, masses = notebook_values(grid)
     notebook_path = ROOT / 'test_notebooks/paper figures.ipynb'
@@ -101,10 +101,10 @@ def main():
     captured.write_text('\n\n'.join(
         f'# Notebook cell {index}\n' + ''.join(notebook['cells'][index]['source'])
         for index in NOTEBOOK_CELLS) + '\n')
-    source_paths = [Path(__file__), ROOT / 'forecasts/snr_grid.py',
-                    ROOT / 'forecasts/figures/plotstyle.py', ROOT / 'forecasts/allowed_tq6_snr.py',
+    source_paths = [Path(__file__), ROOT / 'forecasts/snr/snr_grid.py',
+                    ROOT / 'forecasts/figures/plotstyle.py', ROOT / 'forecasts/snr/allowed_tq6_snr.py',
                     ROOT / 'forecasts/figures/allowed_tq6_snr_figure.py',
-                    ROOT / 'forecasts/rounded_fiducial_snr.py',
+                    ROOT / 'forecasts/snr/rounded_fiducial_snr.py',
                     ROOT / 'output/forecasts/rounded_fiducial_snr/results.json',
                     ROOT / 'output/forecasts/allowed_tq6_snr/results.json', notebook_path, captured,
                     OUTPUT, TARGET_RESULTS]

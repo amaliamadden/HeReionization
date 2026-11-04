@@ -7,8 +7,8 @@ The component curves fit both helium amplitudes plus the free gas amplitude.
 import argparse
 import json
 import numpy as np
-from forecasts.snr_grid import ROOT, digest
-from forecasts.shared_background_forecast import CASES, NAMES
+from forecasts.snr.snr_grid import ROOT, digest
+from forecasts.analysis.shared_background_forecast import CASES, NAMES
 from forecasts.figures.scan_curves import scan_families, mass_grid, interpolate_families
 
 OUT = ROOT / "output/forecasts/compact_snr_figures"

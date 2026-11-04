@@ -11,7 +11,7 @@ Constraints imposed on the model parameters:
 
 Every (alpha, C) pair meeting the completion constraint is forecast for both
 survey combinations, and the results are written to output/forecasts/optimistic_scan.json.
-Reproduce: PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 python -m forecasts.optimistic_scan
+Reproduce: PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 python -m forecasts.snr.optimistic_scan
 """
 import json
 import os
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ALPHAS = (1.4, 1.7, 2.0, 2.3)
 CLUMPING = (1, 2, 3, 4, 5)
 Z_END_RANGE = (2.5, 3.0)
@@ -69,7 +69,7 @@ def main():
                              MASSES[label] * MSolar, C=C, sed_alpha=a)
     # The same validated grid also supplies the paper SNR figure. Reuse its
     # survey/CMB weights and model caches rather than repeating every integral.
-    from forecasts.snr_grid import run_grid
+    from forecasts.snr.snr_grid import run_grid
     grid = run_grid(workers=1)
     results = [dict(alpha=row['alpha'], C=row['C'], Me_msun=row['mass_msun'],
                     mm_hd=row['snr']['mm_hd'], vro_so=row['snr']['vro_so'])

@@ -42,7 +42,7 @@ def test_paper_figure_copy_uses_selected_names_and_checks_inputs_first(tmp_path)
 
 
 def test_paper_bandpower_destinations_match_the_manuscript():
-    from forecasts.simple_noise_forecast import PAPER_FIGURES
+    from forecasts.paper.simple_noise_forecast import PAPER_FIGURES
 
     assert set(PAPER_FIGURES.values()) == {
         f'{name}.pdf' for name in (

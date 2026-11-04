@@ -54,13 +54,13 @@ def test_generated_csv_labels_completed_rows_with_the_actual_fraction(completion
 
 @pytest.mark.parametrize('profile', ['top_hat', 'tanh'])
 def test_completed_model_rows_give_exactly_zero_signal(completion_csv, profile, monkeypatch):
-    original = qlf.bubble_profiles.tanh_window_interpolated_mpc
+    original = qlf.bubble_profiles.tanh_window_interpolated
 
     def active_windows_only(*args, **kwargs):
         assert kwargs['z'] == 3.5, 'completed rows must not calculate a bubble window'
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(qlf.bubble_profiles, 'tanh_window_interpolated_mpc', active_windows_only)
+    monkeypatch.setattr(qlf.bubble_profiles, 'tanh_window_interpolated', active_windows_only)
     with warnings.catch_warnings():
         warnings.simplefilter('error', RuntimeWarning)
         model = qlf.QLF_model(

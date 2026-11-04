@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from forecasts.model_scan_fisher import forecast_model, inverse_variance_density
+from forecasts.analysis.model_scan_fisher import forecast_model, inverse_variance_density
 
 
 def test_model_specific_coefficient_changes_redshift_precision_and_separation():

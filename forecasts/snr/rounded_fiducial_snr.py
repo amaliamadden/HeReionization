@@ -2,7 +2,7 @@
 import argparse
 import json
 import numpy as np
-from forecasts.snr_grid import ROOT,digest,source_provenance,source_key,save_json,LinearPowerCache
+from forecasts.snr.snr_grid import ROOT,digest,source_provenance,source_key,save_json,LinearPowerCache
 
 OUT=ROOT/'output/forecasts/rounded_fiducial_snr'
 RESULTS=OUT/'results.json'
@@ -11,7 +11,7 @@ RESULTS=OUT/'results.json'
 def select_model():
     from scipy.integrate import solve_ivp
     from QLFmodel.qlf_functions import ion_rate
-    from forecasts.optimistic_scan import completion_redshift
+    from forecasts.snr.optimistic_scan import completion_redshift
     clumping=4.5
     def completed(z,x):return x[0]-1
     completed.terminal=True
@@ -57,7 +57,7 @@ def main():
         from core.my_units import Mpc,MSolar,Year
         from core.surveyclass import VRO,megamapper
         from core.camb_wrapper import Power_Spectra
-        from forecasts.survey_bias_comparison import factored_snr
+        from forecasts.snr.survey_bias_comparison import factored_snr
         from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
         linear=LinearPowerCache(Power_Spectra());z=np.linspace(5.9,2.,50)
         selected=masses if args.partition is None else masses[args.partition::2]
@@ -77,7 +77,7 @@ def main():
                 print(m,row['snr'],flush=True)
     assert sources==source_provenance()
     report=dict(complete=all(valid(m) for m in masses),source_sha256=sources,input_sha256=inputs,model=spec,
-                generator='forecasts/rounded_fiducial_snr.py',generator_sha256=digest(__file__),
+                generator='forecasts/snr/rounded_fiducial_snr.py',generator_sha256=digest(__file__),
                 results=[json.loads(path(m).read_text())['row'] for m in masses if valid(m)])
     save_json(RESULTS if args.partition is None else OUT/f'part{args.partition}.json',report)
     if args.assemble_only:load_results()

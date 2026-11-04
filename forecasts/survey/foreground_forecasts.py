@@ -1,16 +1,16 @@
 """Reweight Fisher-draft spectra with foreground ILC noise and linear RSD.
 
-Run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.foreground_forecasts
+Run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.survey.foreground_forecasts
 The shared angular covariance includes linear long-mode RSD for both
 surveys, plus VRO photo-z scatter. Validated intrinsic spectra are reused.
 """
 import json
 import numpy as np
-from forecasts.aso_goal_forecasts import ROOT,OUT as BASE,digest,save,source_provenance
-from forecasts.aso_photoz_forecasts import OUT as PHOTO,summarize
+from forecasts.survey.aso_goal_forecasts import ROOT,OUT as BASE,digest,save,source_provenance
+from forecasts.survey.aso_photoz_forecasts import OUT as PHOTO,summarize
 from core.cmb_foregrounds import instruments,PARAMETERS,DATA
-from forecasts.redshift_covariance import covariance,integral
-from forecasts.snr_grid import resolve_saved_path
+from forecasts.survey.redshift_covariance import covariance,integral
+from forecasts.common.io_utils import read_npz
 
 OUT=ROOT/'output/forecasts/aso_foregrounds'
 RSD=dict(enabled=True,model='Linear Kaiser RSD on both clustered long galaxy halo terms; near-transverse short modes retain real-space spectra',
@@ -19,14 +19,14 @@ RSD=dict(enabled=True,model='Linear Kaiser RSD on both clustered long galaxy hal
 
 
 def read(path):
-    with np.load(resolve_saved_path(path)) as f:return {k:f[k] for k in f.files if k!='identity'}
+    return read_npz(path, exclude=('identity',))
 
 
 def weights():
     from core import kszfunctions as ksz
     from core.my_units import Mpc,microKelvin
     from core.surveyclass import VRO,megamapper
-    from forecasts.aso_goal_forecasts import LinearPowerCache
+    from forecasts.survey.aso_goal_forecasts import LinearPowerCache
     ksz.ps=LinearPowerCache(ksz.ps)
     old=json.loads((PHOTO/'results.json').read_text())
     assert old['complete'] and old['sources']==source_provenance()
@@ -36,7 +36,7 @@ def weights():
         'model':'Independent Gaussian radial errors on both galaxy legs; shot noise undamped; local-shell approximation; no outliers or bin migration'},rsd=RSD,
         foregrounds=dict(parameters=PARAMETERS,model='Standard minimum-variance ILC: tSZ, clustered/Poisson CIB, simple radio power law',
                          reference='https://arxiv.org/html/2108.02207#A1'),
-        analysis_sha256={str(p.relative_to(ROOT)):digest(p) for p in [DATA,ROOT/'core/cmb_foregrounds.py',ROOT/'forecasts/foreground_forecasts.py',ROOT/'forecasts/photoz_forecast.py',ROOT/'forecasts/redshift_covariance.py']},
+        analysis_sha256={str(p.relative_to(ROOT)):digest(p) for p in [DATA,ROOT/'core/cmb_foregrounds.py',ROOT/'forecasts/survey/foreground_forecasts.py',ROOT/'forecasts/survey/photoz_forecast.py',ROOT/'forecasts/survey/redshift_covariance.py',ROOT/'forecasts/common/io_utils.py']},
         input_report_sha256=digest(PHOTO/'results.json'),cases={},no_foreground_rsd={},no_rsd={},checks={})
     legacy=read(PHOTO/'full_covariance.npz')
     mmcov=read(BASE/'mm_full_covariance.npz')['pgg']
@@ -117,17 +117,14 @@ def bands():
     from core.surveyclass import VRO,megamapper
     from QLFmodel.qlf_functions import QLF_model
     from scipy.interpolate import interp1d
-    from forecasts.aso_goal_forecasts import instrument,LinearPowerCache
-    from core.kszfunctions import coadd_bandpowers
+    from forecasts.survey.aso_goal_forecasts import instrument,LinearPowerCache
+    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
     from core.gasprofile import cached_gas_spectra
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
     ksz.ps=LinearPowerCache(ksz.ps)
     r=json.loads((PHOTO/'bands.json').read_text());assert r['sources']==source_provenance()
     grids=[np.array(g) for g in r['subbin_edges']]
-    intervals=[(lo,hi) for g in grids for lo,hi in zip(g[:-1],g[1:])]
-    nodes=np.unique(np.concatenate([np.linspace(hi,lo,3) for lo,hi in intervals]))[::-1]
-    centers=np.array([(lo+hi)/2 for lo,hi in intervals])
-    indices=[np.array([np.argmin(abs(nodes-z)) for z in np.linspace(hi,lo,3)]) for lo,hi in intervals]
+    _,nodes,centers,indices=redshift_grid(grids)
     k,bins,_=ksz._build_short_mode_grid(.15/Mpc,1.2/Mpc,24,30);kc=np.exp(np.mean(np.log(bins),axis=1))
     # Only the MM short-mode covariance was not retained by the older pipeline.
     mm_path=OUT/'mm_band_pgg.npz'
@@ -169,27 +166,12 @@ def bands():
                 assert np.all(info>=0)
                 s['error']=np.full_like(info,np.inf);np.divide(1,np.sqrt(info),out=s['error'],where=info>0)
                 signals[(alpha,profile)]=s
-            tanh=signals[(2.3,'tanh')];top=signals[(2.3,'top_hat')];err=tanh['error'][10:20];shape=(10,3,8)
-            def band(v):return coadd_bandpowers(v.reshape(shape),err.reshape(shape),axis=(0,2))[0]
-            def curve(v):return coadd_bandpowers(v,err,axis=0)[0]
             gas=cached_gas_spectra(kc,centers[10:20][::-1],survey)
-            result=read(BASE/f'bands_{parent}.npz')
-            for field in ('one','two'):
-                result[field]=band(tanh[field][10:20]);result['fine_'+field]=curve(tanh[field][10:20])
-                result['gas_'+field]=band(gas[field][::-1]);result['fine_gas_'+field]=curve(gas[field][::-1])
-            result['fine_top']=curve(top['one'][10:20]+top['two'][10:20])
-            result['delta']=coadd_bandpowers(tanh['one'][10:20].reshape(shape),err.reshape(shape),axis=(0,2))[1]
+            result,sweep=combine_bandpowers(signals,gas,grids,read(BASE/f'bands_{parent}.npz'))
             np.savez_compressed(OUT/f'bands_{name}.npz',**result)
-            sweep={}
-            for alpha in (2.,2.3):
-                s=signals[(alpha,'tanh')];p=s['one']+s['two'];rows=[];offset=0
-                for g in grids:
-                    count=len(g)-1;shape=(count,3,8)
-                    mean,error=coadd_bandpowers(p[offset:offset+count].reshape(shape),s['error'][offset:offset+count].reshape(shape),axis=(0,2))
-                    rows.append(dict(power_mpc3=mean/Mpc**3,error_mpc3=error/Mpc**3));offset+=count
-                sweep[str(alpha)]=rows
             r['cases'][name]=sweep
     r['complete']=True;r['foregrounds']=True
+    r['bandpower_utils_sha256']=digest(ROOT/'forecasts/common/bandpower_utils.py')
     r['verification']=['Cached intrinsic signals retained; band means and uncertainties recomputed with foreground, photo-z and linear long-mode RSD covariance.',
                        'Shared zero-RSD MegaMapper path reproduces saved factorized covariance to 1e-7; 64/128 angular nodes agree to 2e-5.']
     r['covariance_sha256']={p.name:digest(p) for p in OUT.glob('*_band_redshift_covariance.npz')}

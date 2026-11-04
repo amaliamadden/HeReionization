@@ -9,7 +9,7 @@ Reproduce from the repository root, using the installed base environment::
 
     PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MPLBACKEND=Agg \
         MPLCONFIGDIR=/tmp/survey-bias-mpl python \
-        -m forecasts.survey_bias_comparison --surveys legacy --models headline --verify
+        -m forecasts.snr.survey_bias_comparison --surveys legacy --models headline --verify
 
 ``--surveys current`` reads the current production survey definitions and
 evaluates both their original overlap with the legacy forecast and the full
@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "output/forecasts/survey_bias_comparison"
 ALLOWED = [(2.3, 2), (2.0, 2), (2.0, 3), (2.0, 4), (2.0, 5), (2.3, 1)]
 
@@ -202,7 +202,7 @@ def main():
         source_sha256={name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
                        for name in ("core/kszfunctions.py", "core/surveyclass.py",
                                     "core/survey_inputs.py", "core/cosmology.py",
-                                    "QLFmodel/qlf_functions.py", "forecasts/survey_bias_comparison.py")},
+                                    "QLFmodel/qlf_functions.py", "forecasts/snr/survey_bias_comparison.py")},
     )
     OUT.mkdir(parents=True, exist_ok=True)
     galaxy_suffix = "" if args.galaxies == "both" else f"_{args.galaxies}"

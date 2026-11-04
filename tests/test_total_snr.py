@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from forecasts.total_snr import component_snr
+from forecasts.snr.total_snr import component_snr
 
 
 def test_signed_components_cancel_instead_of_adding_independent_significances():

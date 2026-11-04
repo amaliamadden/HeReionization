@@ -1,19 +1,19 @@
 """Full-range helium-amplitude Fisher forecasts with original Sorini gas.
 
-Run: OMP_NUM_THREADS=2 python -m forecasts.fisher_gas_forecast
+Run: OMP_NUM_THREADS=2 python -m forecasts.analysis.fisher_gas_forecast
 Reuses the provenance-checked, uncoadded spectra and inverse-variance density
-from forecasts.total_snr. No input spectra, current paper, or headline SNRs
+from forecasts.snr.total_snr. No input spectra, current paper, or headline SNRs
 are changed. All amplitudes are dimensionless and have fiducial value one.
 """
 from pathlib import Path
-import hashlib
 import json
 import os
 
 import numpy as np
-from forecasts.snr_grid import resolve_saved_path
+from forecasts.snr.snr_grid import digest, resolve_saved_path
+from forecasts.common.io_utils import save_json
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'output/forecasts/fisher_forecast'
 Z_EDGES = np.arange(2., 5.01, .5)
 SCENARIOS = ('fixed', 'shared_total', 'shared_split', 'binned_total', 'binned_split')
@@ -24,10 +24,6 @@ LABELS = {
     'binned_total': 'One gas amplitude per redshift bin',
     'binned_split': 'Separate 1h and 2h amplitudes per redshift bin',
 }
-
-
-def digest(path):
-    return hashlib.sha256(resolve_saved_path(path).read_bytes()).hexdigest()
 
 
 def quadrature_weights(z):
@@ -127,7 +123,7 @@ def check_inputs(report):
     for field in ('source_sha256', 'analysis_sha256', 'input_sha256'):
         for path, expected in report[field].items():
             if digest(ROOT/path) != expected:
-                raise ValueError(f'Input provenance changed: {path}; rerun forecasts.total_snr')
+                raise ValueError(f'Input provenance changed: {path}; rerun forecasts.snr.total_snr')
     for entry in report['cases'].values():
         assert digest(ROOT/entry['spectra_file']) == entry['spectra_sha256']
 
@@ -221,7 +217,7 @@ def main():
                         'Adding nested gas freedoms never increases SNR; cumulative SNR is monotonic.',
                         'Original spectra and scientific-source hashes verified before use.']
     report['complete'] = True
-    (OUT/'results.json').write_text(json.dumps(report, indent=2, allow_nan=False)+'\n')
+    save_json(OUT/'results.json', report, allow_nan=False)
 
 
 if __name__ == '__main__':

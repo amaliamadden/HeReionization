@@ -1,6 +1,6 @@
 """Compare known-gas and marginalized helium SNR across quasar models.
 
-Run after forecasts.model_scan_fisher. The two figure rows share a scale
+Run after forecasts.analysis.model_scan_fisher. The two figure rows share a scale
 within each survey column. Bands span sampled physical models, not errors.
 """
 import json
@@ -8,7 +8,7 @@ import shutil
 
 import numpy as np
 
-from forecasts.aso_goal_forecasts import ROOT, digest, save
+from forecasts.survey.aso_goal_forecasts import ROOT, digest, save
 
 OUT = ROOT / 'output/forecasts/aso_foregrounds'
 FIG = OUT / 'figures'

@@ -1,7 +1,7 @@
 """Group forecast scans and interpolate them on a shared mass grid."""
 import numpy as np
 
-from forecasts.shared_background_forecast import HISTORIES
+from forecasts.analysis.shared_background_forecast import HISTORIES
 
 
 def scan_families(rows, kind):

@@ -65,8 +65,8 @@ def test_interpolated_scientific_arrays_preserve_requested_redshift_order():
         redshifts,
         np.array([1.0e10, 1.0e12]) * L_sun,
     )
-    _assert_reversal_covariant(bubble_profiles.lambda0_mpc, redshifts)
-    _assert_reversal_covariant(bubble_profiles.lambda_half_mpc, redshifts)
+    _assert_reversal_covariant(bubble_profiles.lambda0, redshifts)
+    _assert_reversal_covariant(bubble_profiles.lambda_half, redshifts)
 
 
 def test_gas_profile_cosmology_helpers_preserve_redshift_order():
@@ -267,7 +267,7 @@ def test_all_vector_redshift_python_boundaries_are_instrumented():
         ],
         "core/surveyclass.py": ["GalaxySurvey"],
         "QLFmodel/bubble_pdf.py": ["extract_bubble_pdf"],
-        "QLFmodel/bubble_profiles.py": ["lambda0_mpc", "lambda_half_mpc"],
+        "QLFmodel/bubble_profiles.py": ["lambda0", "lambda_half"],
         "QLFmodel/qlf_functions.py": ["xe_capped", "N_M_V", "QLF_model"],
         "QLFmodel/qlf_interpolated.py": ["dndlogL"],
     }

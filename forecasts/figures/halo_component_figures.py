@@ -1,6 +1,6 @@
 """Plot halo-component and gas-amplitude forecasts across the lifetime scan.
 
-Run after forecasts.halo_component_scan. Curves connect forecasts linearly in
+Run after forecasts.analysis.halo_component_scan. Curves connect forecasts linearly in
 log host mass; bands span the five sampled lifetimes and are not error bars.
 Each model's ionization history is fixed when forecasting its amplitudes.
 """
@@ -11,7 +11,7 @@ import shutil
 import numpy as np
 
 from forecasts.figures.model_scan_fisher_figures import COLORS
-from forecasts.snr_grid import ROOT, digest
+from forecasts.snr.snr_grid import ROOT, digest
 
 
 OUT = ROOT / 'output/forecasts/halo_component_snr'
@@ -242,7 +242,7 @@ def render_gas(data):
 
 
 def main():
-    from forecasts.halo_component_scan import verified_scan_report
+    from forecasts.analysis.halo_component_scan import verified_scan_report
     report = verified_scan_report()
     data = plot_data(report)
     validation = validate_plot_data(report, data)
@@ -253,7 +253,7 @@ def main():
     for stem in STEMS:
         shutil.copy2(FIG / (stem + '.pdf'), ROOT / 'paper/figures' / (stem + '.pdf'))
     generator = Path(__file__)
-    inputs = [REPORT, ROOT / 'forecasts/halo_component_scan.py',
+    inputs = [REPORT, ROOT / 'forecasts/analysis/halo_component_scan.py',
               ROOT / 'forecasts/figures/model_scan_fisher_figures.py', PREVIOUS_DATA, PREVIOUS_MANIFEST]
     manifest = dict(
         complete=True, generator=str(generator.relative_to(ROOT)),

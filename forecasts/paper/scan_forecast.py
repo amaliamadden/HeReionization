@@ -1,15 +1,15 @@
 """Reweight the saved lifetime and history scans with new noise weights."""
 import hashlib
-import json
 import tarfile
 
 import numpy as np
 
-from forecasts.fisher_gas_forecast import amplitude_forecast, quadrature_weights
-from forecasts.halo_component_snr import split_forecast
-from forecasts.model_scan_fisher import inverse_variance_density, read_npz, verify_hashes
-from forecasts.shared_background_forecast import CASES
-from forecasts.snr_grid import ROOT, digest
+from forecasts.analysis.fisher_gas_forecast import amplitude_forecast, quadrature_weights
+from forecasts.analysis.halo_component_snr import split_forecast
+from forecasts.common.io_utils import read_json
+from forecasts.analysis.model_scan_fisher import inverse_variance_density, read_npz, verify_hashes
+from forecasts.analysis.shared_background_forecast import CASES
+from forecasts.snr.snr_grid import ROOT, digest, resolve_saved_path
 from forecasts.figures import snr_scan_plots
 
 
@@ -20,7 +20,7 @@ def verify_recorded_sources(hashes):
     """Verify scan sources, using the archive for the pre-reorganization scans."""
     historical = {}
     for name, expected in hashes.items():
-        current = ROOT / name
+        current = resolve_saved_path(ROOT / name)
         if not current.is_file() or digest(current) != expected:
             historical[name] = expected
     if not historical:
@@ -45,7 +45,7 @@ def scans(all_weights, gas, previous, output_dir):
         ("lifetime", "scan_results.json", 36),
         ("history", "history_scan_results.json", 42),
     ]:
-        r = json.loads((ROOT / "output/forecasts/halo_component_snr" / name).read_text())
+        r = read_json(ROOT / "output/forecasts/halo_component_snr" / name)
         assert (
             r["complete"]
             and len(r["results"]) == expected

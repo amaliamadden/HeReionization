@@ -16,7 +16,7 @@ output/
 /output/pdf/helium_reionization_ksz_draft.validation.json
 
 # Maintained as a separate repository
-paper/
+/paper/
 
 # Retired exploratory notebooks, preserved locally
 /halo model tests.ipynb

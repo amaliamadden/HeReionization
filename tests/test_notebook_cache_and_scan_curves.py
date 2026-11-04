@@ -58,7 +58,8 @@ def test_historical_scan_sources_are_verified(tmp_path, monkeypatch):
     import io
     import tarfile
 
-    from forecasts import scan_forecast
+    from forecasts.paper import scan_forecast
+    from forecasts.snr import snr_grid
 
     archive_path = tmp_path / 'sources.tar.gz'
     content = b'historical forecast source'
@@ -68,6 +69,7 @@ def test_historical_scan_sources_are_verified(tmp_path, monkeypatch):
         archive.addfile(member, io.BytesIO(content))
     monkeypatch.setattr(scan_forecast, 'HISTORICAL_SOURCES', archive_path)
     monkeypatch.setattr(scan_forecast, 'ROOT', tmp_path)
+    monkeypatch.setattr(snr_grid, 'ROOT', tmp_path)
     current = tmp_path / 'analysis' / 'current.py'
     current.parent.mkdir()
     current.write_bytes(b'current source')
@@ -77,6 +79,12 @@ def test_historical_scan_sources_are_verified(tmp_path, monkeypatch):
     scan_forecast.verify_recorded_sources({
         'analysis/old_forecast.py': hashlib.sha256(content).hexdigest(),
     })
+    moved = tmp_path / 'forecasts/survey/photoz_forecast.py'
+    moved.parent.mkdir(parents=True)
+    moved.write_bytes(b'relocated source')
+    scan_forecast.verify_recorded_sources({
+        'forecasts/photoz_forecast.py': hashlib.sha256(moved.read_bytes()).hexdigest(),
+    })
     with pytest.raises(ValueError, match='Historical source changed'):
         scan_forecast.verify_recorded_sources({'analysis/old_forecast.py': 'wrong'})
     with pytest.raises(ValueError, match='Historical source missing'):
@@ -84,8 +92,8 @@ def test_historical_scan_sources_are_verified(tmp_path, monkeypatch):
 
 
 def test_relocated_forecast_inputs_keep_their_recorded_hashes(tmp_path, monkeypatch):
-    from forecasts import snr_grid
-    from forecasts.model_scan_fisher import read_npz, verify_hashes
+    from forecasts.snr import snr_grid
+    from forecasts.analysis.model_scan_fisher import read_npz, verify_hashes
 
     monkeypatch.setattr(snr_grid, 'ROOT', tmp_path)
     saved = tmp_path / 'output/forecasts/old_run/spectra.npz'
@@ -96,6 +104,23 @@ def test_relocated_forecast_inputs_keep_their_recorded_hashes(tmp_path, monkeypa
     np.testing.assert_array_equal(read_npz(recorded)['power'], [1., 2.])
     assert snr_grid.resolve_saved_path(tmp_path / 'other/missing') == tmp_path / 'other/missing'
 
+
+
+def test_relocated_sources_still_require_the_recorded_hash(tmp_path, monkeypatch):
+    from forecasts.snr import snr_grid
+    from forecasts.analysis.model_scan_fisher import verify_hashes
+
+    monkeypatch.setattr(snr_grid, 'ROOT', tmp_path)
+    source = tmp_path / 'forecasts/survey/photoz_forecast.py'
+    source.parent.mkdir(parents=True)
+    source.write_text('original source')
+    recorded = 'forecasts/photoz_forecast.py'
+    expected = snr_grid.digest(source)
+    assert snr_grid.resolve_saved_path(tmp_path / recorded) == source
+    verify_hashes({recorded: expected}, tmp_path)
+    source.write_text('changed source')
+    with pytest.raises(ValueError, match='Input provenance changed'):
+        verify_hashes({recorded: expected}, tmp_path)
 
 def test_default_notebook_digest_follows_relocated_notebook(tmp_path, monkeypatch):
     notebook = tmp_path / 'test_notebooks' / 'paper figures.ipynb'

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from forecasts.halo_component_snr import split_forecast
+from forecasts.analysis.halo_component_snr import split_forecast
 
 
 def test_signed_overlap_and_joint_covariance_match_full_fisher():

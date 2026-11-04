@@ -1,20 +1,20 @@
 """Reweight the paper forecasts with published ASO goal white-noise depths.
 
 Run OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg python -m
-forecasts.simple_noise_forecast. All physical model and original forecast caches
+forecasts.paper.simple_noise_forecast. All physical model and original forecast caches
 remain untouched; see the report for their provenance and source mismatch.
 """
 import argparse
-import json
 from pathlib import Path
 import numpy as np
 
-from forecasts.snr_grid import ROOT, digest, source_provenance
-from forecasts.model_scan_fisher import read_npz
-from forecasts.redshift_covariance import integral
-from forecasts.shared_background_forecast import CASES
-from forecasts.scan_forecast import HISTORICAL_SOURCES, scans
-from forecasts.band_forecast import bands
+from forecasts.snr.snr_grid import ROOT, digest, source_provenance
+from forecasts.analysis.model_scan_fisher import read_npz
+from forecasts.survey.redshift_covariance import integral
+from forecasts.analysis.shared_background_forecast import CASES
+from forecasts.paper.scan_forecast import HISTORICAL_SOURCES, scans
+from forecasts.paper.band_forecast import bands
+from forecasts.common.io_utils import read_json, save_json
 
 OUT = ROOT / "output/forecasts/simple_noise_forecast"
 BASE = ROOT / "output/forecasts/aso_foregrounds"
@@ -53,7 +53,7 @@ def weights():
 
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "figures").mkdir(exist_ok=True)
-    previous = json.loads((BASE / "results.json").read_text())
+    previous = read_json(BASE / "results.json")
     assert previous["complete"]
     _, bins, _ = ksz._build_short_mode_grid(0.01 / Mpc, 3 / Mpc, 56, 30)
     old_cmbs = instruments()
@@ -119,18 +119,20 @@ def main(paper=False):
         for p in [
             ROOT / "core/my_units.py",
             ROOT / "core/cosmology.py",
-            ROOT / "forecasts/aso_goal_forecasts.py",
+            ROOT / "forecasts/survey/aso_goal_forecasts.py",
             ROOT / "core/cmb_foregrounds.py",
             ROOT / "core/hotinli_radio.py",
             ROOT / "core/cmb/hotinli_radio/auto_fit_vals.dat",
             ROOT / "core/cmb/hotinli_radio/Para_6degPol_XPS_Scut.dat",
-            ROOT / "forecasts/redshift_covariance.py",
-            ROOT / "forecasts/photoz_forecast.py",
+            ROOT / "forecasts/survey/redshift_covariance.py",
+            ROOT / "forecasts/survey/photoz_forecast.py",
             Path(__file__),
             ROOT / "forecasts/figures/snr_scan_plots.py",
             ROOT / "forecasts/figures/scan_curves.py",
-            ROOT / "forecasts/scan_forecast.py",
-            ROOT / "forecasts/band_forecast.py",
+            ROOT / "forecasts/paper/scan_forecast.py",
+            ROOT / "forecasts/paper/band_forecast.py",
+            ROOT / "forecasts/common/bandpower_utils.py",
+            ROOT / "forecasts/common/io_utils.py",
             HISTORICAL_SOURCES,
             BASE / "results.json",
             BASE / "bands.json",
@@ -157,7 +159,7 @@ def main(paper=False):
         ],
         files={p.name: digest(p) for p in (OUT / "figures").glob("*.pdf")},
     )
-    (OUT / "results.json").write_text(json.dumps(report, indent=2) + "\n")
+    save_json(OUT / "results.json", report)
     if paper:
         from forecasts.figures.plotstyle import copy_to_paper
         copy_to_paper(OUT / 'figures', PAPER_FIGURES)

@@ -3,8 +3,8 @@ import json
 import os
 import shutil
 import numpy as np
-from forecasts.aso_goal_forecasts import ROOT, digest, save
-from forecasts.aso_photoz_forecasts import OUT
+from forecasts.survey.aso_goal_forecasts import ROOT, digest, save
+from forecasts.survey.aso_photoz_forecasts import OUT
 
 FIG = OUT/'figures'
 FOREGROUNDS = False
@@ -55,7 +55,7 @@ def pge():
 
 def fisher():
     import matplotlib.pyplot as plt
-    from forecasts.fisher_gas_forecast import SCENARIOS
+    from forecasts.analysis.fisher_gas_forecast import SCENARIOS
     r=json.loads((OUT/'results.json').read_text());assert r['complete']
     old=json.loads((ROOT/'output/forecasts/fisher_forecast/results.json').read_text())
     cases={'mm_hd':old['cases']['mm_hd'],**r['cases']}
@@ -125,7 +125,7 @@ def main():
     save(OUT/'figure_manifest.json',dict(generator=digest(__file__),outputs={p.name:digest(p) for p in FIG.glob('*.pdf')},
         inputs={p.name:digest(p) for p in OUT.glob('*.json') if p.name!='figure_manifest.json'},
         band_inputs={p.name:digest(p) for p in OUT.glob('bands_*.npz')},
-        source_sha256={str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'test_notebooks/paper figures.ipynb',ROOT/'forecasts/figures/plotstyle.py',ROOT/'forecasts/photoz_forecast.py',ROOT/'forecasts/aso_photoz_forecasts.py']}))
+        source_sha256={str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'test_notebooks/paper figures.ipynb',ROOT/'forecasts/figures/plotstyle.py',ROOT/'forecasts/survey/photoz_forecast.py',ROOT/'forecasts/survey/aso_photoz_forecasts.py']}))
 
 
 if __name__=='__main__':
@@ -133,6 +133,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--foregrounds',action='store_true')
     FOREGROUNDS=parser.parse_args().foregrounds
     if FOREGROUNDS:
-        from forecasts.foreground_forecasts import OUT
+        from forecasts.survey.foreground_forecasts import OUT
         FIG=OUT/'figures'
     main()

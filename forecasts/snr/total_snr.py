@@ -1,6 +1,6 @@
 """Forecast ordinary gas plus helium reionization with the paper's covariance.
 
-Run: OMP_NUM_THREADS=2 MPLBACKEND=Agg python -m forecasts.total_snr
+Run: OMP_NUM_THREADS=2 MPLBACKEND=Agg python -m forecasts.snr.total_snr
 The optimistic model and full survey/k support match Figure 10. The total
 tests a fixed gas-plus-reionization template against zero cross-power; it is
 not a helium-only detection or a fit marginalizing over gas parameters.
@@ -10,7 +10,7 @@ import os
 
 import numpy as np
 
-from forecasts.snr_grid import ROOT, CACHE, build_weights, digest, source_key, source_provenance, save_json
+from forecasts.snr.snr_grid import ROOT, CACHE, build_weights, digest, source_key, source_provenance, save_json
 
 OUT = ROOT / 'output/forecasts/total_snr'
 
@@ -76,7 +76,7 @@ def main():
                   source_sha256=sources, input_sha256=inputs,
                   analysis_sha256={str(p.relative_to(ROOT)): digest(p) for p in
                                    (ROOT/'core/gasprofile.py', ROOT/'QLFmodel/bubble_pdf_cache.py',
-                                    ROOT/'forecasts/total_snr.py')}, cases={})
+                                    ROOT/'forecasts/snr/total_snr.py')}, cases={})
     with cached_bubble_extraction():
         model = QLF_model(str(filename), profile_alpha=row['alpha'])
         np.testing.assert_allclose(model.Me/MSolar, row['mass_msun'], rtol=1e-12)

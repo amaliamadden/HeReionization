@@ -1,6 +1,6 @@
 """One common ordinary-gas amplitude, using the validated cached spectra.
 
-Run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.shared_background_forecast
+Run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m forecasts.analysis.shared_background_forecast
 No physical model, original report, or existing figure is overwritten.
 """
 import json
@@ -9,11 +9,11 @@ from pathlib import Path
 
 import numpy as np
 
-from forecasts.fisher_gas_forecast import amplitude_forecast, quadrature_weights
-from forecasts.halo_component_scan import verified_scan_report
-from forecasts.halo_history_scan import verified_history_report
-from forecasts.model_scan_fisher import inverse_variance_density, read_npz
-from forecasts.snr_grid import ROOT, digest
+from forecasts.analysis.fisher_gas_forecast import amplitude_forecast, quadrature_weights
+from forecasts.analysis.halo_component_scan import verified_scan_report
+from forecasts.analysis.halo_history_scan import verified_history_report
+from forecasts.analysis.model_scan_fisher import inverse_variance_density, read_npz
+from forecasts.snr.snr_grid import ROOT, digest
 
 OUT = ROOT / 'output/forecasts/shared_background'
 CASES = ('mm_hd', 'vro_aso', 'mm_aso')
@@ -173,7 +173,7 @@ def main():
                                            match['forecasts'][case]['shared_total'], rtol=1e-12)
     stems = [render(results[kind], kind) for kind in ('lifetime', 'history')]
     report = dict(complete=True, definition='A_He*(R_1h+R_2h)+A_bg*(G_1h+G_2h); both amplitudes shared across all k and z.',
-                  inputs=inputs, generator='forecasts/shared_background_forecast.py',
+                  inputs=inputs, generator='forecasts/analysis/shared_background_forecast.py',
                   generator_sha256=digest(__file__), results=results,
                   checks=dict(model_survey_fits=checks, analytic_fisher_rtol=1e-10,
                               lifetime_existing_fit_rtol=1e-12, fixed_snr_preserved_rtol=1e-12,

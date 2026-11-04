@@ -1,7 +1,7 @@
 """Bubble-component and gas-nuisance history scans at t_q=10^4 yr.
 
 Run ``OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m
-forecasts.halo_history_scan``. Uses six sampled (alpha,C) pairs and seven
+forecasts.analysis.halo_history_scan``. Uses six sampled (alpha,C) pairs and seven
 host masses, with each history's own kSZ coefficient and current covariance.
 Existing lifetime results and all physical sources remain read-only.
 """
@@ -12,12 +12,12 @@ from pathlib import Path
 
 import numpy as np
 
-from forecasts.aso_goal_forecasts import save, shared_galaxy_kernels
-from forecasts.fisher_gas_forecast import Z_EDGES, amplitude_forecast, nuisance_templates, quadrature_weights
-from forecasts.halo_component_scan import verified_scan_report
-from forecasts.halo_component_snr import split_forecast
-from forecasts.model_scan_fisher import inverse_variance_density, read_npz, verify_hashes
-from forecasts.snr_grid import ROOT, LinearPowerCache, digest, resolve_saved_path, source_provenance
+from forecasts.survey.aso_goal_forecasts import save, shared_galaxy_kernels
+from forecasts.analysis.fisher_gas_forecast import Z_EDGES, amplitude_forecast, nuisance_templates, quadrature_weights
+from forecasts.analysis.halo_component_scan import verified_scan_report
+from forecasts.analysis.halo_component_snr import split_forecast
+from forecasts.analysis.model_scan_fisher import inverse_variance_density, read_npz, verify_hashes
+from forecasts.snr.snr_grid import ROOT, LinearPowerCache, digest, resolve_saved_path, source_provenance
 
 
 BASE = ROOT / 'output/forecasts/aso_foregrounds'
@@ -87,7 +87,7 @@ def independent_tied_snr(z, signal, gas_one, gas_two, precision, split):
 def main():
     from QLFmodel.qlf_functions import QLF_model, x_HeIII_capped
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
-    from forecasts.optimistic_scan import completion_redshift
+    from forecasts.snr.optimistic_scan import completion_redshift
     from core.camb_wrapper import Power_Spectra
     from core.kszfunctions import KSZ_coeff
     from core.my_units import Mpc, MSolar
@@ -99,10 +99,10 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     sources = source_provenance()
     analyses = {str(p.relative_to(ROOT)): digest(p) for p in (
-        Path(__file__), ROOT / 'forecasts/halo_component_scan.py',
-        ROOT / 'forecasts/halo_component_snr.py', ROOT / 'forecasts/fisher_gas_forecast.py',
-        ROOT / 'forecasts/model_scan_fisher.py', ROOT / 'QLFmodel/bubble_pdf_cache.py',
-        ROOT / 'forecasts/aso_goal_forecasts.py', ROOT / 'forecasts/optimistic_scan.py')}
+        Path(__file__), ROOT / 'forecasts/analysis/halo_component_scan.py',
+        ROOT / 'forecasts/analysis/halo_component_snr.py', ROOT / 'forecasts/analysis/fisher_gas_forecast.py',
+        ROOT / 'forecasts/analysis/model_scan_fisher.py', ROOT / 'QLFmodel/bubble_pdf_cache.py',
+        ROOT / 'forecasts/survey/aso_goal_forecasts.py', ROOT / 'forecasts/snr/optimistic_scan.py')}
     inputs = {}
 
     def load_report(path):

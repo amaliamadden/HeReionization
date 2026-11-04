@@ -2,7 +2,7 @@
 
 Only the unchanged survey/CMB Fourier weights are shared across histories.
 Each bubble model and its P_ge are recomputed using QLF_model's defaults.
-Run: OMP_NUM_THREADS=2 python -m forecasts.snr_grid --workers 1
+Run: OMP_NUM_THREADS=2 python -m forecasts.snr.snr_grid --workers 1
 Two independent processes can use --partition 0/1 --partitions 2.
 """
 import argparse
@@ -16,7 +16,7 @@ import time
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / 'output/cache/snr_grid_cache'
 OUTPUT = ROOT / 'output/forecasts/snr_grid_current.json'
 MASS_LABELS = (10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0)
@@ -28,11 +28,37 @@ NBINS = 56
 _WORKER_STATE = None
 
 
+_RELOCATED_SOURCES = {
+    **{name + '.py': 'paper' for name in (
+        'simple_noise_forecast', 'band_forecast', 'scan_forecast')},
+    **{name + '.py': 'snr' for name in (
+        'snr_grid', 'allowed_tq6_snr', 'rounded_fiducial_snr',
+        'optimistic_scan', 'total_snr', 'survey_bias_comparison')},
+    **{name + '.py': 'analysis' for name in (
+        'fisher_gas_forecast', 'model_scan_fisher', 'shared_background_forecast',
+        'halo_component_snr', 'halo_component_scan', 'halo_history_scan')},
+    **{name + '.py': 'survey' for name in (
+        'aso_goal_forecasts', 'aso_photoz_forecasts', 'foreground_forecasts',
+        'photoz_forecast', 'redshift_covariance')},
+    **{name + '.py': 'common' for name in ('bandpower_utils', 'io_utils')},
+}
+
+
 def resolve_saved_path(path):
-    """Find files referenced by reports written before output was reorganized."""
+    """Find reorganized inputs and sources referenced by older reports.
+
+    Callers still compare the file contents with the recorded hash; relocation
+    alone never makes changed source code pass a provenance check.
+    """
     path = Path(path)
     if path.exists():
         return path
+    if path.parent == ROOT / 'forecasts':
+        group = _RELOCATED_SOURCES.get(path.name)
+        if group:
+            candidate = ROOT / 'forecasts' / group / path.name
+            if candidate.exists():
+                return candidate
     try:
         relative = path.relative_to(ROOT / 'output')
     except ValueError:
@@ -50,7 +76,7 @@ def digest(path):
 
 def source_provenance():
     paths = sorted((ROOT/'core').glob('*.py')) + sorted((ROOT/'QLFmodel').glob('*.py'))
-    paths += [ROOT/'forecasts/survey_bias_comparison.py', Path(__file__)]
+    paths += [ROOT/'forecasts/snr/survey_bias_comparison.py', Path(__file__)]
     paths += sorted((ROOT/'core/cmb').glob('*.csv'))
     paths += sorted((ROOT/'QLFmodel/qc').glob('qlf_z*.txt'))
     # Its redshift grid determines the reusable survey weights.
@@ -98,7 +124,7 @@ class LinearPowerCache:
 
 
 def build_weights(signature):
-    from forecasts.survey_bias_comparison import survey_weights
+    from forecasts.snr.survey_bias_comparison import survey_weights
     from core.surveyclass import megamapper, VRO, CMB_HD, CMB_SO
     import core.kszfunctions as ksz
     ksz.ps = LinearPowerCache(ksz.ps)
@@ -138,7 +164,7 @@ def initialize_worker(signature):
 
 def forecast(task):
     from QLFmodel.qlf_functions import QLF_model
-    from forecasts.survey_bias_comparison import factored_snr
+    from forecasts.snr.survey_bias_comparison import factored_snr
     from core.kszfunctions import SNR
     from core.my_units import MSolar
     started = time.monotonic()

@@ -11,8 +11,9 @@ import argparse
 import json
 import shutil
 import numpy as np
-from forecasts.aso_goal_forecasts import ROOT, OUT as BASE, instrument, save, digest, source_provenance
-from forecasts.photoz_forecast import joint_mode_integral
+from forecasts.survey.aso_goal_forecasts import ROOT, OUT as BASE, instrument, save, digest, source_provenance
+from forecasts.survey.photoz_forecast import joint_mode_integral
+from forecasts.common.io_utils import load_cache, save_cache
 
 OUT=ROOT/'output/forecasts/aso_goal_photoz'
 SCATTER=.03
@@ -24,10 +25,9 @@ def covariance(z,k,name):
     from core.my_units import Mpc
     sources=source_provenance()
     path=OUT/(name+'_covariance.npz')
-    identity=json.dumps(dict(sources=sources,z=z.tolist(),k=k.tolist()),sort_keys=True)
-    if path.exists():
-        with np.load(path) as f:
-            if str(f['identity'])==identity:return {key:f[key] for key in f.files if key!='identity'}
+    identity=dict(sources=sources,z=z.tolist(),k=k.tolist())
+    cached=load_cache(path,identity)
+    if cached is not None:return cached
     if name=='full':
         with np.load(ROOT/'output/forecasts/advanced_so_comparison/short_covariance.npz') as f:
             assert str(f['source_sha256'])==json.dumps(sources,sort_keys=True)
@@ -43,7 +43,7 @@ def covariance(z,k,name):
     _,two=ksz.Pgg2h(kl[0],kl[-1],VRO,z,n=50,halo_model_bias=True)
     _,pgv=ksz.Pgv2h(kl[0],kl[-1],VRO,z,n=50,halo_model_bias=True)
     result=dict(pgg_short=short,kl=kl,pgg_long=one+two,pgv=pgv,shot=1/VRO.ng(z))
-    np.savez_compressed(path,identity=identity,**result)
+    save_cache(path,identity,result)
     return result
 
 
@@ -53,8 +53,8 @@ def integral(z,bins,cov,cmb,order=128,scatter=SCATTER):
 
 
 def summarize(d):
-    from forecasts.total_snr import component_snr
-    from forecasts.fisher_gas_forecast import quadrature_weights,SCENARIOS,nuisance_templates,amplitude_forecast
+    from forecasts.snr.total_snr import component_snr
+    from forecasts.analysis.fisher_gas_forecast import quadrature_weights,SCENARIOS,nuisance_templates,amplitude_forecast
     precision=quadrature_weights(d['z'])[:,None]*d['weight']
     entry=dict(total=component_snr(d['z'],d['weight'],d['gas'],d['helium']),forecasts={},cumulative_snr={},redshift_bin_sensitivity={})
     for s in SCENARIOS:
@@ -73,8 +73,8 @@ def weights():
     from core import kszfunctions as ksz
     from core.my_units import Mpc,microKelvin,arcmin
     from core.surveyclass import CMB_SO,CMB_experiment
-    from forecasts.aso_goal_forecasts import BEAMS
-    from forecasts.fisher_gas_forecast import check_inputs
+    from forecasts.survey.aso_goal_forecasts import BEAMS
+    from forecasts.analysis.fisher_gas_forecast import check_inputs
     baseline=json.loads((ROOT/'output/forecasts/total_snr/results.json').read_text());check_inputs(baseline)
     with np.load(BASE/'vro_aso_spectra.npz') as f:d=dict(f)
     with np.load(BASE/'vro_aso_weights.npz') as f:w=dict(f)
@@ -86,7 +86,8 @@ def weights():
     report=dict(complete=False,sources=source_provenance(),photoz=dict(sigma_z_over_1pz=SCATTER,
         reference='Hotinli et al. 2023, Table I; Smith et al. 2018, Sec. VI',
         model='Independent Gaussian radial errors on both galaxy legs; shot noise undamped; local-shell approximation; no RSD, outliers, or bin migration'),
-        generator_sha256=digest(__file__),photoz_code_sha256=digest(ROOT/'forecasts/photoz_forecast.py'),cases={},checks={})
+        generator_sha256=digest(__file__),photoz_code_sha256=digest(ROOT/'forecasts/survey/photoz_forecast.py'),
+        io_utils_sha256=digest(ROOT/'forecasts/common/io_utils.py'),cases={},checks={})
     cmbs={'vro_aso':instrument(),'vro_so':CMB_SO,'vro_aso_baseline':CMB_experiment(np.array([61,30,5.3,6.6,15,35])*microKelvin*arcmin,np.array(BEAMS)*arcmin)}
     for name,cmb in cmbs.items():
         print('Photo-z full integral',name,flush=True)
@@ -120,14 +121,11 @@ def bands():
     from core.my_units import Mpc
     from core.preamble import H
     from core.surveyclass import VRO
-    from core.kszfunctions import coadd_bandpowers
+    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
     from core.gasprofile import cached_gas_spectra
     r=json.loads((BASE/'bands.json').read_text());assert r['complete'] and r['sources']==source_provenance()
     grids=[np.array(g) for g in r['subbin_edges']]
-    intervals=[(lo,hi) for g in grids for lo,hi in zip(g[:-1],g[1:])]
-    nodes=np.unique(np.concatenate([np.linspace(hi,lo,3) for lo,hi in intervals]))[::-1]
-    centers=np.array([(lo+hi)/2 for lo,hi in intervals])
-    indices=[np.array([np.argmin(abs(nodes-z)) for z in np.linspace(hi,lo,3)]) for lo,hi in intervals]
+    _,nodes,centers,indices=redshift_grid(grids)
     k,bins,_=ksz._build_short_mode_grid(.15/Mpc,1.2/Mpc,24,30);kc=np.exp(np.mean(np.log(bins),axis=1))
     cov=covariance(nodes,k,'band')
     joint=integral(nodes,bins,cov,instrument());zero=integral(nodes,bins,cov,instrument(),scatter=0)
@@ -150,26 +148,13 @@ def bands():
             s['error']=np.full_like(info,np.inf);np.divide(1,np.sqrt(info),out=s['error'],where=info>0)
             signals[(alpha,profile)]=s
             np.savez_compressed(OUT/f'vro_aso_signal_{alpha}_{profile}.npz',**s)
-    tanh=signals[(2.3,'tanh')];top=signals[(2.3,'top_hat')];err=tanh['error'][10:20];shape=(10,3,8)
-    def band(v):return coadd_bandpowers(v.reshape(shape),err.reshape(shape),axis=(0,2))[0]
-    def curve(v):return coadd_bandpowers(v,err,axis=0)[0]
     gas=cached_gas_spectra(kc,centers[10:20][::-1],VRO)
     with np.load(BASE/'bands_vro_aso.npz') as f:result=dict(f)
-    for field in ('one','two'):
-        result[field]=band(tanh[field][10:20]);result['fine_'+field]=curve(tanh[field][10:20])
-        result['gas_'+field]=band(gas[field][::-1]);result['fine_gas_'+field]=curve(gas[field][::-1])
-    result['fine_top']=curve(top['one'][10:20]+top['two'][10:20])
-    result['delta']=coadd_bandpowers(tanh['one'][10:20].reshape(shape),err.reshape(shape),axis=(0,2))[1]
+    result,sweep=combine_bandpowers(signals,gas,grids,result)
     np.savez_compressed(OUT/'bands_vro_aso.npz',**result);shutil.copy2(BASE/'bands_mm_aso.npz',OUT/'bands_mm_aso.npz')
-    sweep={}
-    for alpha in (2.,2.3):
-        s=signals[(alpha,'tanh')];p=s['one']+s['two'];rows=[];offset=0
-        for g in grids:
-            count=len(g)-1;shape=(count,3,8)
-            mean,error=coadd_bandpowers(p[offset:offset+count].reshape(shape),s['error'][offset:offset+count].reshape(shape),axis=(0,2))
-            rows.append(dict(power_mpc3=mean/Mpc**3,error_mpc3=error/Mpc**3));offset+=count
-        sweep[str(alpha)]=rows
     r['cases']['vro_aso']=sweep;r['photoz_sigma_z_over_1pz']=SCATTER
+    r['bandpower_utils_sha256']=digest(ROOT/'forecasts/common/bandpower_utils.py')
+    r['io_utils_sha256']=digest(ROOT/'forecasts/common/io_utils.py')
     r['photoz_verification']='Zero-scatter matches saved band covariance to 1e-7; 64/128 angular nodes agree to 2e-5.'
     save(OUT/'bands.json',r)
 
@@ -179,6 +164,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('mode',choices=['weights','bands','scan'])
     p.add_argument('--partition',type=int);p.add_argument('--partitions',type=int,default=1);p.add_argument('--assemble-only',action='store_true');args=p.parse_args()
     if args.mode=='scan':
-        from forecasts import aso_goal_forecasts as base
+        from forecasts.survey import aso_goal_forecasts as base
         base.OUT=OUT;base.scan(args.partition,args.partitions,args.assemble_only)
     else:globals()[args.mode]()

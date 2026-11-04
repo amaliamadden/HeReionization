@@ -484,9 +484,9 @@ class QLF_model:
             window = W(karray[np.newaxis, :], self.R_eff[iz, :, np.newaxis])
             return window.T
 
-        window = bubble_profiles.tanh_window_interpolated_mpc(
-            karray * Mpc,
-            self.R_eff[iz] / Mpc,
+        window = bubble_profiles.tanh_window_interpolated(
+            karray,
+            self.R_eff[iz],
             z=float(self.z[iz]),
             alpha=self.profile_alpha,
             n_r=self.profile_n_r,

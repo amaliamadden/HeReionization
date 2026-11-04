@@ -9,8 +9,18 @@ __pycache__/
 tmp/
 *audit*
 
-# Generated run outputs
-output/
+# Local outputs, except the saved paper results
+/output/*
+!/output/forecasts/
+/output/forecasts/*
+!/output/forecasts/recombination_rerun/
+/output/forecasts/recombination_rerun/notebook_models/
+/output/forecasts/recombination_rerun/notebook_figures/bubble_profiles/
+/output/forecasts/recombination_rerun/notebook_figures/sorini/
+/output/forecasts/recombination_rerun/*-comparison.json
+/output/forecasts/recombination_rerun/current-spectrum-check.json
+/output/forecasts/recombination_rerun/status.json
+/output/forecasts/recombination_rerun/special_tables/fiducial_snr/model_tables/Nb_tq_6_Me_3500000000000Msun_C_2_alpha_2.3.csv
 /fort.6
 /output/pdf/helium_reionization_ksz_draft.pdf
 /output/pdf/helium_reionization_ksz_draft.validation.json

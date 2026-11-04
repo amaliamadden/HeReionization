@@ -4,16 +4,16 @@ The forecasts estimate how clearly future surveys could see the helium signal. T
 
 ## Figures and saved inputs
 
-The recalculated paper forecasts are in `output/forecasts/recombination_rerun/`:
+The saved paper forecasts are in `output/forecasts/recombination_rerun/`:
 
 - `bandpowers/figures/` contains the power-spectrum plots.
 - `compact_figures/` contains the paper's compact signal-to-noise plots.
 - `scan/figures/` contains the full signal-to-noise scans.
 - `notebook_figures/` contains figures from the notebooks.
 
-`output/` is local to your computer and is not included in the GitHub checkout.
+These results and their saved model tables are included in the GitHub checkout. Reusable caches and other local outputs are not included.
 
-The paper forecast scripts use saved spectra, scan results and the scan source archive in `output/forecasts/`. These inputs must match the bubble tables and pass their checks. The input set currently in the standard locations does not match the tables, so the commands below cannot yet regenerate the figures from it.
+The paper forecast scripts use saved spectra, scan results and the scan source archive in the standard `output/forecasts/` folders. Those inputs must match the bubble tables and pass their checks. The shared results do not provide all of those inputs in the required locations, so the commands below cannot regenerate the figures directly from a checkout.
 
 The notebook's signal-to-noise grid also includes one model that needs a larger volume grid than the automatic limit currently allows. Running that grid directly stops at that model.
 

@@ -17,10 +17,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 ACTIVE_NOTEBOOKS = {
     Path("QLFmodel/bubble distribution tests.ipynb"),
-    Path("QLFmodel/bubble_profile_tests.ipynb"),
+    Path("test_notebooks/bubble_profile_tests.ipynb"),
     Path("QLFmodel/qc/qlf kendrick.ipynb"),
-    Path("paper figures.ipynb"),
-    Path("sorini_reproduction/sorini reproduction.ipynb"),
+    Path("test_notebooks/paper figures.ipynb"),
+    Path("test_notebooks/sorini reproduction.ipynb"),
 }
 
 # Every active code cell that owns or accepts a directed redshift vector.
@@ -28,9 +28,9 @@ ACTIVE_NOTEBOOKS = {
 # ``(z, alpha)``, deliberately do not appear here.
 SIGNED_VECTOR_CELLS = {
     Path("QLFmodel/bubble distribution tests.ipynb"): {7},
-    Path("QLFmodel/bubble_profile_tests.ipynb"): {2, 3, 8},
-    Path("paper figures.ipynb"): {4, 5, 8, 9, 10, 18, 21, 22, 23, 25},
-    Path("sorini_reproduction/sorini reproduction.ipynb"): {
+    Path("test_notebooks/bubble_profile_tests.ipynb"): {2, 3, 8},
+    Path("test_notebooks/paper figures.ipynb"): {4, 5, 8, 9, 10, 18, 21, 22, 23, 25},
+    Path("test_notebooks/sorini reproduction.ipynb"): {
         0,
         1,
         3,
@@ -71,11 +71,11 @@ def test_maintained_source_inventory_excludes_only_reviewed_local_artifacts(
 ):
     python_files = {
         Path("core/model.py"), Path("QLFmodel/model.py"),
-        Path("analysis/model.py"), Path("figures/generate_manifest.py"),
-        Path("analysis/examples/adopt_rubin_lbg.py"),
+        Path("forecasts/model.py"), Path("test_notebooks/generate_manifest.py"),
+        Path("forecasts/examples/adopt_rubin_lbg.py"),
     }
     local_scripts = {
-        Path(f"analysis/{name}.py")
+        Path(f"forecasts/{name}.py")
         for name in (
             "adopt_rubin_lbg", "adopt_rubin_uv_lf", "build_ionization_density_note",
             "completion_snr_figure", "record_allowed_tq6_figures", "record_rubin_uv_figures",
@@ -88,7 +88,7 @@ def test_maintained_source_inventory_excludes_only_reviewed_local_artifacts(
         Path("tests/example.py"), Path("unmaintained.py"),
     }
     for directory in ("output", "tmp", "paper", ".git", "__pycache__", ".ipynb_checkpoints"):
-        for prefix in (Path(directory), Path("analysis") / directory):
+        for prefix in (Path(directory), Path("forecasts") / directory):
             private_files.update({prefix / "old.py", prefix / "old.ipynb"})
 
     def populate(root, paths):
@@ -107,9 +107,9 @@ def test_maintained_source_inventory_excludes_only_reviewed_local_artifacts(
         assert inventory.discovered_notebooks == ACTIVE_NOTEBOOKS
 
     # An unexpected public notebook and a missing required one must be visible.
-    added = Path("analysis/new_example.ipynb")
+    added = Path("forecasts/new_example.ipynb")
     populate(local_root, {added})
-    missing = Path("paper figures.ipynb")
+    missing = Path("test_notebooks/paper figures.ipynb")
     (local_root / missing).unlink()
     assert maintained_source_inventory(local_root).discovered_notebooks == (
         ACTIVE_NOTEBOOKS - {missing}
@@ -137,7 +137,7 @@ def test_every_active_notebook_vector_boundary_is_signed():
 
 
 def test_notebook_redshift_slice_rebuilds_all_dependent_state():
-    notebook = _read_notebook(Path("QLFmodel/bubble_profile_tests.ipynb"))
+    notebook = _read_notebook(Path("test_notebooks/bubble_profile_tests.ipynb"))
     cell_tree = ast.parse("".join(notebook["cells"][8]["source"]))
     function = next(
         node
@@ -227,7 +227,7 @@ def _literal_assignment(cell_tree, name):
 
 
 def test_paper_figure_bubble_lifetime_labels_match_the_csv_metadata():
-    notebook = _read_notebook(Path("paper figures.ipynb"))
+    notebook = _read_notebook(Path("test_notebooks/paper figures.ipynb"))
     constants_tree = ast.parse("".join(notebook["cells"][14]["source"]))
     namespace = {
         name: _literal_assignment(constants_tree, name)
@@ -252,7 +252,7 @@ def test_paper_figure_bubble_lifetime_labels_match_the_csv_metadata():
 
 
 def test_paper_figure_weighted_qlf_uses_per_ln_luminosity_normalization():
-    notebook = _read_notebook(Path("paper figures.ipynb"))
+    notebook = _read_notebook(Path("test_notebooks/paper figures.ipynb"))
     cell_tree = ast.parse("".join(notebook["cells"][4]["source"]))
     function = next(
         node
@@ -273,7 +273,7 @@ def test_paper_figure_weighted_qlf_uses_per_ln_luminosity_normalization():
     phi = np.array([2.0, 3.0])
     luminosity = np.array([5.0, 7.0])
     evaluated = eval(
-        compile(expression, "<paper figures.ipynb>", "eval"),
+        compile(expression, "<test_notebooks/paper figures.ipynb>", "eval"),
         {"np": np},
         {"phi": phi, "L": luminosity, "L_sun": 2.0},
     )

@@ -1,14 +1,14 @@
 import numpy as np
 import pytest
 from scipy.integrate import quad, simpson
-from analysis.profile_windows import top_hat_window
-from analysis import sorini_gas
+from core.preamble import W
+from core import gasprofile as sorini_gas
 
 
 def test_top_hat_matches_real_space_volume_integral():
     for x in [0., 1e-5, .04, .05, .5, 3., 10.]:
         expected = quad(lambda r: 3*r*r*np.sinc(x*r/np.pi), 0, 1, epsabs=1e-13)[0]
-        assert top_hat_window(x) == pytest.approx(expected, rel=1e-10, abs=1e-13)
+        assert W(x, 1) == pytest.approx(expected, rel=1e-10, abs=1e-13)
 
 
 def test_sorini_low_k_limit_keeps_original_mass_window_and_halo_monopole():
@@ -21,7 +21,7 @@ def test_sorini_low_k_limit_keeps_original_mass_window_and_halo_monopole():
 
     z = np.array([3.5])
     k = np.geomspace(1e-5, 2e-5, 8)/Mpc
-    result = sorini_gas.spectra(k, z, VRO)
+    result = sorini_gas.gas_spectra(k, z, VRO)
     mask = mass_mask_pge(m200c_from_mvir(_mass_array, z[0]))
     mass = _mass_array[mask]
     dn = mass_function_interp(z)[0, mask]
@@ -52,8 +52,8 @@ def test_gas_coadd_uses_matching_redshifts_and_data_weights(monkeypatch):
         np.testing.assert_array_equal(redshifts, z[::-1])
         return dict(one=one[::-1], two=two[::-1], total=(one+two)[::-1])
 
-    monkeypatch.setattr(sorini_gas, 'cached_spectra', fake_cache)
-    actual = sorini_gas.coadded_spectra(k, z, error, None, k_group=2)
+    monkeypatch.setattr(sorini_gas, 'cached_gas_spectra', fake_cache)
+    actual = sorini_gas.coadded_gas_spectra(k, z, error, None, k_group=2)
     weights = error**-2
     expected = [np.sum((one+two)[:, j:j+2]*weights[:, j:j+2]) /
                 np.sum(weights[:, j:j+2]) for j in [0, 2]]
@@ -66,4 +66,4 @@ def test_gas_coadd_uses_matching_redshifts_and_data_weights(monkeypatch):
                                 ([1., 2.], [3., 4.]), ([1., 2.], [])])
 def test_invalid_spectrum_grids_are_rejected(k, z):
     with pytest.raises(ValueError):
-        sorini_gas.spectra(k, z, None)
+        sorini_gas.gas_spectra(k, z, None)

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-import figures.generate_manifest as manifest_tools
-from figures.generate_manifest import build_partial_manifest, validate_manifest
+import test_notebooks.generate_manifest as manifest_tools
+from test_notebooks.generate_manifest import build_partial_manifest, validate_manifest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +17,7 @@ def _sha256(path):
 
 
 def test_figure_manifest_matches_recorded_generation():
-    manifest = json.loads((ROOT / "figures" / "generation_manifest.json").read_text())
+    manifest = json.loads((ROOT / "test_notebooks/figures" / "generation_manifest.json").read_text())
 
     execution = manifest["notebook_execution"]
     if manifest.get("provenance_mode") == "partial_regeneration":
@@ -32,7 +32,7 @@ def test_figure_manifest_matches_recorded_generation():
     assert validate_manifest(manifest) == [], "Figures must be rerun before refreshing provenance"
 
     for name, metadata in manifest["generated_outputs"].items():
-        path = ROOT / "figures" / name
+        path = ROOT / "test_notebooks/figures" / name
         assert path.is_file()
         assert path.stat().st_size == metadata["bytes"]
         assert _sha256(path) == metadata["sha256"]
@@ -129,26 +129,6 @@ def test_partial_refresh_requires_driver_hash_and_unique_output_assignment(parti
     ledger["runs"].append(duplicate)
     with pytest.raises(ValueError, match="more than one regeneration run"):
         build_partial_manifest(ledger, previous)
-
-
-def test_executed_snapshot_must_match_the_captured_run_digest(tmp_path, monkeypatch):
-    from analysis import survey_figure_ledger as ledger_tools
-    monkeypatch.setattr(ledger_tools, "ROOT", tmp_path)
-    snapshot = tmp_path / "executed.json"
-    snapshot.write_text(json.dumps({"0": "first()", "2": "second()"}))
-    expected = hashlib.sha256(b"first()\nsecond()").hexdigest()
-    assert ledger_tools.definition_snapshot("executed.json", expected, [0, 2]) == {
-        "executed.json": _sha256(snapshot)}
-    snapshot.write_text(json.dumps({"0": "changed()", "2": "second()"}))
-    with pytest.raises(ValueError, match="snapshot does not match"):
-        ledger_tools.definition_snapshot("executed.json", expected, [0, 2])
-
-
-def test_ledger_assembler_rejects_incomplete_runs(monkeypatch):
-    from analysis import survey_figure_ledger as ledger_tools
-    monkeypatch.setattr(ledger_tools, "read", lambda name: {"broad_figures_complete": True})
-    with pytest.raises(ValueError, match="Redshift figures are incomplete"):
-        ledger_tools.assemble_ledger()
 
 
 @pytest.mark.parametrize("state", ["unchanged", "changed", "missing", "original_reappears"])

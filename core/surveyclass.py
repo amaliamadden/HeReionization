@@ -359,6 +359,15 @@ deltaT_uK_S4       = np.array([12.4 , 2 , 2 , 6.9 , 16.7])*arcmin*(10**-6*Kelvin
 theta_fwhm_HD      = np.array([36.3, 15.3, 10.0, 6.6, 5.4])*arcsec
 deltaT_uK_HD       = np.array([3.4 , 0.6 , 0.6 , 1.9 , 4.6])*arcmin*(10**-6*Kelvin)
 
+ASO_GOAL_DEPTHS = [44, 23, 3.8, 4.1, 10, 25]
+ASO_GOAL_BEAMS = [7.4, 5.1, 2.2, 1.4, 1., .9]
+
+
+def aso_goal_instrument():
+    return CMB_experiment(np.array(ASO_GOAL_DEPTHS) * microKelvin * arcmin,
+                          np.array(ASO_GOAL_BEAMS) * arcmin)
+
+
 CMB_SO = CMB_experiment(deltaT_uK_SO, theta_fwhm_SO)
 CMB_S4 = CMB_experiment(deltaT_uK_S4, theta_fwhm_S4)
 CMB_HD = CMB_experiment(deltaT_uK_HD, theta_fwhm_HD)

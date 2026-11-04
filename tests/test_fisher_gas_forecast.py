@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from analysis.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
+from forecasts.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
 
 
 def test_quadrature_matches_signed_cross_integral_on_irregular_redshifts():

@@ -15,7 +15,7 @@ These results and their saved model tables are included in the GitHub checkout. 
 
 The paper forecast scripts use saved spectra, scan results and the scan source archive in the standard `output/forecasts/` folders. Those inputs must match the bubble tables and pass their checks. The shared results do not provide all of those inputs in the required locations, so the commands below cannot regenerate the figures directly from a checkout.
 
-The notebook's signal-to-noise grid also includes one model that needs a larger volume grid than the automatic limit currently allows. Running that grid directly stops at that model.
+The paper notebook reads the included signal-to-noise results after checking their physics and bubble tables. Recalculating the grid with `snr/snr_grid.py` stops at one model that needs a larger volume grid than the automatic limit currently allows.
 
 With a compatible set of inputs, run these commands from the project folder:
 

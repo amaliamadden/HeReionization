@@ -21,7 +21,7 @@ Open a notebook in `test_notebooks/`:
 - [Bubble profiles](test_notebooks/bubble_profile_tests.ipynb) explores the shapes of ionized bubbles.
 - [Sorini reproduction](test_notebooks/sorini%20reproduction.ipynb) explores the ordinary-gas model.
 
-The notebooks save their plots in `test_notebooks/figures/`. Some forecast plots need saved calculations in `output/forecasts/`.
+Each notebook includes its figures, so they can be viewed directly on GitHub. The notebooks also save plots in `test_notebooks/figures/`. Some forecast plots need saved calculations in `output/forecasts/`.
 
 ## Forecast figures
 

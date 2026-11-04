@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from scipy.integrate import quad, simpson
-from analysis.photoz_forecast import joint_mode_integral
+from forecasts.photoz_forecast import joint_mode_integral
 
 
 class CMB:
@@ -98,6 +98,23 @@ def test_combined_photoz_rsd_matches_direct_signal_covariance_integral():
     np.testing.assert_allclose(
         joint_mode_integral(**d,sigma_chi=[sigma],rsd_beta=beta)[0],
         expected,rtol=1e-12)
+
+
+def test_forecast_covariance_uses_smith_for_both_clustered_halo_terms(monkeypatch):
+    from forecasts import redshift_covariance
+    calls = []
+    def capture(*args, **kwargs):
+        calls.append(kwargs)
+        return kwargs
+    monkeypatch.setattr(redshift_covariance, 'joint_mode_integral', capture)
+    coherent = np.ones((1, 50))
+    cov = {'pgg_long_coherent': coherent, 'rsd_beta': .6}
+    redshift_covariance.integral(np.array([3.]), np.array([[.1, .2]]), cov, CMB())
+    assert 'pgg_long_coherent' not in calls[-1]
+    assert calls[-1]['rsd_beta'] == .6
+    redshift_covariance.integral(np.array([3.]), np.array([[.1, .2]]), cov, CMB(), smith=False)
+    np.testing.assert_array_equal(calls[-1]['pgg_long_coherent'], coherent)
+    assert 'pgg_long_coherent' in cov
 
 
 @pytest.mark.parametrize('shot,scatter',[(1.,0.),(1.,30.),(0.,1.e6)])

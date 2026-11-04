@@ -1,5 +1,5 @@
 import numpy as np
-from analysis.cmb_foregrounds import foreground_covariance,minimum_variance_noise
+from core.cmb_foregrounds import foreground_covariance,minimum_variance_noise
 
 
 def test_zero_foregrounds_recovers_inverse_noise_combination():

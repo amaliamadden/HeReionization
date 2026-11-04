@@ -278,7 +278,7 @@ def test_snr_rejects_corrupted_long_mode_power(monkeypatch):
 
 
 def test_paper_redshift_sweep_stops_at_survey_table_limit():
-    notebook = json.loads((ROOT / "paper figures.ipynb").read_text())
+    notebook = json.loads((ROOT / "test_notebooks/paper figures.ipynb").read_text())
     source = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"])
     sweeps = []
     for cell in notebook["cells"]:
@@ -299,7 +299,7 @@ def test_paper_redshift_sweep_stops_at_survey_table_limit():
 
 
 def test_notebook_errorbar_helper_rejects_corruption_and_omits_only_no_information(monkeypatch):
-    notebook = json.loads((ROOT / "paper figures.ipynb").read_text())
+    notebook = json.loads((ROOT / "test_notebooks/paper figures.ipynb").read_text())
     function = None
     for cell in notebook["cells"]:
         if cell.get("cell_type") != "code":
@@ -325,7 +325,7 @@ def test_notebook_errorbar_helper_rejects_corruption_and_omits_only_no_informati
         "LEGEND_FONTSIZE": 8,
         "LEGEND_TITLE_FONTSIZE": 8,
         "SAVE_KWARGS": {},
-        # Shared paper styling (analysis/plotstyle.py); the fakes below stand in for its axes and saving.
+        # Shared paper styling (forecasts/figures/plotstyle.py); the fakes below stand in for its axes and saving.
         "paper_subplots": lambda _filename, **kwargs: plt.subplots(**kwargs),
         "save_paper_figure": lambda *_args, **_kwargs: None,
     }

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from analysis.bandpower_plotting import model_matched_bin_centers
+from forecasts.figures.bandpower_plotting import model_matched_bin_centers
 
 
 def test_steep_power_law_is_placed_at_the_analytic_effective_k():

@@ -60,7 +60,8 @@ class Power_Spectra:
         zarray = self._requested_redshifts(zarray)
         kmin = kmin/self.camb_h*Mpc
         kmax = kmax/self.camb_h*Mpc
-        self.pars.set_matter_power(redshifts=zarray, kmax=kmax)
+        # CAMB can abort when its transfer grid ends at extremely small k.
+        self.pars.set_matter_power(redshifts=zarray, kmax=max(kmax, 0.01))
         self.pars.NonLinear = model.NonLinear_none
         results = camb.get_results(self.pars)
         kh, redshift, pk = results.get_matter_power_spectrum(minkh=kmin, maxkh=kmax, npoints=n)

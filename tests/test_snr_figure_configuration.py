@@ -1,9 +1,12 @@
 import json
+import re
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = ROOT / "paper figures.ipynb"
+NOTEBOOK = ROOT / "test_notebooks/paper figures.ipynb"
 
 
 def _snr_source():
@@ -18,6 +21,37 @@ def _snr_source():
         "".join(cell.get("source", []))
         for cell in notebook["cells"][heading_index + 1 :]
     )
+
+
+def test_paper_figure_copy_uses_selected_names_and_checks_inputs_first(tmp_path):
+    from forecasts.figures.plotstyle import copy_to_paper
+
+    source = tmp_path / 'generated'
+    paper = tmp_path / 'paper'
+    source.mkdir()
+    paper.mkdir()
+    (source / 'first.pdf').write_bytes(b'first figure')
+    names = {'first.pdf': 'first_simple.pdf', 'second.pdf': 'second.pdf'}
+    with pytest.raises(FileNotFoundError):
+        copy_to_paper(source, names, paper)
+    assert not list(paper.iterdir())
+    (source / 'second.pdf').write_bytes(b'second figure')
+    copy_to_paper(source, names, paper)
+    assert (paper / 'first_simple.pdf').read_bytes() == b'first figure'
+    assert (paper / 'second.pdf').read_bytes() == b'second figure'
+
+
+def test_paper_bandpower_destinations_match_the_manuscript():
+    from forecasts.simple_noise_forecast import PAPER_FIGURES
+
+    assert set(PAPER_FIGURES.values()) == {
+        f'{name}.pdf' for name in (
+            'pge_reion_vro_aso_goal_fg_simple', 'pge_vro_aso_goal_fg_combined_simple',
+            'pge_z_vro_aso_goal_fg_simple', 'pge_reion_mm_aso_goal_fg_simple',
+            'pge_mm_aso_goal_fg_combined_simple', 'pge_z_mm_aso_goal_fg_simple',
+            'pge_reion_mm_hd_fg', 'pge_mm_hd_fg_combined', 'pge_z_mm_hd_fg',
+        )
+    }
 
 
 def test_snr_candidates_use_requested_fiducials_and_ranges():
@@ -37,11 +71,14 @@ def test_snr_candidates_exclude_cmb_s4_and_have_four_outputs():
     assert "CMB_S4" not in source.replace(
         "assert all(case['cmb'] is not CMB_S4 for case in SNR_CASES.values())", ""
     )
-    assert source.count("filename='SNR_") == 4
-    assert "SNR_MM_CMB_HD_vary_tq.pdf" in source
-    assert "SNR_VRO_CMB_SO_vary_tq.pdf" in source
-    assert "SNR_MM_CMB_HD_allowed_histories_tq6.pdf" in source
-    assert "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf" in source
+    filenames = set(re.findall(r"SNR_(?:MM_CMB_HD|VRO_CMB_SO)_(?:vary_tq|allowed_histories_tq6)\.pdf", source))
+    assert filenames == {
+        "SNR_MM_CMB_HD_vary_tq.pdf",
+        "SNR_VRO_CMB_SO_vary_tq.pdf",
+        "SNR_MM_CMB_HD_allowed_histories_tq6.pdf",
+        "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf",
+    }
+
 
 
 def test_all_required_bubble_grids_exist():

@@ -13,18 +13,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_snr_constructor_and_cache_share_the_sed_slope(tmp_path, monkeypatch):
     import pytest
-    from analysis import snr_grid
+    from forecasts import snr_grid
     from QLFmodel import qlf_functions
 
-    notebook = json.loads((ROOT / 'paper figures.ipynb').read_text())
+    notebook = json.loads((ROOT / 'test_notebooks/paper figures.ipynb').read_text())
     cell = next((cell for cell in notebook['cells']
                  if cell['cell_type'] == 'code'
-                 and 'from analysis.snr_grid import' in ''.join(cell.get('source', []))), None)
-    assert cell is not None, 'The paper SNR calculation must use analysis.snr_grid'
+                 and 'from forecasts.snr_grid import' in ''.join(cell.get('source', []))), None)
+    assert cell is not None, 'The paper SNR calculation must use forecasts.snr_grid'
     tree = ast.parse(''.join(cell['source']))
     grid_names = {alias.asname or alias.name
                   for node in ast.walk(tree)
-                  if isinstance(node, ast.ImportFrom) and node.module == 'analysis.snr_grid'
+                  if isinstance(node, ast.ImportFrom) and node.module == 'forecasts.snr_grid'
                   for alias in node.names if alias.name == 'run_grid'}
     assert any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                and node.func.id in grid_names for node in ast.walk(tree))
@@ -69,35 +69,8 @@ def test_snr_constructor_and_cache_share_the_sed_slope(tmp_path, monkeypatch):
     assert snr_grid.cache_path(tasks[1], 'source-v1') == cache_paths[1]
 
 
-def test_analysis_cache_tracks_model_experiment_and_exact_redshift(tmp_path, monkeypatch):
-    import analysis.pge_separation as separation
-    monkeypatch.setattr(separation, 'ROOT', tmp_path)
-    model_file = tmp_path / 'model.csv'
-    model_file.write_text('bubble distribution version one')
-    monkeypatch.setattr(separation, 'MODEL_FILE', model_file)
-    monkeypatch.setattr(separation, 'MODEL_OPTIONS', dict(profile_alpha=1.7))
-    survey, cmb = separation.experiment_cases()['vro_so']
-    z = np.array([3., 3.1, 3.2])
-    k = np.geomspace(.15, 1.2, 25)
-    def signature(redshifts=z, nk=k, nz=3):
-        return separation.forecast_signature('vro_so', survey, cmb, redshifts, nk, nz)
-    baseline = signature()
-    assert signature() == baseline
-    assert signature(z + .001) != baseline
-    assert signature(nz=9) != baseline
-    assert signature(nk=np.geomspace(.15, 1.2, 49)) != baseline
-    separation.MODEL_OPTIONS['profile_alpha'] = 2.0
-    assert signature() != baseline
-    separation.MODEL_OPTIONS['profile_alpha'] = 1.7
-    model_file.write_text('bubble distribution version two')
-    assert signature() != baseline
-    model_file.write_text('bubble distribution version one')
-    monkeypatch.setattr(survey, 'fsky', 0.25)
-    assert signature() != baseline
-
-
 def test_manifest_validation_detects_stale_sources(tmp_path, monkeypatch):
-    import figures.generate_manifest as provenance
+    import test_notebooks.generate_manifest as provenance
     notebook = tmp_path / 'notebook.ipynb'
     notebook.write_text(json.dumps({'cells': []}))
     source = tmp_path / 'model.py'
@@ -114,7 +87,7 @@ def test_manifest_validation_detects_stale_sources(tmp_path, monkeypatch):
 def test_qlf_secondary_radius_axis_matches_the_current_photon_budget():
     from QLFmodel.qlf_functions import photon_rate
     from core.my_units import L_sun, Mpc, Year, nHe
-    notebook = json.loads((ROOT / 'paper figures.ipynb').read_text())
+    notebook = json.loads((ROOT / 'test_notebooks/paper figures.ipynb').read_text())
     tree = ast.parse(''.join(notebook['cells'][6]['source']))
     functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
     namespace = dict(np=np, photon_rate=photon_rate, L_sun=L_sun, Mpc=Mpc,

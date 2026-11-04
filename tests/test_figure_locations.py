@@ -10,11 +10,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 FIGURE_NOTEBOOKS = (
-    ("paper figures.ipynb", 0, "output_folder", "figures"),
-    ("QLFmodel/bubble_profile_tests.ipynb", 1, "OUTPUT_DIR",
-     "figures/examples/bubble_profiles"),
-    ("sorini_reproduction/sorini reproduction.ipynb", 0, "get_output_dir",
-     "figures/examples/sorini"),
+    ("test_notebooks/paper figures.ipynb", 0, "output_folder", "test_notebooks/figures"),
+    ("test_notebooks/bubble_profile_tests.ipynb", 1, "OUTPUT_DIR",
+     "test_notebooks/figures/bubble_profiles"),
+    ("test_notebooks/sorini reproduction.ipynb", 0, "get_output_dir",
+     "test_notebooks/figures/sorini"),
 )
 
 
@@ -82,7 +82,7 @@ def test_notebook_figures_resolve_under_repository_root(
     assert output == root / relative_output
     assert output.is_absolute()
     assert output.is_dir()
-    if notebook == "paper figures.ipynb":
+    if notebook == "test_notebooks/paper figures.ipynb":
         # Its existing table and cache paths also rely on the root working directory.
         assert Path.cwd() == root
 

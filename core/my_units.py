@@ -42,9 +42,12 @@ Hour = 3600*Second
 Year = 365*24*Hour
 
 Kelvin = 8.62 * 10**-5 * eV
+microKelvin = 10**-6 * Kelvin
 Joule = Kg * Meter**2 * Second**-2
 erg = 10**-7 * Joule
 Watt = Joule * Second**-1
+Jansky = 10**-26 * Watt / Meter**2 / Hz
+milliJansky = 10**-3 * Jansky
 Newton = Kg * Meter * Second**-2
 Pa = Kg * Meter**-1 * Second**-2
 GPa = 10**9 * Pa
@@ -92,6 +95,17 @@ v0DM = 235*1000*Meter/Second
 SigmavDM = v0DM/math.sqrt(2)
 t0 = 6.586 * 10**32 * eV**-1 
 TCMB0 = CMB_TEMPERATURE_K*Kelvin
+
+
+def blackbody_dBdT(frequency, temperature=TCMB0):
+    """Derivative of blackbody spectral radiance per frequency and temperature.
+
+    Frequencies and temperatures are in the project's natural units.  The
+    radiance is per steradian, with steradians dimensionless.
+    """
+    frequency = np.asarray(frequency, dtype=float)
+    x = 2*np.pi*frequency/temperature
+    return 4*np.pi*frequency**3*x*np.exp(x)/(temperature*np.expm1(x)**2)
 
 arcmin = (2*math.pi)/360/60
 arcsec = (2*math.pi)/360/3600

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from analysis.pge_bandpowers import coadd_bandpowers
+from core.kszfunctions import coadd_bandpowers
 
 
 def test_coaddition_matches_independent_gaussian_likelihood():
@@ -34,3 +34,26 @@ def test_coadding_subgroups_equals_one_joint_measurement():
     direct = coadd_bandpowers(values, errors)
     grouped = coadd_bandpowers(rows, row_errors)
     np.testing.assert_allclose(grouped, direct)
+
+
+def test_forecast_bandpowers_coadds_subbins_with_their_own_errors(monkeypatch):
+    from core import kszfunctions
+
+    def fake_delta(survey, cmb, model, lo, hi, **kwargs):
+        assert kwargs['nkbins'] == 4
+        power = np.array([1., 2., 3., 4.]) + lo
+        error = np.array([1., 2., 1., 2.])
+        return np.arange(1., 5.), power, 2*power, error
+
+    monkeypatch.setattr(kszfunctions, 'Delta_Pge', fake_delta)
+    result, fine = kszfunctions.forecast_bandpowers(
+        None, None, None, 2., 4., kmin=.1, kmax=1., nkbins=2,
+        z_subbins=2, k_subbins=2, return_fine=True,
+    )
+    expected, errors = coadd_bandpowers(
+        fine['one'].reshape(2, 2, 2), fine['error'].reshape(2, 2, 2), axis=(0, 2),
+    )
+    np.testing.assert_allclose(result[1], expected)
+    np.testing.assert_allclose(result[2], 2*expected)
+    np.testing.assert_allclose(result[3], errors)
+    np.testing.assert_array_equal(fine['z'], [2.5, 3.5])

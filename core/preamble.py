@@ -111,19 +111,13 @@ def growth_factor2(z):  # Independent integral cross-check of growth_factor.
 
 #Window function
 def W(k, R):
-    x = k * R
-    # compute the generic expression safely (we'll never actually use the x==0 slots)
-    numer = 3 * (np.sin(x) - x * np.cos(x))
-    denom = x**3
-    
-    # temporarily ignore divide-by-zero and invalid-value warnings
+    """Fourier window of a spherical top hat, normalized to one at k=0."""
+    x = np.asarray(k) * np.asarray(R)
     with np.errstate(divide='ignore', invalid='ignore'):
-        W_full = numer / denom
-    
-    # now override exactly the entries where x==0
-    return np.where(x == 0,
-                    1,        # value of W at x==0
-                    W_full)   # the usual formula everywhere else
+        window = 3 * (np.sin(x) - x * np.cos(x)) / x**3
+    x2 = x*x
+    small = 1 - x2/10 + x2**2/280 - x2**3/15120
+    return np.where(np.abs(x) < 0.05, small, window)
 
 # Physical mean electron density when hydrogen and helium are fully ionized.
 def ne_tot(z):

@@ -22,10 +22,12 @@ With a compatible set of inputs, run these commands from the project folder:
 ```sh
 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
     python -m forecasts.paper.simple_noise_forecast
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
+    python -m forecasts.paper.so_compact_forecast
 MPLBACKEND=Agg python -m forecasts.figures.compact_snr_figures
 ```
 
-The first writes forecast and bandpower plots to `output/forecasts/simple_noise_forecast/`. The second writes two signal-to-noise plots to `output/forecasts/compact_snr_figures/`. Add `--paper` to copy the relevant figures to `paper/figures/`, which belongs to a separate paper repository.
+The first writes forecast and bandpower plots to `output/forecasts/simple_noise_forecast/`. The second adds SO to the saved amplitude scans, using the same foreground radio-source cuts as ASO as an illustrative assumption. The third writes two signal-to-noise plots to `output/forecasts/compact_snr_figures/`. Add `--paper` to copy the relevant figures to `paper/figures/`, which belongs to a separate paper repository.
 
 ## Code in this folder
 

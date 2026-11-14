@@ -8,18 +8,16 @@ from forecasts.snr import notebook_results
 
 @pytest.fixture
 def saved_result(tmp_path, monkeypatch):
-    results = tmp_path / 'results'
-    (results / 'scan').mkdir(parents=True)
     table = tmp_path / 'table.csv'
     table.write_text('bubble table')
     digest = hashlib.sha256(table.read_bytes()).hexdigest()
-    (results / 'scan/results.json').write_text(json.dumps({'current_model_source_sha256': {'physics': 'abc'}}))
     row = {'data_file': 'table.csv', 'data_sha256': digest,
            'snr': {'mm_hd': 3, 'vro_so': 2},
            'snr2_bins': {'mm_hd': [4, 5], 'vro_so': [1, 3]}}
-    (results / 'notebook_grid.json').write_text(json.dumps({'complete': True, 'results': [row]}))
+    (tmp_path / 'grid.json').write_text(json.dumps(
+        {'complete': True, 'source_sha256': {'physics': 'abc'}, 'results': [row]}))
     monkeypatch.setattr(notebook_results, 'ROOT', tmp_path)
-    monkeypatch.setattr(notebook_results, 'RESULTS', results)
+    monkeypatch.setattr(notebook_results, 'REPORTS', {'grid': 'grid.json'})
     monkeypatch.setattr(notebook_results, 'ROW_COUNTS', {'grid': 1})
     monkeypatch.setattr(notebook_results, 'source_provenance', lambda: {'physics': 'abc'})
     return table

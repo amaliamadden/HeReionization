@@ -121,7 +121,7 @@ def bands():
     from core.my_units import Mpc
     from core.preamble import H
     from core.surveyclass import VRO
-    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
+    from forecasts.common.bandpower_utils import combine_bandpowers, interval_slices, redshift_grid
     from core.gasprofile import cached_gas_spectra
     r=json.loads((BASE/'bands.json').read_text());assert r['complete'] and r['sources']==source_provenance()
     grids=[np.array(g) for g in r['subbin_edges']]
@@ -148,7 +148,7 @@ def bands():
             s['error']=np.full_like(info,np.inf);np.divide(1,np.sqrt(info),out=s['error'],where=info>0)
             signals[(alpha,profile)]=s
             np.savez_compressed(OUT/f'vro_aso_signal_{alpha}_{profile}.npz',**s)
-    gas=cached_gas_spectra(kc,centers[10:20][::-1],VRO)
+    gas=cached_gas_spectra(kc,centers[interval_slices(grids)[1]][::-1],VRO)
     with np.load(BASE/'bands_vro_aso.npz') as f:result=dict(f)
     result,sweep=combine_bandpowers(signals,gas,grids,result)
     np.savez_compressed(OUT/'bands_vro_aso.npz',**result);shutil.copy2(BASE/'bands_mm_aso.npz',OUT/'bands_mm_aso.npz')

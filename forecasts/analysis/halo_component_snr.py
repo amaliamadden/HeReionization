@@ -8,6 +8,8 @@ import csv
 import json
 import numpy as np
 
+from core.survey_inputs import FORECAST_REDSHIFT_RANGE
+
 from forecasts.survey.aso_goal_forecasts import save
 from forecasts.analysis.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
 from forecasts.snr.snr_grid import ROOT, LinearPowerCache, digest, source_provenance
@@ -24,7 +26,7 @@ def write_summary(report):
         'Optimistic model: tq=1e4 yr, Me=1e12 Msun, C=2, alpha=2.3.',
         'Same foreground covariance and VRO sigma_z=0.03(1+z) as the current Fisher draft.',
         'RSD: ' + report['rsd']['model'] + '.',
-        'Survey interval z=2--5 (actual last node 4.9449), k=0.01--3 Mpc^-1.',
+        f'Survey interval z={FORECAST_REDSHIFT_RANGE[0]:g}--{FORECAST_REDSHIFT_RANGE[1]:g} (actual last node 4.9449), k=0.01--3 Mpc^-1.',
         'One amplitude per helium component across all k and z; fiducial amplitudes are 1.',
         '',
         'HELIUM-BUBBLE SIGNAL, ORDINARY GAS FIXED',
@@ -136,7 +138,7 @@ def main():
                              mass_msun=1e12, C=2, alpha=2.3),
                   photoz=baseline['photoz'], foregrounds=baseline['foregrounds'],
                   rsd=baseline['rsd'],
-                  redshift_support=[2, 5], k_range_mpc=[.01, 3],
+                  redshift_support=list(FORECAST_REDSHIFT_RANGE), k_range_mpc=[.01, 3],
                   definitions=dict(conditional='Other helium amplitude fixed; listed gas nuisances marginalized.',
                                    joint='Both helium amplitudes fit independently, plus listed gas nuisances.',
                                    tied='One shared amplitude multiplying helium 1h+2h.',

@@ -57,7 +57,8 @@ def load_fiducial_point():
         raise ValueError('Targeted SNR report lacks physics/survey provenance')
     verify_hashes(sources)
     verify_hashes(report['input_sha256'])
-    if report['survey_support'] != [2.0, 5.0] or report['nbins'] != 56:
+    from core.survey_inputs import FORECAST_REDSHIFT_RANGE
+    if report['survey_support'] != list(FORECAST_REDSHIFT_RANGE) or report['nbins'] != 56:
         raise ValueError('Targeted SNR support or integration bins changed')
     for result in report['results']:
         verify_row(result)

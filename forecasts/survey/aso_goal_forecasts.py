@@ -116,6 +116,7 @@ def scan(partition=None,partitions=1,assemble_only=False,select_files=None):
     from QLFmodel.qlf_functions import QLF_model
     from core.surveyclass import megamapper,VRO
     from core.camb_wrapper import Power_Spectra
+    from core.survey_inputs import FORECAST_REDSHIFT_RANGE
     from core.kszfunctions import KSZ_coeff
     from core.preamble import H
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
@@ -171,7 +172,7 @@ def scan(partition=None,partitions=1,assemble_only=False,select_files=None):
         from forecasts.snr.snr_grid import source_key
         result=dict(complete=True,results=[calculated[r['data_file']] for r in report['results']],
             source_sha256=sources,source_signature=source_key(sources),instrument='ASO goal Table 1',
-            survey_support=[2.,5.],nbins=56,k_range_mpc=[.01,3.],
+            survey_support=list(FORECAST_REDSHIFT_RANGE),nbins=56,k_range_mpc=[.01,3.],
             checks=['Every model reproduces the original SO and CMB-HD per-k-bin SNR squared to rtol=1e-7.',
                     'Galaxy kernels cached only at identical mass, survey, redshift and k; each bubble spectrum recomputed.'],
             forecast_weights_sha256={n:digest(OUT/(n+'_weights.npz')) for n in ('vro_aso','mm_aso')},
@@ -194,11 +195,15 @@ def bands():
     from core import kszfunctions as ksz
     from QLFmodel.qlf_functions import QLF_model
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
-    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
+    from forecasts.common.bandpower_utils import combine_bandpowers, interval_slices, redshift_grid
     from core.gasprofile import cached_gas_spectra
     ksz.ps=LinearPowerCache(ksz.ps)
     sources=source_provenance()
-    grids=[np.linspace(lo,hi,n+1) for lo,hi,n in [(2.1,3.1,10),(3.1,4.1,10),(4.1,5.,8)]]
+    # Fine sub-bins of width 0.1 (0.1125 above z=4.1), starting at the shared
+    # forecast range so both surveys are evaluated on the same nodes.
+    from core.survey_inputs import FORECAST_REDSHIFT_RANGE
+    z_low=FORECAST_REDSHIFT_RANGE[0]
+    grids=[np.linspace(lo,hi,n+1) for lo,hi,n in [(z_low,3.1,int(round((3.1-z_low)/.1))),(3.1,4.1,10),(4.1,5.,8)]]
     intervals,nodes,centers,indices=redshift_grid(grids)
     k,bins,edges=ksz._build_short_mode_grid(.15/Mpc,1.2/Mpc,24,30)
     kc=np.exp(np.mean(np.log(bins),axis=1))
@@ -248,14 +253,14 @@ def bands():
                 signals[(alpha,profile)]=sig
             # Compare the batched quadrature with the unmodified production routine.
             model=QLF_model(str(ROOT/'QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv'),profile_alpha=2.3)
-            for ibin in (10,27):
+            for ibin in (interval_slices(grids)[1].start,len(intervals)-1):
                 lo,hi=intervals[ibin]
                 direct=ksz.Delta_Pge(survey,instrument(),model,lo,hi,nzbins=3,kSmin=k[0],kSmax=k[-1],nkbins=24)
                 sig=signals[(2.3,'tanh')]
                 np.testing.assert_allclose(sig['error'][ibin],direct[3],rtol=1e-5)
                 np.testing.assert_allclose(sig['one'][ibin]+sig['two'][ibin],direct[1]+direct[2],rtol=1e-12)
                 report['verification'].append(dict(case=name,z=[lo,hi],max_relative_error=float(np.max(abs(sig['error'][ibin]/direct[3]-1)))))
-            gas=cached_gas_spectra(kc,centers[10:20][::-1],survey)
+            gas=cached_gas_spectra(kc,centers[interval_slices(grids)[1]][::-1],survey)
             result=dict(k=np.sqrt(np.geomspace(.15/Mpc,1.2/Mpc,4)[:-1]*np.geomspace(.15/Mpc,1.2/Mpc,4)[1:]),fine_k=kc)
             result,sweep=combine_bandpowers(signals,gas,grids,result)
             np.savez_compressed(OUT/('bands_'+name+'.npz'),**result)

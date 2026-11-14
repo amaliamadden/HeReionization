@@ -8,7 +8,7 @@ from forecasts.survey.aso_photoz_forecasts import OUT
 
 FIG = OUT/'figures'
 FOREGROUNDS = False
-NAMES = {'vro_aso':'VRO / ASO goal','mm_aso':'MegaMapper / ASO goal','mm_hd':'MegaMapper / CMB-HD'}
+NAMES = {'vro_aso':'VRO / ASO','mm_aso':'MegaMapper / ASO','mm_hd':'MegaMapper / CMB-HD'}
 
 
 def finish(fig,name):
@@ -30,23 +30,51 @@ def pge():
     # Retain the established figure renderer, but save previews as well.
     original=ns['save_paper_figure']
     def save_preview(fig,path,**kw):
-        if 'vro_aso' in str(path):
+        filename=str(path)
+        is_scale_plot=any(prefix in filename for prefix in ('pge_reion_', 'pge_gas_', '_combined'))
+        if 'vro_aso' in filename and is_scale_plot and 'display_scale_edges_mpc' in r:
+            from matplotlib.ticker import FixedLocator, LogFormatterSciNotation
+            ax=fig.axes[0]
+            ax.set_xticks([.2,.3,.4,.6,.8,1.0], labels=['0.2','0.3','0.4','0.6','0.8','1.0'])
+            if '_combined' in filename:
+                ax.yaxis.set_major_locator(FixedLocator([50,100,200,400]))
+                ax.yaxis.set_major_formatter(LogFormatterSciNotation(
+                    labelOnlyBase=False, minor_thresholds=(np.inf, np.inf)))
+            fig.tight_layout(pad=.3)
+        if 'vro_aso' in filename and 'display_scale_edges_mpc' not in r:
             right=any(prefix in str(path) for prefix in ('pge_z_','pge_reion_'))
             fig.axes[0].text(.97 if right else .03,.03,r'$\sigma_z=0.03(1+z)$',transform=fig.axes[0].transAxes,
                 va='bottom',ha='right' if right else 'left',fontsize=15,bbox=dict(facecolor='white',edgecolor='none',alpha=.85,pad=2))
         original(fig,path,**kw);fig.savefig(str(path).replace('.pdf','.png'),dpi=150)
     ns['save_paper_figure']=save_preview
+    original_plot=ns['plot_Pge_errorbar']
+    def plot_with_display_edges(*args, **kwargs):
+        if 'display_scale_edges_mpc' in r:
+            kwargs['x_edges']=np.asarray(r['display_scale_edges_mpc'])/Mpc
+        return original_plot(*args, **kwargs)
+    ns['plot_Pge_errorbar']=plot_with_display_edges
     for name in (('vro_aso','mm_aso','mm_hd') if FOREGROUNDS else ('vro_aso','mm_aso')):
         tag=name+('_goal' if name!='mm_hd' else '')+('_fg' if FOREGROUNDS else '')
         case=dict(title=NAMES[name],reion_filename=f'pge_reion_{tag}.pdf',
                   gal_filename=f'pge_gas_{tag}.pdf',combined_filename=f'pge_{tag}_combined.pdf')
         with np.load(OUT/f'bands_{name}.npz') as f: d=dict(f)
+        ns['PGE_NKBINS'] = len(d['k'])
         ns['plot_pge_case'](case,d);plt.close('all')
         series=[]
         for alpha in (2.,2.3):
             rows=r['cases'][name][str(alpha)]
-            series.append(dict(z=np.array([2.6,3.6,4.55]),y=np.array([x['power_mpc3'][1] for x in rows])*Mpc**3,
-                yerr=np.array([x['error_mpc3'][1] for x in rows])*Mpc**3,xerr=np.array([.5,.5,.45]),
+            if 'display_redshift_edges' in r:
+                edges=np.asarray(r['display_redshift_edges'])
+                z=(edges[:-1]+edges[1:])/2
+                xerr=np.diff(edges)/2
+                power=[x['power_mpc3'] for x in rows]
+                error=[x['error_mpc3'] for x in rows]
+            else:
+                z=np.array([2.6,3.6,4.55]);xerr=np.array([.5,.5,.45])
+                power=[x['power_mpc3'][1] for x in rows]
+                error=[x['error_mpc3'][1] for x in rows]
+            series.append(dict(z=z,y=np.array(power)*Mpc**3,
+                yerr=np.array(error)*Mpc**3,xerr=xerr,
                 label=fr'$\alpha={alpha}$',color=ns['xgfs'][2 if alpha==2. else 0],linestyle='--' if alpha==2. else '-',xoffset=.04 if alpha==2. else 0))
         ns['plot_Pge_vs_z'](series,str(FIG),f'pge_z_{tag}.pdf',xlim=(2,5.1),ylim=None,
                             legend_title=r'$0.3<k<0.6\ \mathrm{Mpc}^{-1}$')

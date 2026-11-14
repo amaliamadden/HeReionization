@@ -1,15 +1,37 @@
 # Forecasts
 
-The forecasts estimate how clearly future surveys could see the helium signal. They combine the bubble model with galaxies, ordinary gas, CMB noise and foregrounds.
+The forecasts estimate how clearly future surveys could see the helium signal. The paper's baseline combines the bubble model with galaxies, ordinary gas, CMB and kSZ power, and instrument noise, without foreground residuals.
 
 ## Figures and saved inputs
 
-The saved paper forecasts are in `output/forecasts/recombination_rerun/`:
+Earlier saved forecasts are in `output/forecasts/recombination_rerun/`:
 
 - `bandpowers/figures/` contains the power-spectrum plots.
 - `compact_figures/` contains the paper's compact signal-to-noise plots.
 - `scan/figures/` contains the full signal-to-noise scans.
 - `notebook_figures/` contains figures from the notebooks.
+
+With the compatible local inputs described below, regenerate the paper's
+foreground-free bandpower and SNR figures with:
+
+```sh
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
+    python -m forecasts.paper.foreground_free_figures
+```
+
+This writes bandpower data to `output/forecasts/foreground_free_paper/` and
+copies figures into `paper/figures/`. It reuses the saved recomputed bubble
+spectra and four-survey amplitude scans.
+
+To redraw only Figure 7 from the existing bandpower files, without
+recalculating them, run:
+
+```sh
+MPLBACKEND=Agg python -m forecasts.figures.fig7_layout_preview --paper
+```
+
+This updates `paper/figures/pge_instrument_grid.pdf`, including the approved
+legend placement, axis padding, colors, and line widths.
 
 These results and their saved model tables are included in the GitHub checkout. Reusable caches and other local outputs are not included.
 

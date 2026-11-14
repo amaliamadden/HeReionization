@@ -26,7 +26,15 @@ from core.kszfunctions import galaxy_occupation, log10_halo_mass_from_stellar, _
 # core.survey_inputs; beta_g predicts the bias of our own HOD.
 
 class GalaxySurvey:
-    def __init__(self, z_values, ng_values, bg_values, fsky, *, density_model=None):
+    """Tabulated survey density and bias, with a density-matched HOD.
+
+    ``z_min``/``z_max`` bound the source table: ``ng``, ``bg`` and the HOD
+    accept any redshift inside it. ``forecast_range`` optionally restricts the
+    redshifts a forecast uses (``valid_redshift_mask``) without changing the
+    tabulated source inputs.
+    """
+    def __init__(self, z_values, ng_values, bg_values, fsky, *, density_model=None,
+                 forecast_range=None):
         self.zarray = np.asarray(z_values, dtype=float)
         self.ngarray = np.asarray(ng_values, dtype=float)
         self.bgarray = np.asarray(bg_values, dtype=float)
@@ -45,6 +53,11 @@ class GalaxySurvey:
             raise ValueError("survey biases must be finite")
         self.z_min = float(self.zarray[0])
         self.z_max = float(self.zarray[-1])
+        low, high = (self.z_min, self.z_max) if forecast_range is None else map(float, forecast_range)
+        self.forecast_z_min = max(self.z_min, low)
+        self.forecast_z_max = min(self.z_max, high)
+        if not self.forecast_z_min < self.forecast_z_max:
+            raise ValueError("forecast range must overlap the tabulated survey support")
         self.redshift_signatures = redshift_axis_signatures(
             self.zarray,
             convention="latest_first",
@@ -94,14 +107,14 @@ class GalaxySurvey:
         return result
 
     def valid_redshift_mask(self, z):
-        """Return where redshifts lie inside the tabulated survey support."""
+        """Return where redshifts lie inside the forecast range of the survey."""
         z = np.asarray(z, dtype=float)
-        return np.isfinite(z) & (z >= self.z_min) & (z <= self.z_max)
+        return np.isfinite(z) & (z >= self.forecast_z_min) & (z <= self.forecast_z_max)
 
     def validate_redshifts(self, z):
         """Reject redshifts that would require extrapolating survey inputs."""
         z = np.asarray(z, dtype=float)
-        valid = self.valid_redshift_mask(z)
+        valid = np.isfinite(z) & (z >= self.z_min) & (z <= self.z_max)
         if not np.all(valid):
             invalid = np.atleast_1d(z)[~np.atleast_1d(valid)]
             raise ValueError(
@@ -157,8 +170,8 @@ class GalaxySurvey:
         return result
     
 from core.survey_inputs import (
-    MEGAMAPPER_SOURCE, RUBIN_SOURCE,
-    megamapper_source_inputs, rubin_source_inputs,
+    FORECAST_REDSHIFT_RANGE, MEGAMAPPER_SOURCE, RUBIN_SOURCE, RUBIN_LSST_SOURCE,
+    megamapper_source_inputs, rubin_source_inputs, rubin_lsst_source_inputs,
 )
 
 # Chen et al. (2019), arXiv:1810.00911, Table 1: the idealized m_UV < 24.5
@@ -170,7 +183,7 @@ MM_z, MM_ngal, MM_bg = megamapper_source_inputs()
 # z=2,3,4,5; linearly interpolate density and bias, as in the adopted comparison.
 VRO_z, VRO_ngal, VRO_bg = rubin_source_inputs()
 
-megamapper = GalaxySurvey(MM_z, MM_ngal, MM_bg, 0.5)
+megamapper = GalaxySurvey(MM_z, MM_ngal, MM_bg, 0.5, forecast_range=FORECAST_REDSHIFT_RANGE)
 VRO_table5 = GalaxySurvey(VRO_z, VRO_ngal, VRO_bg, 0.5)
 megamapper.source = MEGAMAPPER_SOURCE
 VRO_table5.source = RUBIN_SOURCE
@@ -183,7 +196,7 @@ def rubin_luminosity_function_survey(magnitude_limit=24.5, *, completeness=1.0,
     S=1 is an ideal magnitude-limited population, not Rubin completeness.
     The external bias is ONLY an empirical diagnostic. Call SNR/Delta_Pge
     with the survey default to use beta_g on all scales.
-    VRO_table5 retains the previous selection for comparisons.
+    This was the previous VRO; it and VRO_table5 remain for comparisons.
     """
     from core.uv_luminosity_function import number_density, empirical_bias
     if callable(completeness):
@@ -217,7 +230,21 @@ def rubin_luminosity_function_survey(magnitude_limit=24.5, *, completeness=1.0,
 
 
 
-VRO = rubin_luminosity_function_survey(24.5, completeness=1.0)
+def rubin_lsst_survey():
+    """Crenshaw et al. (2025) LSST Year-10 dropout sample, tabulated over 2.5 <= z <= 5.
+
+    Linear interpolation of the tabulated density, as for MegaMapper. The HOD
+    density-matched kernel sets the bias on all scales.
+    """
+    z, ngal, bias = rubin_lsst_source_inputs()
+    survey = GalaxySurvey(z, ngal, bias, RUBIN_LSST_SOURCE["fsky"],
+                          forecast_range=FORECAST_REDSHIFT_RANGE)
+    survey.long_mode_halo_model_bias = True
+    survey.source = RUBIN_LSST_SOURCE
+    return survey
+
+
+VRO = rubin_lsst_survey()
 VRO_z, VRO_ngal, VRO_bg = VRO.zarray, VRO.ngarray, VRO.bgarray
 
 

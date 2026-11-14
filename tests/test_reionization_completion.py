@@ -7,7 +7,12 @@ import pytest
 from QLFmodel import qlf_functions as qlf
 from core.kszfunctions import KSZ_coeff
 from core.my_units import Mpc, MSolar, Year
-from core.surveyclass import megamapper
+from core.survey_inputs import megamapper_source_inputs
+from core.surveyclass import GalaxySurvey
+
+# Completed rows lie below the shared forecast range (z>=2.6), so use the
+# MegaMapper tables over their full 2<=z<=5 support.
+megamapper = GalaxySurvey(*megamapper_source_inputs(), 0.5)
 
 
 def test_capping_preserves_redshifts_and_the_fraction_at_each_epoch():

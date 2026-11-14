@@ -2,7 +2,7 @@
 import argparse
 import json
 import numpy as np
-from forecasts.snr.snr_grid import ROOT,digest,source_provenance,source_key,save_json,LinearPowerCache
+from forecasts.snr.snr_grid import ROOT,CACHE,digest,source_provenance,source_key,save_json,LinearPowerCache
 
 OUT=ROOT/'output/forecasts/rounded_fiducial_snr'
 RESULTS=OUT/'results.json'
@@ -44,7 +44,8 @@ def main():
     masses=sorted({r['mass_msun'] for r in grid['results']});inputs={str(gp.relative_to(ROOT)):digest(gp)}
     weights={}
     for case in ('mm_hd','vro_so'):
-        p=ROOT/f'output/forecasts/completion_snr/weights-{signature}-{case}.npz';inputs[str(p.relative_to(ROOT))]=digest(p)
+        # The snr_grid survey weights use the same 50 model redshifts.
+        p=CACHE/f'weights-{signature}-{case}.npz';inputs[str(p.relative_to(ROOT))]=digest(p)
         with np.load(p) as d:weights[case]=dict(z=d['z'],mask=d['mask'],kmean=d['kmean'],short={'cmb':d['short']},long={'external_bg':d['long_external'],'hod_beta_g':d['long_hod']})
     def path(m):return OUT/f'mass-{m:.8g}.json'
     def valid(m):

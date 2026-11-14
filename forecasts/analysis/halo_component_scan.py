@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from core.survey_inputs import FORECAST_REDSHIFT_RANGE
+
 from forecasts.survey.aso_goal_forecasts import save, shared_galaxy_kernels
 from forecasts.analysis.fisher_gas_forecast import amplitude_forecast, nuisance_templates, quadrature_weights
 from forecasts.analysis.halo_component_snr import split_forecast
@@ -123,7 +125,7 @@ def main():
         model_grid=dict(C=2, alpha=2.3, log10_tq_yr=list(range(4, 9)),
                         grid_models=35, additional_fiducial_mass_msun=3.5e12),
         photoz=headline['photoz'], foregrounds=headline['foregrounds'], rsd=headline['rsd'],
-        redshift_support=[2, 5], k_range_mpc=[.01, 3],
+        redshift_support=list(FORECAST_REDSHIFT_RANGE), k_range_mpc=[.01, 3],
         definitions=dict(
             conditional='Bubble component amplitude with ordinary gas and the other bubble amplitude fixed.',
             joint='Both bubble amplitudes fit independently, with ordinary gas fixed.',

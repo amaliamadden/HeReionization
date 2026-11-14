@@ -13,6 +13,12 @@ from core.cosmology import LITTLE_H
 from core.my_units import Mpc
 
 
+# Both surveys forecast over the same redshifts. The Rubin dropout samples
+# carry no galaxies below z~2.5, and the first bubble-model redshift node above
+# 2.5 is 2.557, so the shared range starts at z=2.6.
+FORECAST_REDSHIFT_RANGE = (2.6, 5.0)
+
+
 MEGAMAPPER_SOURCE = {
     "citation": "Chen et al., arXiv:1810.00911, Table 1 and Section 2.2",
     "url": "https://arxiv.org/pdf/1810.00911#page=6",
@@ -52,6 +58,46 @@ RUBIN_SOURCE = {
 RUBIN_REDSHIFTS = (2.0, 3.0, 4.0, 5.0)
 RUBIN_LOG10_NGAL_H3 = (-2.06, -3.15, -2.45, -3.00)
 RUBIN_BIAS = (2.277410548513136, 4.0, 3.2, 5.4)
+
+
+RUBIN_LSST_SOURCE = {
+    "citation": ("Crenshaw et al. (2025), arXiv:2503.06016, Sec. IV and Table 3; "
+                 "lbg_tools v1.7.0, https://github.com/jfcrenshaw/lbg_tools"),
+    "url": "https://arxiv.org/abs/2503.06016",
+    "selection": ("LSST Year-10 u-, g- and r-dropout Lyman-break galaxies in the "
+                  "deepest 75% of the wide-fast-deep footprint"),
+    "redshift_range": (2.5, 5.0),
+    "fsky": 0.32,
+    "tabulated_density_unit": "1e-4 Mpc^-3",
+    "construction": (
+        "lbg_tools TomographicBin n(z) per dropout band, with the Year-10 cuts of "
+        "Crenshaw Eq. 21 and median detection-band depths; each band normalized "
+        "to its Table 3 WFD density, summed, divided by dV/dz in the project "
+        "cosmology, and sampled every 0.25 in redshift"
+    ),
+    "interpolation": "Linear in density between nodes; bias from the density-matched HOD",
+    "caveat": (
+        "Low-redshift interlopers are omitted. Overlapping dropout samples are "
+        "summed, which can double count near z=3.3 and 4.5. The tabulated bias "
+        "is the HOD large-scale bias at each node and is diagnostic only; it "
+        "rises at the incomplete window edges. Photo-z scatter is set separately."
+    ),
+}
+RUBIN_LSST_REDSHIFTS = (2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75, 5.0)
+RUBIN_LSST_NGAL_1E4 = (0.330, 1.12, 5.27, 4.47, 9.40, 6.05, 3.90, 1.65, 0.399, 0.375, 0.194)
+RUBIN_LSST_HOD_BIAS = (4.39, 4.08, 3.54, 3.75, 3.54, 3.87, 4.23, 4.87, 5.89, 6.10, 6.68)
+
+
+def rubin_lsst_source_inputs():
+    """Return the Crenshaw et al. Year-10 dropout nodes in natural units.
+
+    Densities are tabulated in physical-h comoving 1e-4 Mpc^-3 (no little h).
+    The bias column reproduces the density-matched HOD and is not an input
+    to forecasts that use the HOD kernel on all scales.
+    """
+    return (np.asarray(RUBIN_LSST_REDSHIFTS, dtype=float),
+            np.asarray(RUBIN_LSST_NGAL_1E4) * 1e-4 / Mpc**3,
+            np.asarray(RUBIN_LSST_HOD_BIAS, dtype=float))
 
 
 def megamapper_source_inputs():

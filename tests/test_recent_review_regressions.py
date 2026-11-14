@@ -22,10 +22,11 @@ def test_snr_constructor_and_cache_share_the_sed_slope(tmp_path, monkeypatch):
                  and 'from forecasts.snr.snr_grid import' in ''.join(cell.get('source', []))), None)
     assert cell is not None, 'The paper SNR calculation must use forecasts.snr.snr_grid'
     tree = ast.parse(''.join(cell['source']))
+    # The notebook either recomputes the grid or reads its saved, checked results.
     grid_names = {alias.asname or alias.name
                   for node in ast.walk(tree)
                   if isinstance(node, ast.ImportFrom) and node.module == 'forecasts.snr.snr_grid'
-                  for alias in node.names if alias.name == 'run_grid'}
+                  for alias in node.names if alias.name in ('run_grid', 'notebook_values')}
     assert any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                and node.func.id in grid_names for node in ast.walk(tree))
 

@@ -1,6 +1,4 @@
 """Reweight cached paper bandpowers for a new instrument model."""
-import json
-
 import numpy as np
 
 from forecasts.common.io_utils import read_json, read_npz
@@ -18,9 +16,10 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
     from core.surveyclass import VRO, megamapper
     from scipy.interpolate import interp1d
     from core.cmb_foregrounds import LEGACY_FOREGROUND_RTOL, instruments
-    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
+    from forecasts.common.bandpower_utils import combine_bandpowers, interval_slices, redshift_grid
     from core.gasprofile import cached_gas_spectra
     from forecasts.figures import aso_goal_figures
+    from forecasts.analysis.halo_history_scan import verified_history_report
 
     base = ROOT / "output/forecasts/aso_goal_forecasts"
     old = read_json(BASE / "bands.json")
@@ -29,11 +28,8 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
     _, nodes, centers, indices = redshift_grid(grids)
     _, bins, _ = ksz._build_short_mode_grid(0.15 / Mpc, 1.2 / Mpc, 24, 30)
     kc = np.exp(np.mean(np.log(bins), axis=1))
-    # Reuse the exact historical model coefficients instead of recalculating
-    # the model with qlf_functions.py, which changed after these caches.
-    histories = json.loads(
-        (ROOT / "output/forecasts/halo_component_snr/history_scan_results.json").read_text()
-    )
+    # The coefficients and input spectra must come from the same current model.
+    histories = verified_history_report()
     coeff = {}
     for alpha in (2.0, 2.3):
         row = next(
@@ -75,7 +71,7 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
         signals = {}
         for alpha, profile in [(2.3, "tanh"), (2.3, "top_hat"), (2.0, "tanh")]:
             signals[alpha, profile] = read_npz(base / f"{parent}_signal_{alpha}_{profile}.npz")
-        gas = cached_gas_spectra(kc, centers[10:20][::-1], survey)
+        gas = cached_gas_spectra(kc, centers[interval_slices(grids)[1]][::-1], survey)
 
         def calculate(cmb, smith=True):
             joint = integral(nodes, bins, cov, cmb, scatter=scatter, smith=smith)
@@ -102,9 +98,9 @@ def bands(previous, output_dir, cmb_for_case, verification=None):
             )
             return result, sweep
 
-        # Verify the reconstruction against the exact existing forecast before
-        # changing the RSD prescription; no model changes are silently mixed in.
-        check, check_sweep = calculate(instruments()[name], smith=False)
+        # Verify the reconstruction against the regenerated foreground forecast
+        # (same RSD treatment) before switching instruments.
+        check, check_sweep = calculate(instruments()[name])
         existing = read_npz(BASE / f"bands_{name}.npz")
         for field in (
             "one",

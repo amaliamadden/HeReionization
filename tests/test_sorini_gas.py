@@ -35,8 +35,9 @@ def test_sorini_low_k_limit_keeps_original_mass_window_and_halo_monopole():
     _, linear = Power_Spectra().lin_spec(z, k[0], k[-1], n=len(k))
     assert one_limit > 0
     assert 0 < electron_kernel < 1
-    # The existing 500-node NFW radial quadrature normalizes to about 1e-5.
-    np.testing.assert_allclose(result['one'], one_limit, rtol=2e-5)
+    # The existing 500-node NFW radial quadrature normalizes to about 1e-5,
+    # growing toward low-mass halos: 7e-6 at log10 m*_thr=10.7, 3.4e-5 at 9.6.
+    np.testing.assert_allclose(result['one'], one_limit, rtol=5e-5)
     np.testing.assert_allclose(result['two']/linear, galaxy_kernel*electron_kernel, rtol=2e-5)
     np.testing.assert_array_equal(result['total'], result['one']+result['two'])
 

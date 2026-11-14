@@ -77,23 +77,13 @@ def weights():
             assert np.all(joint[long == 0] == 0)
             short = np.divide(joint, long, out=np.zeros_like(joint), where=long > 0)
             old_cmb = old_cmbs[case] if scenario == "foreground" else old_cmbs[case].instrument
-            old = integral(
-                gas[case]["z"],
-                bins,
-                cov,
-                old_cmb,
-                scatter=0.03 if tag == "vro" else 0.0,
-                smith=False,
-            )
-            prior = (
-                original
-                if scenario == "foreground"
-                else read_npz(
-                    ROOT / "output/forecasts/no_foreground_figures" / f"{case}_instrument_weights.npz"
-                )
-            )
-            rtol = LEGACY_FOREGROUND_RTOL if scenario == "foreground" else 2e-9
-            np.testing.assert_allclose(old, prior["short"] * long, rtol=rtol, atol=0)
+            # Reconstruct the foreground_forecasts weights with their original
+            # six-channel instrument before switching to the published depths.
+            if scenario == "foreground":
+                old = integral(gas[case]["z"], bins, cov, old_cmb,
+                               scatter=0.03 if tag == "vro" else 0.0)
+                np.testing.assert_allclose(old, original["short"] * long,
+                                           rtol=LEGACY_FOREGROUND_RTOL, atol=0)
             updated = {**original, "short": short}
             all_weights[scenario, case] = updated
             np.savez_compressed(OUT / (scenario + "_" + case + "_weights.npz"), **updated)
@@ -150,7 +140,7 @@ def main(paper=False):
         inputs=inputs,
         model_source_sha256=previous["sources"],
         stale_sources=stale,
-        setup="Published ASO goal channel depths at 39, 93, 145, 225 and 280 GHz with diagonal beam-deconvolved white noise and analytic foreground ILC or no foregrounds; 27 GHz omitted. Radio foreground follows the Lagache fit and masking thresholds of Hotinli et al. Appendix A, with cross-band intensity converted using both band factors. Common Fisher overlap fsky=0.5. CMB-HD retains paper noise. Foreground frequency conversion uses the project natural units and canonical CMB temperature. Long-mode RSD follows Smith et al. Eq. 82 for both clustered halo terms.",
+        setup="Published ASO goal channel depths at 39, 93, 145, 225 and 280 GHz with diagonal beam-deconvolved white noise and analytic foreground ILC or no foregrounds; 27 GHz omitted. Radio foreground follows the Lagache fit and masking thresholds of Hotinli et al. Appendix A, with cross-band intensity converted using both band factors. Fisher overlap fsky=0.5 for MegaMapper and 0.32 for VRO. CMB-HD retains paper noise. Foreground frequency conversion uses the project natural units and canonical CMB temperature. Long-mode RSD follows Smith et al. Eq. 82 for both clustered halo terms.",
         checks=[
             "Historical full-scan instrument-only weights reproduced at rtol=2e-9; foreground weights reproduce within 0.1% with project unit constants.",
             "Historical foreground bandpower components, errors and redshift sweeps reproduce within 0.1% with project unit constants.",

@@ -39,6 +39,9 @@ def _array_cache_key(values):
 
 def _survey_cache_key(experiment):
     key = [type(experiment).__name__, float(getattr(experiment, "fsky", np.nan))]
+    # Forecast support changes which redshift rows a cached spectrum fills.
+    key.append(("forecast_range", float(getattr(experiment, "forecast_z_min", np.nan)),
+                float(getattr(experiment, "forecast_z_max", np.nan))))
     for attr in ("zarray", "ngarray", "bgarray", "mginterplist"):
         if hasattr(experiment, attr):
             arr = np.ascontiguousarray(np.atleast_1d(np.asarray(getattr(experiment, attr), dtype=float)))

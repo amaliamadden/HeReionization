@@ -17,6 +17,7 @@ import time
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
+from core.survey_inputs import FORECAST_REDSHIFT_RANGE
 CACHE = ROOT / 'output/cache/snr_grid_cache'
 OUTPUT = ROOT / 'output/forecasts/snr_grid_current.json'
 MASS_LABELS = (10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0)
@@ -221,7 +222,7 @@ def run_grid(workers=1, partition=None, partitions=1):
     output = OUTPUT if partition is None else OUTPUT.with_name(f'snr_grid_current_part{partition}.json')
     started = time.monotonic()
     report = dict(complete=False, source_sha256=provenance, source_signature=signature,
-                  survey_support=[2.0, 5.0], bias='Rubin: HOD on all scales; MegaMapper: external long-mode bias, HOD short-mode bias',
+                  survey_support=list(FORECAST_REDSHIFT_RANGE), bias='Rubin: HOD on all scales; MegaMapper: external long-mode bias, HOD short-mode bias',
                   nbins=NBINS, samples_per_short_bin=30, long_samples=50,
                   ordinary_gas='held fixed', photoz_and_rsd='omitted as in the existing forecast',
                   mass_file_labels=MASS_LABELS, parameter_triples=TRIPLES, results=rows,

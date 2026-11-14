@@ -3,7 +3,7 @@ import argparse
 import json
 import time
 import numpy as np
-from forecasts.snr.snr_grid import ROOT, ALLOWED, digest, source_provenance, source_key, save_json, LinearPowerCache
+from forecasts.snr.snr_grid import ROOT, CACHE, ALLOWED, digest, source_provenance, source_key, save_json, LinearPowerCache
 
 OUT = ROOT/'output/forecasts/allowed_tq6_snr'
 RESULTS = OUT/'results.json'
@@ -44,7 +44,8 @@ def main():
     inputs={str(grid_path.relative_to(ROOT)):digest(grid_path)}
     weights={}
     for case in ('mm_hd','vro_so'):
-        path=ROOT/f'output/forecasts/completion_snr/weights-{signature}-{case}.npz'
+        # The snr_grid survey weights use the same 50 model redshifts.
+        path=CACHE/f'weights-{signature}-{case}.npz'
         inputs[str(path.relative_to(ROOT))]=digest(path)
         with np.load(path) as d:
             weights[case]=dict(z=d['z'],mask=d['mask'],kmean=d['kmean'],short={'cmb':d['short']},

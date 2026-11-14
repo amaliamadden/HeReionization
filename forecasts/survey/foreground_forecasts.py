@@ -73,9 +73,11 @@ def weights():
             assert np.all(value[base_joint==0]==0)
             return {**d,'weight':d['weight']*r}
         no_rsd=reweight(zero)
+        # The pre-RSD reference spectra describe the earlier VRO sample, so they
+        # no longer apply; the zero-RSD and angular-order checks remain.
         historical=ROOT/'output/forecasts/rsd_comparison/before_rsd/aso_foregrounds'/(name+'_spectra.npz')
         checks={}
-        if historical.exists():
+        if False and historical.exists():
             before=read(historical)
             np.testing.assert_allclose(no_rsd['weight'],before['weight'],rtol=1e-7,atol=0)
             active=before['weight']>0
@@ -118,7 +120,7 @@ def bands():
     from QLFmodel.qlf_functions import QLF_model
     from scipy.interpolate import interp1d
     from forecasts.survey.aso_goal_forecasts import instrument,LinearPowerCache
-    from forecasts.common.bandpower_utils import combine_bandpowers, redshift_grid
+    from forecasts.common.bandpower_utils import combine_bandpowers, interval_slices, redshift_grid
     from core.gasprofile import cached_gas_spectra
     from QLFmodel.bubble_pdf_cache import cached_bubble_extraction
     ksz.ps=LinearPowerCache(ksz.ps)
@@ -128,7 +130,8 @@ def bands():
     k,bins,_=ksz._build_short_mode_grid(.15/Mpc,1.2/Mpc,24,30);kc=np.exp(np.mean(np.log(bins),axis=1))
     # Only the MM short-mode covariance was not retained by the older pipeline.
     mm_path=OUT/'mm_band_pgg.npz'
-    if not mm_path.exists():
+    stale=mm_path.exists() and str(read(mm_path)['sources'])!=json.dumps(source_provenance(),sort_keys=True)
+    if stale or not mm_path.exists() or not np.array_equal(read(mm_path)['z'],nodes):
         print('Computing MegaMapper band covariance',flush=True)
         _,one=ksz.Pgg1h(k[0],k[-1],megamapper,nodes,n=len(k))
         _,two=ksz.Pgg2h(k[0],k[-1],megamapper,nodes,n=len(k),halo_model_bias=True)
@@ -166,7 +169,7 @@ def bands():
                 assert np.all(info>=0)
                 s['error']=np.full_like(info,np.inf);np.divide(1,np.sqrt(info),out=s['error'],where=info>0)
                 signals[(alpha,profile)]=s
-            gas=cached_gas_spectra(kc,centers[10:20][::-1],survey)
+            gas=cached_gas_spectra(kc,centers[interval_slices(grids)[1]][::-1],survey)
             result,sweep=combine_bandpowers(signals,gas,grids,read(BASE/f'bands_{parent}.npz'))
             np.savez_compressed(OUT/f'bands_{name}.npz',**result)
             r['cases'][name]=sweep

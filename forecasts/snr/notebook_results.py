@@ -7,7 +7,11 @@ import numpy as np
 from forecasts.snr.snr_grid import ROOT, digest, source_provenance
 
 
-RESULTS = ROOT / 'output/forecasts/recombination_rerun'
+# The live forecast reports, each recording the sources it was computed with.
+REPORTS = {'grid': 'output/forecasts/snr_grid_current.json',
+           'allowed_tq6_snr': 'output/forecasts/allowed_tq6_snr/results.json',
+           'rounded_fiducial_snr': 'output/forecasts/rounded_fiducial_snr/results.json',
+           'fiducial_snr': 'output/forecasts/fiducial_snr/results.json'}
 ROW_COUNTS = {'grid': 70, 'allowed_tq6_snr': 42, 'rounded_fiducial_snr': 7,
               'fiducial_snr': 2}
 
@@ -17,11 +21,9 @@ def load_notebook_results(name):
     if name not in ROW_COUNTS:
         raise ValueError(f'Unknown notebook result: {name}')
 
-    sources = json.loads((RESULTS / 'scan/results.json').read_text())
-    if sources['current_model_source_sha256'] != source_provenance():
+    report = json.loads((ROOT / REPORTS[name]).read_text())
+    if report.get('source_sha256') != source_provenance():
         raise ValueError('Notebook results do not match the current physics code')
-
-    report = json.loads((RESULTS / f'notebook_{name}.json').read_text())
     if not report['complete'] or len(report['results']) != ROW_COUNTS[name]:
         raise ValueError(f'Incomplete notebook result: {name}')
 

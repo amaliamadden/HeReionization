@@ -36,7 +36,7 @@ def test_photon_rate_follows_the_stated_lusso_sed():
 
 @pytest.mark.parametrize("survey", [megamapper, VRO])
 def test_hod_reproduces_the_survey_density(survey):
-    z = np.array([4.2, 3.6, 3.05, 2.3])
+    z = np.array([4.2, 3.6, 3.05, 2.6])
     np.testing.assert_allclose(hod_number_density(z, survey), survey.ng(z), rtol=1e-4)
 
 

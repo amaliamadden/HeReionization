@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from core.survey_inputs import FORECAST_REDSHIFT_RANGE
+
 from forecasts.survey.aso_goal_forecasts import save, shared_galaxy_kernels
 from forecasts.analysis.fisher_gas_forecast import Z_EDGES, amplitude_forecast, nuisance_templates, quadrature_weights
 from forecasts.analysis.halo_component_scan import verified_scan_report
@@ -187,7 +189,7 @@ def main():
                         mass_msun=[m for _, m in MASS_LABELS], total_models=42,
                         reference_history=dict(alpha=2.3, C=2), completion_redshift_range=[2.5, 3.]),
         allowed_histories=histories, photoz=headline['photoz'], foregrounds=headline['foregrounds'],
-        rsd=headline['rsd'], redshift_support=[2, 5], k_range_mpc=[.01, 3],
+        rsd=headline['rsd'], redshift_support=list(FORECAST_REDSHIFT_RANGE), k_range_mpc=[.01, 3],
         definitions={**lifetime['definitions'],
             'history_span':'Six sampled (alpha,C) pairs satisfying 2.5<=z_end<=3; not a confidence interval.',
             'reference':'The same alpha=2.3,C=2,t_q=10^4 history as the lifetime scan.'},

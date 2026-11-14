@@ -329,6 +329,32 @@ def write_N_M_V_file(
 
 ### QLF BUBBLE MODEL ####
 
+# Fallback cap for tables whose automatic volume grid exceeds bubble_pdf's
+# default. Only Nb_tq_4_Me_10.0_C_5_alpha_2.0.csv needs it (2**24 bins).
+EXTENDED_GRID_MAX_NV = 2**24
+
+
+def _extract_with_grid_fallback(data_file, dV, nV):
+    """Extract the bubble PDF, raising the volume-grid cap only when required.
+
+    Other tables keep the same automatic grid, because the cap only decides
+    whether the chooser gives up. The standard grid always fails for a table
+    that needs the fallback, so a bubble-cache entry for it can only hold the
+    extended result.
+    """
+    try:
+        return bubble_pdf.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
+    except ValueError as error:
+        if dV is not None or nV is not None or "beyond the supported" not in str(error):
+            raise
+    default = bubble_pdf.GRID_MAX_NV
+    bubble_pdf.GRID_MAX_NV = max(default, EXTENDED_GRID_MAX_NV)
+    try:
+        return bubble_pdf.extract_bubble_pdf(data_file, dV=dV, nV=nV, verbose=False)
+    finally:
+        bubble_pdf.GRID_MAX_NV = default
+
+
 class QLF_model:
     @property
     def xe(self):
@@ -356,8 +382,7 @@ class QLF_model:
         # the resulting PDF is checked against explicit truncation, aliasing
         # and mean-volume error tolerances in bubble_pdf.
         (self.Me, self.z, self.C, self.x_HeIII,
-         self.V_edges, self.V_values, self.PV0) = bubble_pdf.extract_bubble_pdf(
-            data_file, dV=dV, nV=nV, verbose=False)
+         self.V_edges, self.V_values, self.PV0) = _extract_with_grid_fallback(data_file, dV, nV)
         self.redshift_signatures = redshift_axis_signatures(
             self.z,
             convention="earliest_first",

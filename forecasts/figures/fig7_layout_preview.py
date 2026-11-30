@@ -3,8 +3,11 @@
 Run with MPLBACKEND=Agg python -m forecasts.figures.fig7_layout_preview.
 Add --legend-preview for individual axes and upper-right legends inside
 the left panels, with extra x- and y-axis space.
+Add --separate-components to draw gas and reionization as individual curves
+in the right panels, with the total shown only as bandpowers.
 Add --paper to copy the approved legend layout into the manuscript.
-Without --paper, only preview artifacts under output/pdf are written.
+Without --paper, only preview artifacts under output/pdf (or --output-dir)
+are written.
 """
 import argparse
 from datetime import datetime, timezone
@@ -28,7 +31,7 @@ OUTPUT = ROOT / "output/pdf/figure7_layout_preview"
 CASES = (("vro_aso", "VRO / ASO"),
          ("mm_aso", "MegaMapper / ASO"),
          ("mm_hd", "MegaMapper / CMB-HD"))
-BLUE, RED, GREEN, GRAY = "#4053d3", "#b51d14", "#008a46", "0.43"
+BLUE, RED, GREEN, GRAY, BLACK = "#4053d3", "#b51d14", "#008a46", "0.43", "0.15"
 CURVE_WIDTHS = {BLUE: 0.8, RED: 0.8, GREEN: 1.3, GRAY: 1.05}
 
 
@@ -36,9 +39,11 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main(legend_preview=False, paper=False):
-    legend_preview = legend_preview or paper
-    output = OUTPUT.with_name("figure7_legend_preview") if legend_preview else OUTPUT
+def main(legend_preview=False, paper=False, separate=False, output_dir=None):
+    legend_preview = legend_preview or paper or separate
+    name = ("figure7_separate_preview" if separate else
+            "figure7_legend_preview" if legend_preview else OUTPUT.name)
+    output = (Path(output_dir) if output_dir else OUTPUT.parent) / name
     inputs = [DATA / "bands.json", *(DATA / f"bands_{case}.npz" for case, _ in CASES)]
     original_inputs = {str(path.relative_to(ROOT)): digest(path) for path in inputs}
     manuscript_files = [ROOT / "paper/draft new.tex", ROOT / "paper/compiled_paper.pdf",
@@ -84,30 +89,36 @@ def main(legend_preview=False, paper=False):
                 curves = ((reion, BLUE, "-"), (one, GREEN, ":"),
                           (two, RED, "--"), (d["fine_top"] / Mpc**3, GRAY, "-"))
                 band, reference = band_reion, reion
+            elif separate:
+                # Components as curves; the measured total only as bandpowers.
+                scale_name, scale_options = "symlog", {"linthresh": 10}
+                curves = ((reion, BLUE, "-"), (gas, RED, "--"))
+                band, reference = band_gas + band_reion, gas + reion
             else:
                 scale_name, scale_options = "log", {}
                 curves = ((gas + reion, BLUE, "-"), (gas, RED, "--"))
                 band, reference = band_gas + band_reion, gas + reion
+            split = separate and column == 1
 
             # Preserve the current model-matched marker positions and bin edges.
             centers = model_matched_bin_centers(
                 edges, k, reference, band,
                 power_transform=scale_factory(scale_name, ax.yaxis, **scale_options).get_transform().transform)
             valid = ~np.isposinf(errors)
-            ax.errorbar(centers[valid], band[valid], yerr=errors[valid],
-                        xerr=np.vstack((centers - edges[:-1], edges[1:] - centers))[:, valid],
-                        fmt="o", color=BLUE, markersize=2.7, capsize=0,
-                        elinewidth=0.65, zorder=3)
+            points = ax.errorbar(centers[valid], band[valid], yerr=errors[valid],
+                                 xerr=np.vstack((centers - edges[:-1], edges[1:] - centers))[:, valid],
+                                 fmt="o", color=BLACK if split else BLUE, markersize=2.7,
+                                 capsize=0, elinewidth=0.65, zorder=3)
             curve_handles[row, column] = [
                 ax.plot(k, values, color=color, linestyle=style,
                         linewidth=CURVE_WIDTHS[color])[0]
                 for values, color, style in curves]
             # Match the manuscript renderer's autoscaling order.
             ax.set_yscale(scale_name, **scale_options)
-            if column == 0:
+            if column == 0 or split:
                 ax.axhline(0, color="0.55", linewidth=0.45, zorder=0)
-            if column == 1:
-                ticks = [50, 100, 200, 400] if case == "vro_aso" else [100, 200, 300, 400]
+            if column == 1 and not split:
+                ticks = [50, 100, 200, 500, 1000] if case == "vro_aso" else [100, 200, 500, 1000, 2000]
                 ax.yaxis.set_major_locator(FixedLocator(ticks))
                 ax.yaxis.set_major_formatter(LogFormatterSciNotation(
                     labelOnlyBase=False, minor_thresholds=(np.inf, np.inf)))
@@ -124,7 +135,18 @@ def main(legend_preview=False, paper=False):
                 ax.set_title(survey, fontsize=9, pad=5)
                 ax.set_xlabel(r"$k$ [Mpc$^{-1}$]", fontsize=9, labelpad=2)
                 ax.set_ylabel(r"$P_{ge}$ [Mpc$^3$]", fontsize=9, labelpad=2)
-                if column == 0:
+                if split:
+                    low, high = ax.get_ylim()
+                    ax.set_ylim(low, high * 4)
+                    ax.set_xlim(0.14, 1.8)
+                    ax.set_xticks([0.2, 0.3, 0.4, 0.6, 0.8, 1.0, 1.5],
+                                  labels=["0.2", "0.3", "0.4", "0.6", "0.8", "1.0", "1.5"])
+                    ax.legend([curve_handles[row, column][1], curve_handles[row, column][0], points],
+                              ["gas", "reionization", "gas + reionization"],
+                              loc="upper right", fontsize=8,
+                              handlelength=1.4, handletextpad=0.5,
+                              labelspacing=0.25, borderpad=0.4, framealpha=0.95)
+                elif column == 0:
                     low, high = ax.get_ylim()
                     ax.set_ylim(low, high * 2)
                     ax.set_xlim(0.14, 1.8)
@@ -173,6 +195,8 @@ def main(legend_preview=False, paper=False):
         "model_line_width_pt": {"blue": CURVE_WIDTHS[BLUE], "red": CURVE_WIDTHS[RED],
                                 "green": CURVE_WIDTHS[GREEN], "gray": CURVE_WIDTHS[GRAY]},
         "curve_colors": {"blue": BLUE, "red": RED, "green": GREEN, "gray": GRAY},
+        "right_panels": ("Gas and reionization curves drawn individually on a symlog axis; total shown as bandpowers."
+                         if separate else "Gas + reionization and gas-only curves on a log axis."),
         "layout": ("Individual axes and titles; legends in each left panel's upper-right corner, with x maximum 1.8 and doubled upper y limits. Right panels retain their original limits and legends."
                    if legend_preview else
                    "Three rows, two columns; shared x axis; bottom ticks and one x label; no legends; survey labels at left."),
@@ -184,6 +208,9 @@ def main(legend_preview=False, paper=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--legend-preview", action="store_true")
+    parser.add_argument("--separate-components", action="store_true")
     parser.add_argument("--paper", action="store_true")
+    parser.add_argument("--output-dir")
     args = parser.parse_args()
-    main(legend_preview=args.legend_preview, paper=args.paper)
+    main(legend_preview=args.legend_preview, paper=args.paper,
+         separate=args.separate_components, output_dir=args.output_dir)

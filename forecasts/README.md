@@ -65,3 +65,22 @@ The first writes forecast and bandpower plots to `output/forecasts/simple_noise_
 The main entry points are `paper/simple_noise_forecast.py` for the paper forecast, `snr/snr_grid.py` for the notebook's signal-to-noise grid, and `figures/compact_snr_figures.py` for the compact plots. The other files support these calculations or explore particular survey and model choices.
 
 The physics and units are in `core/`; the quasar and bubble models are in `QLFmodel/`.
+
+## FLAMINGO galaxy--matter supplement
+
+With the original local handoff in `output/forecasts/flamingo_handoff/`, run:
+
+```sh
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
+    python -m forecasts.paper.export_flamingo_pgm
+python output/forecasts/flamingo_pgm/example.py
+```
+
+This creates `output/forecasts/flamingo_pgm.zip` with MegaMapper and VRO
+galaxy--matter spectra on the exact original 30 by 56 grid. Each table
+contains total, one-halo and two-halo power in comoving Mpc³. The NFW model
+uses the existing density-matched galaxy HODs and includes the unresolved
+low-mass contribution to the matter two-halo kernel. The bundle documents
+the normalization and limitations, and includes a NumPy loader. These are
+analytic predictions for comparison with FLAMINGO. The exporter verifies
+the original source hashes and leaves the original handoff unchanged.

@@ -483,7 +483,12 @@ def Pge1h(kmin, kmax, experiment, zarray, n=100):
 
 def Pge2h(kmin, kmax, experiment, zarray, n=100):
     """
-    2-halo term with the dedicated P_ge halo-mass window applied.
+    2-halo term, beta_g(k) * beta_e(k) * P_lin(k).
+
+    ``beta_g`` is the galaxy kernel of ``kszfunctions.beta_g``.  ``beta_e``
+    integrates the Sorini profiles over the P_ge halo-mass window and assigns
+    the remaining bias-weighted electrons the profile of the lowest-mass halo
+    in the window (Mead et al. 2020, Eq. A.8), so that beta_e(k -> 0) = 1.
     """
 
     zarray = np.atleast_1d(np.asarray(zarray, dtype=float))
@@ -512,7 +517,8 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
         stellar_mass_threshold=thresholds,
     )
 
-    integral_g = []
+    # Galaxy term: the same kernel as the reionization spectra, over all halos.
+    integral_g = beta_g(zarray, kspace, experiment)
     integral_e = []
 
     for i, z in enumerate(zarray):
@@ -524,24 +530,17 @@ def Pge2h(kmin, kmax, experiment, zarray, n=100):
 
         if m_slice.size < 2:
             # not enough points to integrate -> zeros
-            integral_g.append(np.zeros_like(kspace))
             integral_e.append(np.zeros_like(kspace))
             continue
 
-        dndm_slice = dndm[i, eligible]
-        bias_slice = bias[i, eligible]
-
-        # Galaxy term
-        U_g = NFW_FT(kspace, m_slice, z)[0]
-        integrand_g = dndm_slice[:, np.newaxis] * bias_slice[:, np.newaxis] * galaxy_occupation(m_slice, z, thresholds[i], U_g) / ng[i]
-        integral_g.append(simpson(y=integrand_g, x=m_slice, axis=0))
-
         # Electron/gas term
         u_e = fourier_transform_gas_profile(kspace, m200[eligible], z)
-        integrand_e = dndm_slice[:, np.newaxis] * bias_slice[:, np.newaxis] * m_slice[:, np.newaxis] * u_e / (OmegaM * RhoCrit)
-        integral_e.append(simpson(y=integrand_e, x=m_slice, axis=0))
+        weight_e = dndm[i, eligible] * bias[i, eligible] * m_slice / (OmegaM * RhoCrit)
+        resolved = simpson(y=weight_e[:, np.newaxis] * u_e, x=m_slice, axis=0)
+        # Electrons outside the mass window follow the lowest-mass profile.
+        missing = 1.0 - simpson(y=weight_e, x=m_slice)
+        integral_e.append(resolved + missing * u_e[0])
 
-    integral_g = np.array(integral_g)
     integral_e = np.array(integral_e)
 
     Pge2h_result = P_lin * integral_g * integral_e

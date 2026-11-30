@@ -11,11 +11,11 @@ def test_top_hat_matches_real_space_volume_integral():
         assert W(x, 1) == pytest.approx(expected, rel=1e-10, abs=1e-13)
 
 
-def test_sorini_low_k_limit_keeps_original_mass_window_and_halo_monopole():
+def test_sorini_low_k_limit_keeps_one_halo_window_and_completes_electron_kernel():
     from core.my_units import Mpc, OmegaM, RhoCrit
     from core.hmf_wrapper import _mass_array, mass_function_interp
     from core.gasprofile import m200c_from_mvir, mass_mask_pge
-    from core.kszfunctions import galaxy_occupation, halo_bias
+    from core.kszfunctions import beta_g, galaxy_occupation, halo_bias
     from core.surveyclass import VRO
     from core.camb_wrapper import Power_Spectra
 
@@ -30,7 +30,6 @@ def test_sorini_low_k_limit_keeps_original_mass_window_and_halo_monopole():
     occupation = galaxy_occupation(mass, z[0], VRO.log10_mstellar_thr(z[0]))
     weight = mass/(OmegaM*RhoCrit)
     one_limit = simpson(dn*occupation*weight/ng, x=mass)
-    galaxy_kernel = simpson(dn*bias*occupation/ng, x=mass)
     electron_kernel = simpson(dn*bias*weight, x=mass)
     _, linear = Power_Spectra().lin_spec(z, k[0], k[-1], n=len(k))
     assert one_limit > 0
@@ -38,7 +37,8 @@ def test_sorini_low_k_limit_keeps_original_mass_window_and_halo_monopole():
     # The existing 500-node NFW radial quadrature normalizes to about 1e-5,
     # growing toward low-mass halos: 7e-6 at log10 m*_thr=10.7, 3.4e-5 at 9.6.
     np.testing.assert_allclose(result['one'], one_limit, rtol=5e-5)
-    np.testing.assert_allclose(result['two']/linear, galaxy_kernel*electron_kernel, rtol=2e-5)
+    # Electrons outside the mass window complete the kernel: beta_e(k -> 0) = 1.
+    np.testing.assert_allclose(result['two']/linear, beta_g(z, k, VRO), rtol=1e-9)
     np.testing.assert_array_equal(result['total'], result['one']+result['two'])
 
 

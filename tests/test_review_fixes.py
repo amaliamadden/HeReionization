@@ -49,13 +49,13 @@ def test_halo_model_bias_matches_megamapper_table():
 
 
 def test_undersized_volume_grid_is_rejected_rather_than_aliased():
-    data_file = "QLFmodel/data_files/Nb_tq_7_Me_12.5_C_3.csv"
+    data_file = "QLFmodel/data_files/Nb_tq_7_Me_12.5_C_2_alpha_2.3.csv"
     with pytest.raises(ValueError, match="volume grid|aliased"):
         QLF_model(data_file, dV=0.1, nV=10**4, bubble_profile="top_hat")
 
 
 def test_automatic_grid_preserves_the_bubble_volume():
-    model = QLF_model("QLFmodel/data_files/Nb_tq_7_Me_12.5_C_3.csv", bubble_profile="top_hat")
+    model = QLF_model("QLFmodel/data_files/Nb_tq_7_Me_12.5_C_2_alpha_2.3.csv", bubble_profile="top_hat")
     active = (model.x_HeIII > 0.05) & (model.x_HeIII < 1)
     # The Poisson covering depth tracks -ln(1 - x) up to the model's
     # micro/global-history difference, instead of falling ~30x short.
@@ -66,7 +66,7 @@ def test_automatic_grid_preserves_the_bubble_volume():
 
 
 def test_quasar_host_threshold_is_exact():
-    model = QLF_model("QLFmodel/data_files/Nb_tq_4_Me_11.5_C_5.csv", bubble_profile="top_hat")
+    model = QLF_model("QLFmodel/data_files/Nb_tq_4_Me_11.5_C_5_alpha_1.7.csv", bubble_profile="top_hat")
     assert model.Me == pytest.approx(5e11 * MSolar)
     expected = [quad(lambda lnm: np.interp(lnm, np.log(model.m), row * model.m),
                      np.log(model.Me), np.log(model.m[-1]), limit=400)[0]

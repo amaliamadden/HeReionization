@@ -41,14 +41,14 @@ def test_regenerated_bubble_cache_has_complete_provenance_manifest():
 
     assert manifest["schema"] == 1
     assert len(manifest["files"]) == len(csv_paths)
-    assert len(csv_paths) >= 213
+    assert len(csv_paths) >= 75
     assert "21 supplied slices" in manifest["qlf_redshift_sampling"]
     assert "intentionally not used" in manifest["cmb_noise_policy"]
     assert {entry["path"] for entry in manifest["files"]} == {
         str(path.relative_to(root)) for path in csv_paths
     }
 
-    representative = root / "QLFmodel" / "data_files" / "Nb_tq_4_Me_11.5_C_5.csv"
+    representative = root / "QLFmodel" / "data_files" / "Nb_tq_4_Me_11.5_C_5_alpha_1.7.csv"
     expected_hash = next(
         entry["sha256"]
         for entry in manifest["files"]

@@ -45,6 +45,10 @@ def pge():
             right=any(prefix in str(path) for prefix in ('pge_z_','pge_reion_'))
             fig.axes[0].text(.97 if right else .03,.03,r'$\sigma_z=0.03(1+z)$',transform=fig.axes[0].transAxes,
                 va='bottom',ha='right' if right else 'left',fontsize=15,bbox=dict(facecolor='white',edgecolor='none',alpha=.85,pad=2))
+        if os.path.basename(filename).startswith('pge_z_'):
+            # Automatic ticks depend on the axis width, which varies with the
+            # y labels; fix them so every redshift panel has the same x axis.
+            fig.axes[0].set_xticks(np.arange(2.,5.01,.5))
         original(fig,path,**kw);fig.savefig(str(path).replace('.pdf','.png'),dpi=150)
     ns['save_paper_figure']=save_preview
     original_plot=ns['plot_Pge_errorbar']

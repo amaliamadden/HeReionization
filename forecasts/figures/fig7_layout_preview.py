@@ -1,5 +1,6 @@
 """Render Figure 7 and layout previews using saved bandpowers.
 
+The left panels show reionization alone and the right panels gas alone.
 Run with MPLBACKEND=Agg python -m forecasts.figures.fig7_layout_preview.
 Add --legend-preview for individual axes and upper-right legends inside
 the left panels, with extra x- and y-axis space.
@@ -88,16 +89,18 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
                 scale_name, scale_options = "symlog", {"linthresh": 10}
                 curves = ((reion, BLUE, "-"), (one, GREEN, ":"),
                           (two, RED, "--"), (d["fine_top"] / Mpc**3, GRAY, "-"))
-                band, reference = band_reion, reion
+                band, reference, point_color = band_reion, reion, BLUE
             elif separate:
                 # Components as curves; the measured total only as bandpowers.
                 scale_name, scale_options = "symlog", {"linthresh": 10}
                 curves = ((reion, BLUE, "-"), (gas, RED, "--"))
-                band, reference = band_gas + band_reion, gas + reion
+                band, reference, point_color = band_gas + band_reion, gas + reion, BLACK
             else:
+                # Gas alone: the same forecast errors apply, as they do not
+                # depend on the fiducial spectrum.
                 scale_name, scale_options = "log", {}
-                curves = ((gas + reion, BLUE, "-"), (gas, RED, "--"))
-                band, reference = band_gas + band_reion, gas + reion
+                curves = ((gas, RED, "-"),)
+                band, reference, point_color = band_gas, gas, RED
             split = separate and column == 1
 
             # Preserve the current model-matched marker positions and bin edges.
@@ -107,7 +110,7 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
             valid = ~np.isposinf(errors)
             points = ax.errorbar(centers[valid], band[valid], yerr=errors[valid],
                                  xerr=np.vstack((centers - edges[:-1], edges[1:] - centers))[:, valid],
-                                 fmt="o", color=BLACK if split else BLUE, markersize=2.7,
+                                 fmt="o", color=point_color, markersize=2.7,
                                  capsize=0, elinewidth=0.65, zorder=3)
             curve_handles[row, column] = [
                 ax.plot(k, values, color=color, linestyle=style,
@@ -134,7 +137,9 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
             if legend_preview:
                 ax.set_title(survey, fontsize=9, pad=5)
                 ax.set_xlabel(r"$k$ [Mpc$^{-1}$]", fontsize=9, labelpad=2)
-                ax.set_ylabel(r"$P_{ge}$ [Mpc$^3$]", fontsize=9, labelpad=2)
+                quantity = (r"P_{ge}" if split else
+                            r"P_{ge}^{\rm reion}" if column == 0 else r"P_{ge}^{\rm gas}")
+                ax.set_ylabel(rf"${quantity}$ [Mpc$^3$]", fontsize=9, labelpad=2)
                 if split:
                     low, high = ax.get_ylim()
                     ax.set_ylim(low, high * 4)
@@ -158,8 +163,7 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
                               handlelength=1.4, handletextpad=0.5,
                               labelspacing=0.25, borderpad=0.4, framealpha=0.95)
                 else:
-                    ax.legend(curve_handles[row, column],
-                              ["gas + reionization", "gas only"],
+                    ax.legend(curve_handles[row, column], ["gas only"],
                               loc="upper right", fontsize=8,
                               handlelength=1.4, handletextpad=0.5,
                               labelspacing=0.25, borderpad=0.4, framealpha=0.95)
@@ -171,7 +175,7 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
 
     if not legend_preview:
         axes[0, 0].set_title("Reionization only", pad=8)
-        axes[0, 1].set_title("Gas + reionization", pad=8)
+        axes[0, 1].set_title("Gas only", pad=8)
         fig.text(0.02, 0.515, r"$P_{ge}$ [Mpc$^3$]", rotation=90,
                  ha="center", va="center", fontsize=10)
         fig.text(0.5825, 0.018, r"$k$ [Mpc$^{-1}$]", ha="center", va="bottom", fontsize=10)
@@ -196,8 +200,8 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
                                 "green": CURVE_WIDTHS[GREEN], "gray": CURVE_WIDTHS[GRAY]},
         "curve_colors": {"blue": BLUE, "red": RED, "green": GREEN, "gray": GRAY},
         "right_panels": ("Gas and reionization curves drawn individually on a symlog axis; total shown as bandpowers."
-                         if separate else "Gas + reionization and gas-only curves on a log axis."),
-        "layout": ("Individual axes and titles; legends in each left panel's upper-right corner, with x maximum 1.8 and doubled upper y limits. Right panels retain their original limits and legends."
+                         if separate else "Gas-only curve and bandpowers on a log axis."),
+        "layout": ("Individual axes and titles; legends in each left panel's upper-right corner, with x maximum 1.8 and doubled upper y limits. Right panels retain their original limits."
                    if legend_preview else
                    "Three rows, two columns; shared x axis; bottom ticks and one x label; no legends; survey labels at left."),
         "visual_review": "pending",

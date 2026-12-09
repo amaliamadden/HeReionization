@@ -11,17 +11,40 @@ Earlier saved forecasts are in `output/forecasts/recombination_rerun/`:
 - `scan/figures/` contains the full signal-to-noise scans.
 - `notebook_figures/` contains figures from the notebooks.
 
-With the compatible local inputs described below, regenerate the paper's
-foreground-free bandpower and SNR figures with:
+The current paper adopts an episodic lifetime of **10^5 yr**, retains 10^4 yr
+in the lifetime scan, and compares the main curves with 10^6 yr. With the
+compatible local inputs described below, regenerate the benchmark and figures:
 
 ```sh
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
+    python -m forecasts.paper.lifetime_benchmark
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
+    python -m forecasts.paper.benchmark_bubble_figures
 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \
     python -m forecasts.paper.foreground_free_figures
 ```
 
-This writes bandpower data to `output/forecasts/foreground_free_paper/` and
-copies figures into `paper/figures/`. It reuses the saved recomputed bubble
-spectra and four-survey amplitude scans.
+The benchmark calculation writes new history tables, spectra, and all four
+survey forecasts to `output/forecasts/fiducial_tq5/`. It reuses the seven
+validated 10^5-yr lifetime models and computes the other 35 history models,
+checking that their ionization histories and kSZ coefficients are unchanged.
+The original scans and their 10^4-yr cache identities remain as provenance
+and regression references. They are not the current paper benchmark.
+
+The bubble-figure driver regenerates Figures 2(b), 4, and 5 from selected
+notebook cells and records partial execution explicitly. The final command
+writes bandpower data to `output/forecasts/foreground_free_paper/` and copies
+Figures 7, 8, and 9 into `paper/figures/`. Noise weights and ordinary-gas
+templates are unchanged. Figure 9 uses the new 10^5-yr history scan.
+
+Compile from `paper/` using a job name without spaces, so REVTeX's generated
+notes bibliography can be read by BibTeX:
+
+```sh
+latexmk -pdf -jobname=compiled_paper -outdir=tmp/fiducial_tq5_build \
+    -interaction=nonstopmode -halt-on-error 'draft new.tex'
+cp tmp/fiducial_tq5_build/compiled_paper.pdf compiled_paper.pdf
+```
 
 To redraw only Figure 7 from the existing bandpower files, without
 recalculating them, run:
@@ -33,7 +56,7 @@ MPLBACKEND=Agg python -m forecasts.figures.fig7_layout_preview --paper
 This updates `paper/figures/pge_instrument_grid.pdf`, including the approved
 legend placement, axis padding, colors, and line widths.
 
-These results and their saved model tables are included in the GitHub checkout. Reusable caches and other local outputs are not included.
+The earlier shared results and their model tables are included in the GitHub checkout. The new 10^5-yr history tables, reusable caches, and other local generated outputs are not included.
 
 The paper forecast scripts use saved spectra, scan results and the scan source archive in the standard `output/forecasts/` folders. Those inputs must match the bubble tables and pass their checks. The shared results do not provide all of those inputs in the required locations, so the commands below cannot regenerate the figures directly from a checkout.
 
@@ -62,7 +85,7 @@ The first writes forecast and bandpower plots to `output/forecasts/simple_noise_
 | `common/` | Shares file handling and bandpower calculations. |
 | `figures/` | Makes and styles the plots. |
 
-The main entry points are `paper/simple_noise_forecast.py` for the paper forecast, `snr/snr_grid.py` for the notebook's signal-to-noise grid, and `figures/compact_snr_figures.py` for the compact plots. The other files support these calculations or explore particular survey and model choices.
+The current paper entry points are `paper/lifetime_benchmark.py` for the benchmark calculations and `paper/foreground_free_figures.py` for Figures 7--9. The notebook's earlier signal-to-noise grid uses `snr/snr_grid.py`; the other files support these calculations or explore particular survey and model choices.
 
 The physics and units are in `core/`; the quasar and bubble models are in `QLFmodel/`.
 

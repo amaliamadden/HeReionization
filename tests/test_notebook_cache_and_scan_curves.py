@@ -40,14 +40,15 @@ def test_cache_key_and_case_signature_match_existing_format(tmp_path):
     assert notebook_cache.cache_path(tmp_path, source, 'bands', params).name == f'bands-{expected}.npz'
 
 
-def test_scan_interpolation_keeps_samples_and_reference():
+@pytest.mark.parametrize("reference_lifetime", [4, 5, 6])
+def test_scan_interpolation_keeps_samples_and_reference(reference_lifetime):
     rows = [dict(log10_tq_yr=t, mass_msun=mass, value=t + np.log10(mass))
             for t in range(4, 9) for mass in (1e10, 1e12, 1e13)]
-    families, reference = scan_families(rows[::-1], 'lifetime')
+    families, reference = scan_families(rows[::-1], 'lifetime', reference_lifetime=reference_lifetime)
     grid = mass_grid(rows)
     curves = interpolate_families(families, grid, lambda row: row['value'])
-    assert reference == 0
-    np.testing.assert_allclose(curves[reference], 4 + grid)
+    assert reference == reference_lifetime - 4
+    np.testing.assert_allclose(curves[reference], reference_lifetime + grid)
     with pytest.raises(ValueError, match='Missing'):
         scan_families(rows[:-3], 'lifetime')
     with pytest.raises(ValueError, match='Unknown'):

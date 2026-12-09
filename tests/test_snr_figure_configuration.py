@@ -55,10 +55,13 @@ def test_paper_bandpower_destinations_match_the_manuscript():
 
 
 def test_snr_candidates_use_requested_fiducials_and_ranges():
+    from forecasts.paper.lifetime_benchmark import LOG10_TQ_YR
+
     source = _snr_source()
 
     assert "SNR_TQ_LOG10_VALUES = np.arange(4, 9" in source
-    assert "SNR_HEADLINE = (4, 2, 2.3)" in source
+    assert LOG10_TQ_YR == 5
+    assert "SNR_HEADLINE = (LOG10_TQ_YR, 2, 2.3)" in source
     assert "SNR_ALLOWED_HISTORIES = [(2.0, 2), (2.0, 3), (2.0, 4), (2.0, 5), (2.3, 1), (2.3, 2)]" in source
     assert "SNR_PARAMETER_TRIPLES" in source
     assert "values.min(axis=0)" in source

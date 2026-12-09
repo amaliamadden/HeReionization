@@ -53,6 +53,12 @@ def main(legend_preview=False, paper=False, separate=False, output_dir=None):
     original_manuscript = {str(path.relative_to(ROOT)): digest(path) for path in manuscript_files}
     report = json.loads((DATA / "bands.json").read_text())
     assert report["complete"]
+    if paper:
+        from forecasts.paper.lifetime_benchmark import LOG10_TQ_YR, verify
+        assert report.get("log10_tq_yr") == LOG10_TQ_YR
+        verify(report["inputs"])
+    for name, expected in report.get("files", {}).items():
+        assert digest(DATA / name) == expected, name
     edges = np.asarray(report["display_scale_edges_mpc"])
 
     plt.rcParams.update({

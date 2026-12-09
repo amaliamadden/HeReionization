@@ -4,11 +4,11 @@ import numpy as np
 from forecasts.analysis.shared_background_forecast import HISTORIES
 
 
-def scan_families(rows, kind):
+def scan_families(rows, kind, *, reference_lifetime=4):
     if kind == "lifetime":
         keys = tuple(range(4, 9))
         family = lambda row: row["log10_tq_yr"]
-        reference = 4
+        reference = reference_lifetime
     elif kind == "history":
         keys = tuple(HISTORIES)
         family = lambda row: (row["alpha"], row["C"])

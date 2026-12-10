@@ -9,18 +9,28 @@ __pycache__/
 tmp/
 *audit*
 
-# Local outputs, except the saved paper results
+# Local outputs, except the documented reference results
 /output/*
 !/output/forecasts/
 /output/forecasts/*
-!/output/forecasts/recombination_rerun/
-/output/forecasts/recombination_rerun/notebook_models/
-/output/forecasts/recombination_rerun/notebook_figures/bubble_profiles/
-/output/forecasts/recombination_rerun/notebook_figures/sorini/
-/output/forecasts/recombination_rerun/*-comparison.json
-/output/forecasts/recombination_rerun/current-spectrum-check.json
-/output/forecasts/recombination_rerun/status.json
-/output/forecasts/recombination_rerun/special_tables/fiducial_snr/model_tables/Nb_tq_6_Me_3500000000000Msun_C_2_alpha_2.3.csv
+!/output/forecasts/README.md
+!/output/forecasts/simple_noise_forecast/
+/output/forecasts/simple_noise_forecast/*
+!/output/forecasts/simple_noise_forecast/reference/
+/output/forecasts/simple_noise_forecast/reference/diagnostics/
+!/output/forecasts/compact_snr_figures/
+/output/forecasts/compact_snr_figures/*
+!/output/forecasts/compact_snr_figures/reference/
+!/output/forecasts/snr_grid_reference.json
+!/output/forecasts/allowed_tq6_snr/
+/output/forecasts/allowed_tq6_snr/*
+!/output/forecasts/allowed_tq6_snr/reference.json
+!/output/forecasts/fiducial_snr/
+/output/forecasts/fiducial_snr/*
+!/output/forecasts/fiducial_snr/reference.json
+!/output/forecasts/rounded_fiducial_snr/
+/output/forecasts/rounded_fiducial_snr/*
+!/output/forecasts/rounded_fiducial_snr/reference.json
 /fort.6
 /output/pdf/helium_reionization_ksz_draft.pdf
 /output/pdf/helium_reionization_ksz_draft.validation.json
@@ -35,3 +45,5 @@ tmp/
 # Generated notebook examples
 /test_notebooks/figures/bubble_profiles/
 /test_notebooks/figures/sorini/
+/test_notebooks/figures/reference/bubble_profiles/
+/test_notebooks/figures/reference/sorini/

@@ -27,7 +27,7 @@ Each notebook includes its figures, so they can be viewed directly on GitHub. Th
 
 The paper forecast combines the helium signal with ordinary gas, survey noise and foregrounds. The [forecast guide](forecasts/README.md) explains the calculations and how to run them.
 
-Saved figures and calculation results are included in `output/forecasts/recombination_rerun/`. The forecast scripts also need compatible spectra and scan results in their standard input folders; the shared results do not supply all of those inputs. See the [forecast guide](forecasts/README.md) for details.
+Browse the [saved forecast results](output/forecasts/README.md) for power spectra and signal-to-noise plots. Each forecast keeps its earlier saved results in a `reference/` subfolder; notebook plots live in [test_notebooks/figures/](test_notebooks/figures/). The current paper uses a 100,000-year quasar lifetime. The [forecast guide](forecasts/README.md) explains how to regenerate it and which additional local inputs are required.
 
 ## Project folders
 
@@ -38,7 +38,7 @@ Saved figures and calculation results are included in `output/forecasts/recombin
 | [QLFmodel/data_files/](QLFmodel/data_files/) | Bubble-distribution tables used by the model. |
 | [forecasts/](forecasts/) | Forecast calculations and plotting code. |
 | [test_notebooks/](test_notebooks/) | Notebooks and their figures. |
-| `output/` | Saved forecast results and figures, plus local caches. |
+| [output/forecasts/](output/forecasts/) | Forecast results grouped by calculation; see the output index for saved references and current paper outputs. |
 | [tests/](tests/) | Checks for the scientific code. |
 
 Calculations use the units in [core/my_units.py](core/my_units.py). For example, multiply a distance in megaparsecs by `Mpc` and divide a wavenumber in inverse megaparsecs by `Mpc` before passing them to the bubble-profile functions.

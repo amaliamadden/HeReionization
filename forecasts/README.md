@@ -4,12 +4,13 @@ The forecasts estimate how clearly future surveys could see the helium signal. T
 
 ## Figures and saved inputs
 
-Earlier saved forecasts are in `output/forecasts/recombination_rerun/`:
+The [output index](../output/forecasts/README.md) lists the saved results by calculation:
 
-- `bandpowers/figures/` contains the power-spectrum plots.
-- `compact_figures/` contains the paper's compact signal-to-noise plots.
-- `scan/figures/` contains the full signal-to-noise scans.
-- `notebook_figures/` contains figures from the notebooks.
+- [simple_noise_forecast/reference/](../output/forecasts/simple_noise_forecast/reference/) contains the earlier power spectra, full signal-to-noise scans, supporting data and figures.
+- [compact_snr_figures/reference/](../output/forecasts/compact_snr_figures/reference/) contains the earlier compact signal-to-noise plots.
+- [test_notebooks/figures/](../test_notebooks/figures/) contains notebook plots, with earlier versions in `reference/`.
+
+The `reference/` folders preserve the forecasts recalculated after the recombination correction. They are separate from the current outputs written by the commands below.
 
 The current paper adopts an episodic lifetime of **10^5 yr**, retains 10^4 yr
 in the lifetime scan, and compares the main curves with 10^6 yr. With the
@@ -56,11 +57,11 @@ MPLBACKEND=Agg python -m forecasts.figures.fig7_layout_preview --paper
 This updates `paper/figures/pge_instrument_grid.pdf`, including the approved
 legend placement, axis padding, colors, and line widths.
 
-The earlier shared results and their model tables are included in the GitHub checkout. The new 10^5-yr history tables, reusable caches, and other local generated outputs are not included.
+The earlier shared plots, spectra and scan results are included in the GitHub checkout. The new 10^5-yr history tables, reusable caches, and other local generated outputs are not included. Historical notebook diagnostics are saved as `reference.json` in the matching signal-to-noise folder, plus `snr_grid_reference.json`; some of their bubble tables have since been retired.
 
 The paper forecast scripts use saved spectra, scan results and the scan source archive in the standard `output/forecasts/` folders. Those inputs must match the bubble tables and pass their checks. The shared results do not provide all of those inputs in the required locations, so the commands below cannot regenerate the figures directly from a checkout.
 
-The paper notebook reads the included signal-to-noise results after checking their physics and bubble tables. Recalculating the grid with `snr/snr_grid.py` stops at one model that needs a larger volume grid than the automatic limit currently allows.
+The paper notebook reads local `results.json` files and `snr_grid_current.json` after checking their physics and bubble tables. The saved reference diagnostics do not replace those current inputs. Recalculating the grid with `snr/snr_grid.py` stops at one model that needs a larger volume grid than the automatic limit currently allows.
 
 With a compatible set of inputs, run these commands from the project folder:
 
@@ -84,6 +85,8 @@ The first writes forecast and bandpower plots to `output/forecasts/simple_noise_
 | `survey/` | Calculates survey noise, foregrounds and the effects of redshift uncertainty and galaxy motions. |
 | `common/` | Shares file handling and bandpower calculations. |
 | `figures/` | Makes and styles the plots. |
+
+The historical scripts for the recombination comparison are kept in [analysis/recombination/](analysis/recombination/). Their README describes the original temporary workspace; use the current entry points below for new calculations.
 
 The current paper entry points are `paper/lifetime_benchmark.py` for the benchmark calculations and `paper/foreground_free_figures.py` for Figures 7--9. The notebook's earlier signal-to-noise grid uses `snr/snr_grid.py`; the other files support these calculations or explore particular survey and model choices.
 

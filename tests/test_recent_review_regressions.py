@@ -88,15 +88,17 @@ def test_manifest_validation_detects_stale_sources(tmp_path, monkeypatch):
 def test_qlf_secondary_radius_axis_matches_the_current_photon_budget():
     from QLFmodel.qlf_functions import photon_rate
     from core.my_units import L_sun, Mpc, Year, nHe
+    from forecasts.paper.lifetime_benchmark import LOG10_TQ_YR
     notebook = json.loads((ROOT / 'test_notebooks/paper figures.ipynb').read_text())
     tree = ast.parse(''.join(notebook['cells'][6]['source']))
     functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
     namespace = dict(np=np, photon_rate=photon_rate, L_sun=L_sun, Mpc=Mpc,
-                     Year=Year, nHe=nHe, DEFAULT_SED_ALPHA=DEFAULT_SED_ALPHA)
+                     Year=Year, nHe=nHe, DEFAULT_SED_ALPHA=DEFAULT_SED_ALPHA,
+                     LOG10_TQ_YR=LOG10_TQ_YR)
     exec(compile(ast.Module(body=functions, type_ignores=[]), '<radius axis>', 'exec'), namespace)
     luminosities = np.geomspace(1e8, 1e14, 7)
     radii = namespace['Rq'](luminosities)
     np.testing.assert_allclose(namespace['inv_Rq'](radii), luminosities, rtol=2e-14)
     atoms = 4 * np.pi / 3 * (radii * Mpc)**3 * nHe
-    photons = photon_rate(luminosities * L_sun, alpha=2.3) * 1e4 * Year
+    photons = photon_rate(luminosities * L_sun, alpha=2.3) * 10**LOG10_TQ_YR * Year
     np.testing.assert_allclose(atoms, photons, rtol=2e-14)

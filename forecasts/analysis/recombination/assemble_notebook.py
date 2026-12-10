@@ -26,7 +26,7 @@ def from_main(row):
     data = read_npz(MODELS / f'{identifier}.npz')
     result = dict(row, data_sha256=info['table_sha256'], snr={}, snr2_bins={})
     if row['data_file'].startswith('output/'):
-        result['data_file'] = 'output/forecasts/recombination_rerun/scan/fiducial-current.csv'
+        result['data_file'] = 'output/forecasts/simple_noise_forecast/reference/fiducial-current.csv'
     for case, survey, parent in [('vro_so', VRO, 'vro_aso'), ('mm_hd', megamapper, 'mm_aso')]:
         w = weights[case]
         signal = data[parent + '_one'] + data[parent + '_two']
@@ -40,7 +40,8 @@ def from_main(row):
 
 def from_special(row):
     new = json.loads((SPECIAL / (key(row) + '.json')).read_text())
-    table = ROOT / 'output/forecasts/recombination_rerun/special_tables' / Path(new['data_file']).relative_to(WORK/'special_tables')
+    relative = Path(new['data_file']).relative_to(WORK/'special_tables')
+    table = ROOT / 'output/forecasts' / relative.parts[0] / 'reference_tables' / relative.name
     assert table.exists()
     return dict(row, data_file=str(table.relative_to(ROOT)), **{k: new[k] for k in ('data_sha256', 'snr', 'snr2_bins')})
 

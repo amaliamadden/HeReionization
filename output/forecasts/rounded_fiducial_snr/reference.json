@@ -75,7 +75,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 10000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_1e+10_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_1e+10_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "af70b204f7a506e68ac97fe41521c409bb6b7a87461cb415b10c209d4f63d10b",
       "snr": {
         "vro_so": 0.7173969067166057,
@@ -205,7 +205,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 50000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_5e+10_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_5e+10_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "07cd7e301303ec9a90d6c66b29a09be068707947e4786eabec5a520e07676f7c",
       "snr": {
         "vro_so": 0.9758068187089393,
@@ -335,7 +335,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 100000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_1e+11_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_1e+11_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "8a939e007932099320a9e007038f5d4b5fe945276d5d79e49e2ecbb05c0660a1",
       "snr": {
         "vro_so": 1.197097626632869,
@@ -465,7 +465,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 500000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_5e+11_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_5e+11_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "da8eb6409b641487d301f5a17f0a6b80b596b785e7927676b02c049e248dbe12",
       "snr": {
         "vro_so": 2.7862331930864532,
@@ -595,7 +595,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 1000000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_1e+12_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_1e+12_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "09aec05e6088705da60a8028763a016ec192af2f01a4ced289830425abbd5aa0",
       "snr": {
         "vro_so": 4.1126454788525475,
@@ -725,7 +725,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 5000000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_5e+12_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_5e+12_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "9065dd363f654af85b87a123d62784602f09d3e2cc3fd2b77c850482e870068e",
       "snr": {
         "vro_so": 1.0320173535108266,
@@ -855,7 +855,7 @@
       "alpha": 2.0,
       "C": 4.5,
       "mass_msun": 10000000000000.0,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/rounded_fiducial_snr/tables/Nb_tq_6_Me_1e+13_C_4.500000000000_alpha_2.0.csv",
+      "data_file": "output/forecasts/rounded_fiducial_snr/reference_tables/Nb_tq_6_Me_1e+13_C_4.500000000000_alpha_2.0.csv",
       "data_sha256": "c01490577b2f2a0d26704a163bcfa2e0c780c9dedff2dd2dc3c8771b97c254d5",
       "snr": {
         "vro_so": 0.4329789253922345,

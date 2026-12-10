@@ -221,7 +221,7 @@
       "mass_msun": 3499999999999.9995,
       "C": 2,
       "alpha": 2.3,
-      "data_file": "output/forecasts/recombination_rerun/scan/fiducial-current.csv",
+      "data_file": "output/forecasts/simple_noise_forecast/reference/fiducial-current.csv",
       "data_sha256": "504ad559d4468f466982738f161765a419140a2f2b344df0463fe668942411ed",
       "snr": {
         "vro_so": 2.0029449511615196,
@@ -352,7 +352,7 @@
       "mass_msun": 3499999999999.9995,
       "C": 2,
       "alpha": 2.3,
-      "data_file": "output/forecasts/recombination_rerun/special_tables/fiducial_snr/model_tables/Nb_tq_7_Me_3500000000000Msun_C_2_alpha_2.3.csv",
+      "data_file": "output/forecasts/fiducial_snr/reference_tables/Nb_tq_7_Me_3500000000000Msun_C_2_alpha_2.3.csv",
       "data_sha256": "6314866fa2823fa73c0d5d88b4eab0d91c5f9983a480a1518e97eadb37eb3d13",
       "snr": {
         "vro_so": 1.2070082044440003,

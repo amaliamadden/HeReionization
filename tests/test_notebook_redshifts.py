@@ -216,24 +216,20 @@ def test_notebook_redshift_slice_rebuilds_all_dependent_state():
     )
 
 
-def _literal_assignment(cell_tree, name):
-    assignment = next(
-        node
-        for node in cell_tree.body
-        if isinstance(node, ast.Assign)
-        and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
-    )
-    return ast.literal_eval(assignment.value)
-
-
 def test_paper_figure_bubble_lifetime_labels_match_the_csv_metadata():
+    from forecasts.paper.lifetime_benchmark import LOG10_TQ_YR
+
     notebook = _read_notebook(Path("test_notebooks/paper figures.ipynb"))
     constants_tree = ast.parse("".join(notebook["cells"][14]["source"]))
-    namespace = {
-        name: _literal_assignment(constants_tree, name)
-        for name in ("BUBBLE_FIDUCIAL_C", "BUBBLE_FIDUCIAL_TQ_LOG10_YR", "BUBBLE_FIDUCIAL_ALPHA",
-                     "BUBBLE_MASS_FILE_LABEL")
-    }
+    names = {"BUBBLE_FIDUCIAL_C", "BUBBLE_FIDUCIAL_TQ_LOG10_YR",
+             "BUBBLE_FIDUCIAL_ALPHA", "BUBBLE_MASS_FILE_LABEL"}
+    assignments = [node for node in constants_tree.body if isinstance(node, ast.Assign)
+                   and any(isinstance(target, ast.Name) and target.id in names
+                           for target in node.targets)]
+    namespace = {"LOG10_TQ_YR": LOG10_TQ_YR}
+    exec(compile(ast.Module(body=assignments, type_ignores=[]),
+                 "<bubble constants>", "exec"), namespace)
+    assert namespace["BUBBLE_FIDUCIAL_TQ_LOG10_YR"] == LOG10_TQ_YR
     namespace["xgfs"] = [None] * 7
     exec(compile("".join(notebook["cells"][16]["source"]).split("figure5_curves")[0],
                  "<bubble radius cases>", "exec"), namespace)

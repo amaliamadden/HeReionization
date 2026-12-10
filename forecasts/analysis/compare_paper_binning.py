@@ -19,7 +19,7 @@ from forecasts.common.io_utils import read_npz
 from forecasts.snr.snr_grid import ROOT, digest, resolve_saved_path
 from forecasts.survey.redshift_covariance import integral
 
-SAVED = ROOT / 'output/forecasts/recombination_rerun/bandpowers'
+SAVED = ROOT / 'output/forecasts/simple_noise_forecast/reference'
 BASE = ROOT / 'output/forecasts/aso_foregrounds'
 OUT = ROOT / 'output/forecasts/binning_comparison'
 NAMES = {'vro_aso': 'VRO / ASO', 'mm_hd': 'MegaMapper / CMB-HD', 'mm_aso': 'MegaMapper / ASO'}

@@ -72,6 +72,10 @@ def _expected_pdf_names(notebook: dict) -> list[str]:
                 name = Path(node.value).name
                 if name.endswith(".pdf"):
                     names.add(name)
+            # This helper owns its output filename outside the notebook source.
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id == "plot_ionization_history"):
+                names.add("xe_hist.pdf")
     return sorted(names)
 
 
@@ -111,6 +115,7 @@ def build_manifest() -> dict:
         Path(__file__).resolve(),
         ROOT / "QLFmodel" / "data_files" / "generation_manifest.json",
         ROOT / "forecasts" / "figures" / "sorini_gas_figure.py",
+        ROOT / "forecasts" / "figures" / "history_region.py",
         ROOT / "forecasts" / "figures" / "bandpower_plotting.py",
         ROOT / "forecasts" / "figures" / "plotstyle.py",
     ]

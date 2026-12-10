@@ -1,26 +1,125 @@
 {
-  "schema_version": 2,
-  "provenance_mode": "partial_regeneration",
-  "generated_at_utc": "2026-12-09T18:47:31.449673+00:00",
-  "generator": "test_notebooks/generate_manifest.py",
-  "git_head": "83d03e2ac6794a11697fbd0329fddce0dedd0613",
-  "notebook_execution": {
-    "path": "test_notebooks/paper figures.ipynb",
-    "mode": "selected_cells",
-    "cells": [
-      0,
-      1,
-      2,
-      4,
-      6,
-      14,
-      15,
-      16
-    ],
-    "note": "The listed cells were executed by the bubble-figure driver; other notebook outputs retain their earlier execution history."
-  },
   "cmb_noise_policy": "Use the established analytic channel-noise model. The supplied HD/S4/SO post-component-separation noise curves are intentionally not used.",
+  "environment": {
+    "packages": {
+      "astropy": "6.0.0",
+      "camb": "1.5.4",
+      "hmf": "3.4.4",
+      "matplotlib": "3.8.0",
+      "numpy": "1.26.4",
+      "scipy": "1.12.0"
+    },
+    "python": "3.11.7"
+  },
+  "generated_at_utc": "2026-12-10T18:49:48.022473+00:00",
+  "generated_outputs": {
+    "NbV.pdf": {
+      "bytes": 17294,
+      "sha256": "a94ea0d9ee2c303b4f4f7ba6d349976eafba2d585a44ae3f1efa4ee05fbc6b59"
+    },
+    "SNR.pdf": {
+      "bytes": 52283,
+      "sha256": "bc66f48d4c781454a4122d7a2c9c1e2525429ad8eaae7f21622f0c7a5422fe13"
+    },
+    "SNR_MM_CMB_HD_allowed_histories_tq6.pdf": {
+      "bytes": 26898,
+      "sha256": "7673a2dba3a9ad6e8898942fb91953415750ff916c8e58294fb5133e9ab3f04e"
+    },
+    "SNR_MM_CMB_HD_vary_tq.pdf": {
+      "bytes": 26240,
+      "sha256": "656abf282a15c93f5e6a49cddbd21e697a4af0b24aea22e43c6b58a31a13a9f1"
+    },
+    "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf": {
+      "bytes": 25648,
+      "sha256": "44299e5643dd459e0b5acaf346603afd0e4fe837eeaf842e969bbc92b26d9b15"
+    },
+    "SNR_VRO_CMB_SO_vary_tq.pdf": {
+      "bytes": 25011,
+      "sha256": "f87ba6b21c6ca70efb576ac573dcad6b1760e791f3f02d29d5b7864d31396182"
+    },
+    "front_thickness_vs_redshift.pdf": {
+      "bytes": 12366,
+      "sha256": "3498728936a69aabca3facacc5beabc40c5e0186d087794304bfccca3dc65f6e"
+    },
+    "fz.pdf": {
+      "bytes": 14718,
+      "sha256": "c1b560735171225b71719043157bca4fcc3bf6bdd118973b3072dcd4bbb03a00"
+    },
+    "pbR.pdf": {
+      "bytes": 19739,
+      "sha256": "5d6c117c2b50b3b6338f275ddfa7bae9fe224c653f5ec11c90424b6cb0e08cc1"
+    },
+    "pge_MM_CMB_HD_0.pdf": {
+      "bytes": 16575,
+      "sha256": "cdab788f80c152ad6f72a5cfe7498afe7c8e38783886396dab09b1bfc92a011f"
+    },
+    "pge_MM_CMB_HD_combined.pdf": {
+      "bytes": 17532,
+      "sha256": "8f8dd77fd226b7467ab0a147213e73ff74971abcf4f5e26779366703dfcdb307"
+    },
+    "pge_VRO_CMB_SO_combined.pdf": {
+      "bytes": 18398,
+      "sha256": "1b1bdf53f8893e92962b4447d4701824f1773d14b47a7011ac7f7a6ba228f4b4"
+    },
+    "pge_VRO_SO_0.pdf": {
+      "bytes": 16329,
+      "sha256": "7e908e0dfaa7e12848ae742eda92294f1be16e14ee36cf8ac307332f7e8256b8"
+    },
+    "pge_reion_VRO_CMB_SO.pdf": {
+      "bytes": 17246,
+      "sha256": "b2a27790ebf76397ef94d32577d519aa39975c4e45abf9fb9ca0eb0bd2dc828a"
+    },
+    "pge_reion_mm_cmb_hd.pdf": {
+      "bytes": 17595,
+      "sha256": "bb8077c7c6c22d34633f84a9c5ec24631ed26edfa7a93fdcbf091e1a0cf85e68"
+    },
+    "pge_sorini_gas.pdf": {
+      "bytes": 18674,
+      "sha256": "02126a45519d01b98568b3b6f5caaeb820c4cd684c8c74e3c42e7de5c17540d4"
+    },
+    "pge_z_MM_CMB_HD.pdf": {
+      "bytes": 15650,
+      "sha256": "1089d1863effba6e70e8d51f293d9bf3098b72a7999c27939956234bcbdd6561"
+    },
+    "pge_z_VRO_CMB_SO.pdf": {
+      "bytes": 15721,
+      "sha256": "5adc715b557f58fe5f3cbbcdc45b28e017258dfb254791c1b3ba1038ddad22e4"
+    },
+    "phibol.pdf": {
+      "bytes": 18325,
+      "sha256": "9f3775e9514b8a7a1c833a12b1c046231cf46284eee2a926ef5d8e44cf43669b"
+    },
+    "weighted_phibol.pdf": {
+      "bytes": 20434,
+      "sha256": "acc9e2a9a46fef21aa1eeaf3a11aa76bc85c9c95e22998a9d49d7902d6abf073"
+    },
+    "window_functions_vs_alpha.pdf": {
+      "bytes": 16396,
+      "sha256": "5d362a994eb1938b776cf52b323d6bed821c297ac05406467ad4c8d03cbb44ca"
+    },
+    "xe_hist.pdf": {
+      "bytes": 44277,
+      "sha256": "d92eb92d879c3d2f78ca3436ca140109c531f1c8f4b2c4527d0241ebd11c8291"
+    }
+  },
+  "generator": "test_notebooks/generate_manifest.py",
+  "git_head": "2d81d99c7c93c47329cc0a8468657d8368655610",
+  "legacy_unmanaged_pdfs": [],
+  "notebook_execution": {
+    "code_cells": 25,
+    "errors": [],
+    "executed_code_cells": 25,
+    "path": "test_notebooks/paper figures.ipynb"
+  },
+  "schema_version": 1,
   "sources": {
+    "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
+    "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
+    "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
+    "QLFmodel/data_files/generation_manifest.json": "76175dea099df91ecd0384aff76355ddf83631cb9c5ac3994686c71526324cbc",
+    "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
+    "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
+    "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
     "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
     "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
     "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
@@ -36,975 +135,11 @@
     "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
     "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
     "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-    "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-    "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-    "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-    "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-    "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-    "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-    "forecasts/snr/survey_bias_comparison.py": "f8d0f8a1d65b5493d646d376c250973db9cd27e1a17b8f6e193dd99efa42924b",
-    "forecasts/snr/snr_grid.py": "6112ecba3852c54c240791db8efbe97782d879afa3aec6aaba645eab9d51ac17",
-    "core/cmb/HD.csv": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e",
-    "core/cmb/S4.csv": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021",
-    "core/cmb/SO.csv": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48",
-    "core/cmb/late-ksz.csv": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26",
-    "core/cmb/lensing.csv": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af",
-    "core/cmb/reio-ksz.csv": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d",
-    "QLFmodel/qc/qlf_z2.0.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-    "QLFmodel/qc/qlf_z2.2.txt": "0d5c49d47ef2590b266c884724faa63ef2c59e60b7a8a4ccd84f1409b465faca",
-    "QLFmodel/qc/qlf_z2.4.txt": "d8da8dc02ee0864016088d113e3ecf3101677b7ba8721e08da555c82a1a3ed8c",
-    "QLFmodel/qc/qlf_z2.6.txt": "e6d675889ea8e773b6e3d896c67063c947b47b321efa327a093ba5084c5acdf0",
-    "QLFmodel/qc/qlf_z2.8.txt": "d2b0215906987a5627b479eac7dedef46c0dd1f8572fa073299f07ed658c9318",
-    "QLFmodel/qc/qlf_z2.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-    "QLFmodel/qc/qlf_z3.0.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-    "QLFmodel/qc/qlf_z3.2.txt": "f24ceb838e511fc711cd67b273c66bb5c6ff2d4079dfce5f45f5443d19f61ee9",
-    "QLFmodel/qc/qlf_z3.4.txt": "0a3a51fd140fece4137ff3b20a0ce346549bfe47c8d67305df8613be735e829c",
-    "QLFmodel/qc/qlf_z3.6.txt": "40c04e5f9331423340b6e02e0c150f3ab64881b060ca914a978c90dc057a9dde",
-    "QLFmodel/qc/qlf_z3.8.txt": "517959f8df59c2281b9d13982a8b61164a0973f95edae83da530777c35c1ee94",
-    "QLFmodel/qc/qlf_z3.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-    "QLFmodel/qc/qlf_z4.0.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-    "QLFmodel/qc/qlf_z4.2.txt": "3a23e2773ae94ac0e4c5cfd80f8295bdebbdd698fe3709c9b44475493c0c3780",
-    "QLFmodel/qc/qlf_z4.4.txt": "f81b1834586cb083cc81ac9b1306c9e3e56b0b2cd5c7ede8a9cd2040db33edb5",
-    "QLFmodel/qc/qlf_z4.6.txt": "01ecaf486d0665020bb074b97a34f20cc3f08993951be7faae7ff7742db2e981",
-    "QLFmodel/qc/qlf_z4.8.txt": "e8661f6cdf6a513df034081f308d451e649c40332e64b9f52cefcec5c8b8740a",
-    "QLFmodel/qc/qlf_z4.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-    "QLFmodel/qc/qlf_z5.0.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-    "QLFmodel/qc/qlf_z5.2.txt": "ea7f9a7bade1d90a70b8eefe98392c3c606712b95757020e082f58c6398c13e0",
-    "QLFmodel/qc/qlf_z5.4.txt": "66e11204feda90f1b31743f3dd967cd62290794e1965345f926db204d6254fcf",
-    "QLFmodel/qc/qlf_z5.6.txt": "c4cc1829c78167af4aaf1b635de455270efabc094aa14d12b3a2211133d59193",
-    "QLFmodel/qc/qlf_z5.8.txt": "bce2b685d104e4714fcb6cc7a36d9b53333d7e546c2226439de71a8345eb5d24",
-    "QLFmodel/qc/qlf_z5.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-    "QLFmodel/qc/qlf_z6.0.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-    "QLFmodel/qc/qlf_z6.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-    "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv": "35fd2e5179e602caea5130b94bbe890f881bdd1b25fc704d25cc69d21dde4c69",
-    "test_notebooks/paper figures.ipynb": "5870aa285629bc37bea642182943bccf7b12672e11b7e8117d76706f3ce12b12",
-    "forecasts/paper/benchmark_bubble_figures.py": "d69851904aa56923db717405810fa709230a20f43158fcb2f7a81c7ba3307499",
-    "forecasts/paper/lifetime_benchmark.py": "fe6944b43d29a11a0b8d2ee07ef5875431d03b9c978b9ce7e054b45abbcd4cc8",
+    "forecasts/figures/bandpower_plotting.py": "f1ec5a50f6043b7e1d82b75eaae441ffcc602ec0fbb59536756287792fb125f3",
+    "forecasts/figures/history_region.py": "b36c429768affb26664589a2e98a54b306bcaca27cbf6e2427d9ba9906096504",
     "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-    "QLFmodel/data_files/Nb_tq_5_Me_12.0_C_2_alpha_2.3.csv": "d190080305ffec2cb80cfc84420360abbc39709217b8b0393c4b664d4be7cc59",
-    "QLFmodel/data_files/Nb_tq_7_Me_12.0_C_2_alpha_2.3.csv": "43595fa2ca4a39e5debb962eba3445f31b20b37ba81d2d229740459f607e404e"
-  },
-  "regeneration_runs": [
-    {
-      "id": "fiducial-tq5-bubble-figures",
-      "drivers": [
-        "forecasts/paper/benchmark_bubble_figures.py",
-        "test_notebooks/paper figures.ipynb"
-      ],
-      "evidence": [
-        "output/forecasts/fiducial_tq5/bubble_figures.json"
-      ],
-      "sources": {
-        "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
-        "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
-        "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
-        "core/gasprofile.py": "00fc9c93e2baab1961cee5504de53558d44d9413e4b5c5c8f32e1c28e90f78d1",
-        "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-        "core/hotinli_radio.py": "dedad550d1e065fa7dd5c4abcabf7d3040df297a4eac0afd4e8cc5564b887a61",
-        "core/kszfunctions.py": "ccc7f5415b23d3f6435e3af5942b1a59adb47930238093fabfa3617ab0fa72fa",
-        "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
-        "core/my_units.py": "b6e0cf0c8ec71c150a5b56a113183d3349d214c75aed97fa63bf95feded7e6b9",
-        "core/notebook_cache.py": "38fd08b7f56d2ebad2937238a2e60f960c86b3c223bd3c781bf0b73bc46e8e52",
-        "core/preamble.py": "ad42d440f91fa77220e9c40671f8aa8f078d32c949d5d91754e9447888416ebb",
-        "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
-        "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
-        "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
-        "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-        "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-        "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-        "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-        "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-        "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-        "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-        "forecasts/snr/survey_bias_comparison.py": "f8d0f8a1d65b5493d646d376c250973db9cd27e1a17b8f6e193dd99efa42924b",
-        "forecasts/snr/snr_grid.py": "6112ecba3852c54c240791db8efbe97782d879afa3aec6aaba645eab9d51ac17",
-        "core/cmb/HD.csv": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e",
-        "core/cmb/S4.csv": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021",
-        "core/cmb/SO.csv": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48",
-        "core/cmb/late-ksz.csv": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26",
-        "core/cmb/lensing.csv": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af",
-        "core/cmb/reio-ksz.csv": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d",
-        "QLFmodel/qc/qlf_z2.0.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-        "QLFmodel/qc/qlf_z2.2.txt": "0d5c49d47ef2590b266c884724faa63ef2c59e60b7a8a4ccd84f1409b465faca",
-        "QLFmodel/qc/qlf_z2.4.txt": "d8da8dc02ee0864016088d113e3ecf3101677b7ba8721e08da555c82a1a3ed8c",
-        "QLFmodel/qc/qlf_z2.6.txt": "e6d675889ea8e773b6e3d896c67063c947b47b321efa327a093ba5084c5acdf0",
-        "QLFmodel/qc/qlf_z2.8.txt": "d2b0215906987a5627b479eac7dedef46c0dd1f8572fa073299f07ed658c9318",
-        "QLFmodel/qc/qlf_z2.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-        "QLFmodel/qc/qlf_z3.0.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-        "QLFmodel/qc/qlf_z3.2.txt": "f24ceb838e511fc711cd67b273c66bb5c6ff2d4079dfce5f45f5443d19f61ee9",
-        "QLFmodel/qc/qlf_z3.4.txt": "0a3a51fd140fece4137ff3b20a0ce346549bfe47c8d67305df8613be735e829c",
-        "QLFmodel/qc/qlf_z3.6.txt": "40c04e5f9331423340b6e02e0c150f3ab64881b060ca914a978c90dc057a9dde",
-        "QLFmodel/qc/qlf_z3.8.txt": "517959f8df59c2281b9d13982a8b61164a0973f95edae83da530777c35c1ee94",
-        "QLFmodel/qc/qlf_z3.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-        "QLFmodel/qc/qlf_z4.0.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-        "QLFmodel/qc/qlf_z4.2.txt": "3a23e2773ae94ac0e4c5cfd80f8295bdebbdd698fe3709c9b44475493c0c3780",
-        "QLFmodel/qc/qlf_z4.4.txt": "f81b1834586cb083cc81ac9b1306c9e3e56b0b2cd5c7ede8a9cd2040db33edb5",
-        "QLFmodel/qc/qlf_z4.6.txt": "01ecaf486d0665020bb074b97a34f20cc3f08993951be7faae7ff7742db2e981",
-        "QLFmodel/qc/qlf_z4.8.txt": "e8661f6cdf6a513df034081f308d451e649c40332e64b9f52cefcec5c8b8740a",
-        "QLFmodel/qc/qlf_z4.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-        "QLFmodel/qc/qlf_z5.0.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-        "QLFmodel/qc/qlf_z5.2.txt": "ea7f9a7bade1d90a70b8eefe98392c3c606712b95757020e082f58c6398c13e0",
-        "QLFmodel/qc/qlf_z5.4.txt": "66e11204feda90f1b31743f3dd967cd62290794e1965345f926db204d6254fcf",
-        "QLFmodel/qc/qlf_z5.6.txt": "c4cc1829c78167af4aaf1b635de455270efabc094aa14d12b3a2211133d59193",
-        "QLFmodel/qc/qlf_z5.8.txt": "bce2b685d104e4714fcb6cc7a36d9b53333d7e546c2226439de71a8345eb5d24",
-        "QLFmodel/qc/qlf_z5.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-        "QLFmodel/qc/qlf_z6.0.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-        "QLFmodel/qc/qlf_z6.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-        "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv": "35fd2e5179e602caea5130b94bbe890f881bdd1b25fc704d25cc69d21dde4c69",
-        "test_notebooks/paper figures.ipynb": "5870aa285629bc37bea642182943bccf7b12672e11b7e8117d76706f3ce12b12",
-        "forecasts/paper/benchmark_bubble_figures.py": "d69851904aa56923db717405810fa709230a20f43158fcb2f7a81c7ba3307499",
-        "forecasts/paper/lifetime_benchmark.py": "fe6944b43d29a11a0b8d2ee07ef5875431d03b9c978b9ce7e054b45abbcd4cc8",
-        "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-        "QLFmodel/data_files/Nb_tq_5_Me_12.0_C_2_alpha_2.3.csv": "d190080305ffec2cb80cfc84420360abbc39709217b8b0393c4b664d4be7cc59",
-        "QLFmodel/data_files/Nb_tq_7_Me_12.0_C_2_alpha_2.3.csv": "43595fa2ca4a39e5debb962eba3445f31b20b37ba81d2d229740459f607e404e"
-      },
-      "outputs": {
-        "weighted_phibol.pdf": "46ef0228217f41cc2d5f4190a68792de9fd39adc3490b6758b37a4021cf97a85",
-        "NbV.pdf": "c6581fda659a093bbbdd38f1a639a35073281ad5ef1dd32808acc212ab7f9f6e",
-        "pbR.pdf": "3ea2c94481a9ac5c55d97dd24fc413fedb1375cacd737a4c8d3c528520e88140"
-      },
-      "execution": "selected_notebook_cells",
-      "notebook_cells": [
-        0,
-        1,
-        2,
-        4,
-        6,
-        14,
-        15,
-        16
-      ],
-      "numerical_resolution": {
-        "radius_pdf_dV_mpc3": 0.25,
-        "radius_pdf_nV": 16777216
-      },
-      "evidence_sha256": {
-        "output/forecasts/fiducial_tq5/bubble_figures.json": "e58125c03f1d873dc60c61772d065a340574775cff87d4f0c082c51a605f59ec"
-      }
-    }
-  ],
-  "preserved_outputs": [
-    "SNR.pdf",
-    "SNR_MM_CMB_HD_allowed_histories_tq6.pdf",
-    "SNR_MM_CMB_HD_vary_tq.pdf",
-    "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf",
-    "SNR_VRO_CMB_SO_vary_tq.pdf",
-    "front_thickness_vs_redshift.pdf",
-    "fz.pdf",
-    "pge_MM_CMB_HD_0.pdf",
-    "pge_MM_CMB_HD_combined.pdf",
-    "pge_VRO_CMB_SO_combined.pdf",
-    "pge_VRO_SO_0.pdf",
-    "pge_reion_VRO_CMB_SO.pdf",
-    "pge_reion_mm_cmb_hd.pdf",
-    "pge_sorini_gas.pdf",
-    "pge_z_MM_CMB_HD.pdf",
-    "pge_z_VRO_CMB_SO.pdf",
-    "phibol.pdf",
-    "window_functions_vs_alpha.pdf"
-  ],
-  "retired_outputs": {},
-  "historical_provenance": {
-    "schema_version": 2,
-    "provenance_mode": "partial_regeneration",
-    "generated_at_utc": "2026-12-09T18:44:07.169859+00:00",
-    "generator": "test_notebooks/generate_manifest.py",
-    "git_head": "83d03e2ac6794a11697fbd0329fddce0dedd0613",
-    "notebook_execution": {
-      "path": "test_notebooks/paper figures.ipynb",
-      "mode": "not_reexecuted",
-      "note": "Standalone drivers regenerated the listed outputs; notebook execution counts and outputs are historical."
-    },
-    "cmb_noise_policy": "Use the established analytic channel-noise model. The supplied HD/S4/SO post-component-separation noise curves are intentionally not used.",
-    "sources": {
-      "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
-      "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
-      "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
-      "core/gasprofile.py": "00fc9c93e2baab1961cee5504de53558d44d9413e4b5c5c8f32e1c28e90f78d1",
-      "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-      "core/hotinli_radio.py": "dedad550d1e065fa7dd5c4abcabf7d3040df297a4eac0afd4e8cc5564b887a61",
-      "core/kszfunctions.py": "ccc7f5415b23d3f6435e3af5942b1a59adb47930238093fabfa3617ab0fa72fa",
-      "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
-      "core/my_units.py": "b6e0cf0c8ec71c150a5b56a113183d3349d214c75aed97fa63bf95feded7e6b9",
-      "core/notebook_cache.py": "38fd08b7f56d2ebad2937238a2e60f960c86b3c223bd3c781bf0b73bc46e8e52",
-      "core/preamble.py": "ad42d440f91fa77220e9c40671f8aa8f078d32c949d5d91754e9447888416ebb",
-      "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
-      "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
-      "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
-      "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-      "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-      "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-      "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-      "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-      "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-      "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-      "forecasts/snr/survey_bias_comparison.py": "f8d0f8a1d65b5493d646d376c250973db9cd27e1a17b8f6e193dd99efa42924b",
-      "forecasts/snr/snr_grid.py": "6112ecba3852c54c240791db8efbe97782d879afa3aec6aaba645eab9d51ac17",
-      "core/cmb/HD.csv": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e",
-      "core/cmb/S4.csv": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021",
-      "core/cmb/SO.csv": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48",
-      "core/cmb/late-ksz.csv": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26",
-      "core/cmb/lensing.csv": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af",
-      "core/cmb/reio-ksz.csv": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d",
-      "QLFmodel/qc/qlf_z2.0.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-      "QLFmodel/qc/qlf_z2.2.txt": "0d5c49d47ef2590b266c884724faa63ef2c59e60b7a8a4ccd84f1409b465faca",
-      "QLFmodel/qc/qlf_z2.4.txt": "d8da8dc02ee0864016088d113e3ecf3101677b7ba8721e08da555c82a1a3ed8c",
-      "QLFmodel/qc/qlf_z2.6.txt": "e6d675889ea8e773b6e3d896c67063c947b47b321efa327a093ba5084c5acdf0",
-      "QLFmodel/qc/qlf_z2.8.txt": "d2b0215906987a5627b479eac7dedef46c0dd1f8572fa073299f07ed658c9318",
-      "QLFmodel/qc/qlf_z2.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-      "QLFmodel/qc/qlf_z3.0.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-      "QLFmodel/qc/qlf_z3.2.txt": "f24ceb838e511fc711cd67b273c66bb5c6ff2d4079dfce5f45f5443d19f61ee9",
-      "QLFmodel/qc/qlf_z3.4.txt": "0a3a51fd140fece4137ff3b20a0ce346549bfe47c8d67305df8613be735e829c",
-      "QLFmodel/qc/qlf_z3.6.txt": "40c04e5f9331423340b6e02e0c150f3ab64881b060ca914a978c90dc057a9dde",
-      "QLFmodel/qc/qlf_z3.8.txt": "517959f8df59c2281b9d13982a8b61164a0973f95edae83da530777c35c1ee94",
-      "QLFmodel/qc/qlf_z3.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-      "QLFmodel/qc/qlf_z4.0.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-      "QLFmodel/qc/qlf_z4.2.txt": "3a23e2773ae94ac0e4c5cfd80f8295bdebbdd698fe3709c9b44475493c0c3780",
-      "QLFmodel/qc/qlf_z4.4.txt": "f81b1834586cb083cc81ac9b1306c9e3e56b0b2cd5c7ede8a9cd2040db33edb5",
-      "QLFmodel/qc/qlf_z4.6.txt": "01ecaf486d0665020bb074b97a34f20cc3f08993951be7faae7ff7742db2e981",
-      "QLFmodel/qc/qlf_z4.8.txt": "e8661f6cdf6a513df034081f308d451e649c40332e64b9f52cefcec5c8b8740a",
-      "QLFmodel/qc/qlf_z4.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-      "QLFmodel/qc/qlf_z5.0.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-      "QLFmodel/qc/qlf_z5.2.txt": "ea7f9a7bade1d90a70b8eefe98392c3c606712b95757020e082f58c6398c13e0",
-      "QLFmodel/qc/qlf_z5.4.txt": "66e11204feda90f1b31743f3dd967cd62290794e1965345f926db204d6254fcf",
-      "QLFmodel/qc/qlf_z5.6.txt": "c4cc1829c78167af4aaf1b635de455270efabc094aa14d12b3a2211133d59193",
-      "QLFmodel/qc/qlf_z5.8.txt": "bce2b685d104e4714fcb6cc7a36d9b53333d7e546c2226439de71a8345eb5d24",
-      "QLFmodel/qc/qlf_z5.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-      "QLFmodel/qc/qlf_z6.0.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-      "QLFmodel/qc/qlf_z6.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-      "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv": "35fd2e5179e602caea5130b94bbe890f881bdd1b25fc704d25cc69d21dde4c69",
-      "test_notebooks/paper figures.ipynb": "5870aa285629bc37bea642182943bccf7b12672e11b7e8117d76706f3ce12b12",
-      "forecasts/paper/benchmark_bubble_figures.py": "2cfbcdcfc4d5a0a383de5d573852dd3e55777f64a4cb0adb3908087536a890e1",
-      "forecasts/paper/lifetime_benchmark.py": "fe6944b43d29a11a0b8d2ee07ef5875431d03b9c978b9ce7e054b45abbcd4cc8",
-      "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-      "QLFmodel/data_files/Nb_tq_5_Me_12.0_C_2_alpha_2.3.csv": "d190080305ffec2cb80cfc84420360abbc39709217b8b0393c4b664d4be7cc59",
-      "QLFmodel/data_files/Nb_tq_7_Me_12.0_C_2_alpha_2.3.csv": "43595fa2ca4a39e5debb962eba3445f31b20b37ba81d2d229740459f607e404e"
-    },
-    "regeneration_runs": [
-      {
-        "id": "fiducial-tq5-bubble-figures",
-        "drivers": [
-          "forecasts/paper/benchmark_bubble_figures.py",
-          "test_notebooks/paper figures.ipynb"
-        ],
-        "evidence": [
-          "output/forecasts/fiducial_tq5/bubble_figures.json"
-        ],
-        "sources": {
-          "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
-          "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
-          "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
-          "core/gasprofile.py": "00fc9c93e2baab1961cee5504de53558d44d9413e4b5c5c8f32e1c28e90f78d1",
-          "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-          "core/hotinli_radio.py": "dedad550d1e065fa7dd5c4abcabf7d3040df297a4eac0afd4e8cc5564b887a61",
-          "core/kszfunctions.py": "ccc7f5415b23d3f6435e3af5942b1a59adb47930238093fabfa3617ab0fa72fa",
-          "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
-          "core/my_units.py": "b6e0cf0c8ec71c150a5b56a113183d3349d214c75aed97fa63bf95feded7e6b9",
-          "core/notebook_cache.py": "38fd08b7f56d2ebad2937238a2e60f960c86b3c223bd3c781bf0b73bc46e8e52",
-          "core/preamble.py": "ad42d440f91fa77220e9c40671f8aa8f078d32c949d5d91754e9447888416ebb",
-          "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
-          "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
-          "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
-          "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-          "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-          "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-          "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-          "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-          "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-          "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-          "forecasts/snr/survey_bias_comparison.py": "f8d0f8a1d65b5493d646d376c250973db9cd27e1a17b8f6e193dd99efa42924b",
-          "forecasts/snr/snr_grid.py": "6112ecba3852c54c240791db8efbe97782d879afa3aec6aaba645eab9d51ac17",
-          "core/cmb/HD.csv": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e",
-          "core/cmb/S4.csv": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021",
-          "core/cmb/SO.csv": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48",
-          "core/cmb/late-ksz.csv": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26",
-          "core/cmb/lensing.csv": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af",
-          "core/cmb/reio-ksz.csv": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d",
-          "QLFmodel/qc/qlf_z2.0.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-          "QLFmodel/qc/qlf_z2.2.txt": "0d5c49d47ef2590b266c884724faa63ef2c59e60b7a8a4ccd84f1409b465faca",
-          "QLFmodel/qc/qlf_z2.4.txt": "d8da8dc02ee0864016088d113e3ecf3101677b7ba8721e08da555c82a1a3ed8c",
-          "QLFmodel/qc/qlf_z2.6.txt": "e6d675889ea8e773b6e3d896c67063c947b47b321efa327a093ba5084c5acdf0",
-          "QLFmodel/qc/qlf_z2.8.txt": "d2b0215906987a5627b479eac7dedef46c0dd1f8572fa073299f07ed658c9318",
-          "QLFmodel/qc/qlf_z2.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-          "QLFmodel/qc/qlf_z3.0.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-          "QLFmodel/qc/qlf_z3.2.txt": "f24ceb838e511fc711cd67b273c66bb5c6ff2d4079dfce5f45f5443d19f61ee9",
-          "QLFmodel/qc/qlf_z3.4.txt": "0a3a51fd140fece4137ff3b20a0ce346549bfe47c8d67305df8613be735e829c",
-          "QLFmodel/qc/qlf_z3.6.txt": "40c04e5f9331423340b6e02e0c150f3ab64881b060ca914a978c90dc057a9dde",
-          "QLFmodel/qc/qlf_z3.8.txt": "517959f8df59c2281b9d13982a8b61164a0973f95edae83da530777c35c1ee94",
-          "QLFmodel/qc/qlf_z3.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-          "QLFmodel/qc/qlf_z4.0.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-          "QLFmodel/qc/qlf_z4.2.txt": "3a23e2773ae94ac0e4c5cfd80f8295bdebbdd698fe3709c9b44475493c0c3780",
-          "QLFmodel/qc/qlf_z4.4.txt": "f81b1834586cb083cc81ac9b1306c9e3e56b0b2cd5c7ede8a9cd2040db33edb5",
-          "QLFmodel/qc/qlf_z4.6.txt": "01ecaf486d0665020bb074b97a34f20cc3f08993951be7faae7ff7742db2e981",
-          "QLFmodel/qc/qlf_z4.8.txt": "e8661f6cdf6a513df034081f308d451e649c40332e64b9f52cefcec5c8b8740a",
-          "QLFmodel/qc/qlf_z4.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-          "QLFmodel/qc/qlf_z5.0.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-          "QLFmodel/qc/qlf_z5.2.txt": "ea7f9a7bade1d90a70b8eefe98392c3c606712b95757020e082f58c6398c13e0",
-          "QLFmodel/qc/qlf_z5.4.txt": "66e11204feda90f1b31743f3dd967cd62290794e1965345f926db204d6254fcf",
-          "QLFmodel/qc/qlf_z5.6.txt": "c4cc1829c78167af4aaf1b635de455270efabc094aa14d12b3a2211133d59193",
-          "QLFmodel/qc/qlf_z5.8.txt": "bce2b685d104e4714fcb6cc7a36d9b53333d7e546c2226439de71a8345eb5d24",
-          "QLFmodel/qc/qlf_z5.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-          "QLFmodel/qc/qlf_z6.0.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-          "QLFmodel/qc/qlf_z6.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-          "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv": "35fd2e5179e602caea5130b94bbe890f881bdd1b25fc704d25cc69d21dde4c69",
-          "test_notebooks/paper figures.ipynb": "5870aa285629bc37bea642182943bccf7b12672e11b7e8117d76706f3ce12b12",
-          "forecasts/paper/benchmark_bubble_figures.py": "2cfbcdcfc4d5a0a383de5d573852dd3e55777f64a4cb0adb3908087536a890e1",
-          "forecasts/paper/lifetime_benchmark.py": "fe6944b43d29a11a0b8d2ee07ef5875431d03b9c978b9ce7e054b45abbcd4cc8",
-          "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-          "QLFmodel/data_files/Nb_tq_5_Me_12.0_C_2_alpha_2.3.csv": "d190080305ffec2cb80cfc84420360abbc39709217b8b0393c4b664d4be7cc59",
-          "QLFmodel/data_files/Nb_tq_7_Me_12.0_C_2_alpha_2.3.csv": "43595fa2ca4a39e5debb962eba3445f31b20b37ba81d2d229740459f607e404e"
-        },
-        "outputs": {
-          "weighted_phibol.pdf": "3c3ad3c8200266400b1b2973b4905281f61bb0a1016ebe799f755cfb61230c05",
-          "NbV.pdf": "d2f22e1b18fa63483333748185c15f612e3686f3f0c2e040dd215a9cceed30fa",
-          "pbR.pdf": "73d2e09b4814d454a00e84998f4f727e375932ef1ff55998c394a790b30d5395"
-        },
-        "execution": "selected_notebook_cells",
-        "notebook_cells": [
-          0,
-          1,
-          2,
-          4,
-          6,
-          14,
-          15,
-          16
-        ],
-        "numerical_resolution": {
-          "radius_pdf_dV_mpc3": 0.25,
-          "radius_pdf_nV": 16777216
-        },
-        "evidence_sha256": {
-          "output/forecasts/fiducial_tq5/bubble_figures.json": "b572d763d627c532efe881ddc7e82964c0ff892ee4a53ac23084753d329c4a14"
-        }
-      }
-    ],
-    "preserved_outputs": [
-      "SNR.pdf",
-      "SNR_MM_CMB_HD_allowed_histories_tq6.pdf",
-      "SNR_MM_CMB_HD_vary_tq.pdf",
-      "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf",
-      "SNR_VRO_CMB_SO_vary_tq.pdf",
-      "front_thickness_vs_redshift.pdf",
-      "fz.pdf",
-      "pge_MM_CMB_HD_0.pdf",
-      "pge_MM_CMB_HD_combined.pdf",
-      "pge_VRO_CMB_SO_combined.pdf",
-      "pge_VRO_SO_0.pdf",
-      "pge_reion_VRO_CMB_SO.pdf",
-      "pge_reion_mm_cmb_hd.pdf",
-      "pge_sorini_gas.pdf",
-      "pge_z_MM_CMB_HD.pdf",
-      "pge_z_VRO_CMB_SO.pdf",
-      "phibol.pdf",
-      "window_functions_vs_alpha.pdf"
-    ],
-    "retired_outputs": {},
-    "historical_provenance": {
-      "schema_version": 2,
-      "provenance_mode": "partial_regeneration",
-      "generated_at_utc": "2026-12-09T18:21:51.784700+00:00",
-      "generator": "test_notebooks/generate_manifest.py",
-      "git_head": "83d03e2ac6794a11697fbd0329fddce0dedd0613",
-      "notebook_execution": {
-        "path": "test_notebooks/paper figures.ipynb",
-        "mode": "not_reexecuted",
-        "note": "Standalone drivers regenerated the listed outputs; notebook execution counts and outputs are historical."
-      },
-      "cmb_noise_policy": "Use the established analytic channel-noise model. The supplied HD/S4/SO post-component-separation noise curves are intentionally not used.",
-      "sources": {
-        "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
-        "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
-        "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
-        "core/gasprofile.py": "00fc9c93e2baab1961cee5504de53558d44d9413e4b5c5c8f32e1c28e90f78d1",
-        "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-        "core/hotinli_radio.py": "dedad550d1e065fa7dd5c4abcabf7d3040df297a4eac0afd4e8cc5564b887a61",
-        "core/kszfunctions.py": "ccc7f5415b23d3f6435e3af5942b1a59adb47930238093fabfa3617ab0fa72fa",
-        "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
-        "core/my_units.py": "b6e0cf0c8ec71c150a5b56a113183d3349d214c75aed97fa63bf95feded7e6b9",
-        "core/notebook_cache.py": "38fd08b7f56d2ebad2937238a2e60f960c86b3c223bd3c781bf0b73bc46e8e52",
-        "core/preamble.py": "ad42d440f91fa77220e9c40671f8aa8f078d32c949d5d91754e9447888416ebb",
-        "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
-        "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
-        "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
-        "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-        "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-        "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-        "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-        "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-        "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-        "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-        "forecasts/snr/survey_bias_comparison.py": "f8d0f8a1d65b5493d646d376c250973db9cd27e1a17b8f6e193dd99efa42924b",
-        "forecasts/snr/snr_grid.py": "6112ecba3852c54c240791db8efbe97782d879afa3aec6aaba645eab9d51ac17",
-        "core/cmb/HD.csv": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e",
-        "core/cmb/S4.csv": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021",
-        "core/cmb/SO.csv": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48",
-        "core/cmb/late-ksz.csv": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26",
-        "core/cmb/lensing.csv": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af",
-        "core/cmb/reio-ksz.csv": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d",
-        "QLFmodel/qc/qlf_z2.0.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-        "QLFmodel/qc/qlf_z2.2.txt": "0d5c49d47ef2590b266c884724faa63ef2c59e60b7a8a4ccd84f1409b465faca",
-        "QLFmodel/qc/qlf_z2.4.txt": "d8da8dc02ee0864016088d113e3ecf3101677b7ba8721e08da555c82a1a3ed8c",
-        "QLFmodel/qc/qlf_z2.6.txt": "e6d675889ea8e773b6e3d896c67063c947b47b321efa327a093ba5084c5acdf0",
-        "QLFmodel/qc/qlf_z2.8.txt": "d2b0215906987a5627b479eac7dedef46c0dd1f8572fa073299f07ed658c9318",
-        "QLFmodel/qc/qlf_z2.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-        "QLFmodel/qc/qlf_z3.0.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-        "QLFmodel/qc/qlf_z3.2.txt": "f24ceb838e511fc711cd67b273c66bb5c6ff2d4079dfce5f45f5443d19f61ee9",
-        "QLFmodel/qc/qlf_z3.4.txt": "0a3a51fd140fece4137ff3b20a0ce346549bfe47c8d67305df8613be735e829c",
-        "QLFmodel/qc/qlf_z3.6.txt": "40c04e5f9331423340b6e02e0c150f3ab64881b060ca914a978c90dc057a9dde",
-        "QLFmodel/qc/qlf_z3.8.txt": "517959f8df59c2281b9d13982a8b61164a0973f95edae83da530777c35c1ee94",
-        "QLFmodel/qc/qlf_z3.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-        "QLFmodel/qc/qlf_z4.0.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-        "QLFmodel/qc/qlf_z4.2.txt": "3a23e2773ae94ac0e4c5cfd80f8295bdebbdd698fe3709c9b44475493c0c3780",
-        "QLFmodel/qc/qlf_z4.4.txt": "f81b1834586cb083cc81ac9b1306c9e3e56b0b2cd5c7ede8a9cd2040db33edb5",
-        "QLFmodel/qc/qlf_z4.6.txt": "01ecaf486d0665020bb074b97a34f20cc3f08993951be7faae7ff7742db2e981",
-        "QLFmodel/qc/qlf_z4.8.txt": "e8661f6cdf6a513df034081f308d451e649c40332e64b9f52cefcec5c8b8740a",
-        "QLFmodel/qc/qlf_z4.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-        "QLFmodel/qc/qlf_z5.0.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-        "QLFmodel/qc/qlf_z5.2.txt": "ea7f9a7bade1d90a70b8eefe98392c3c606712b95757020e082f58c6398c13e0",
-        "QLFmodel/qc/qlf_z5.4.txt": "66e11204feda90f1b31743f3dd967cd62290794e1965345f926db204d6254fcf",
-        "QLFmodel/qc/qlf_z5.6.txt": "c4cc1829c78167af4aaf1b635de455270efabc094aa14d12b3a2211133d59193",
-        "QLFmodel/qc/qlf_z5.8.txt": "bce2b685d104e4714fcb6cc7a36d9b53333d7e546c2226439de71a8345eb5d24",
-        "QLFmodel/qc/qlf_z5.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-        "QLFmodel/qc/qlf_z6.0.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-        "QLFmodel/qc/qlf_z6.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-        "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv": "35fd2e5179e602caea5130b94bbe890f881bdd1b25fc704d25cc69d21dde4c69",
-        "test_notebooks/paper figures.ipynb": "5870aa285629bc37bea642182943bccf7b12672e11b7e8117d76706f3ce12b12",
-        "forecasts/paper/benchmark_bubble_figures.py": "2cfbcdcfc4d5a0a383de5d573852dd3e55777f64a4cb0adb3908087536a890e1",
-        "forecasts/paper/lifetime_benchmark.py": "f934cbbc928ccb796be00c9f0b41b31fcdad2a952bcb6b653d8ed234898e1b41",
-        "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-        "QLFmodel/data_files/Nb_tq_5_Me_12.0_C_2_alpha_2.3.csv": "d190080305ffec2cb80cfc84420360abbc39709217b8b0393c4b664d4be7cc59",
-        "QLFmodel/data_files/Nb_tq_7_Me_12.0_C_2_alpha_2.3.csv": "43595fa2ca4a39e5debb962eba3445f31b20b37ba81d2d229740459f607e404e"
-      },
-      "regeneration_runs": [
-        {
-          "id": "fiducial-tq5-bubble-figures",
-          "drivers": [
-            "forecasts/paper/benchmark_bubble_figures.py",
-            "test_notebooks/paper figures.ipynb"
-          ],
-          "evidence": [
-            "output/forecasts/fiducial_tq5/bubble_figures.json"
-          ],
-          "sources": {
-            "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
-            "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
-            "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
-            "core/gasprofile.py": "00fc9c93e2baab1961cee5504de53558d44d9413e4b5c5c8f32e1c28e90f78d1",
-            "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-            "core/hotinli_radio.py": "dedad550d1e065fa7dd5c4abcabf7d3040df297a4eac0afd4e8cc5564b887a61",
-            "core/kszfunctions.py": "ccc7f5415b23d3f6435e3af5942b1a59adb47930238093fabfa3617ab0fa72fa",
-            "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
-            "core/my_units.py": "b6e0cf0c8ec71c150a5b56a113183d3349d214c75aed97fa63bf95feded7e6b9",
-            "core/notebook_cache.py": "38fd08b7f56d2ebad2937238a2e60f960c86b3c223bd3c781bf0b73bc46e8e52",
-            "core/preamble.py": "ad42d440f91fa77220e9c40671f8aa8f078d32c949d5d91754e9447888416ebb",
-            "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
-            "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
-            "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
-            "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-            "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-            "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-            "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-            "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-            "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-            "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-            "forecasts/snr/survey_bias_comparison.py": "f8d0f8a1d65b5493d646d376c250973db9cd27e1a17b8f6e193dd99efa42924b",
-            "forecasts/snr/snr_grid.py": "6112ecba3852c54c240791db8efbe97782d879afa3aec6aaba645eab9d51ac17",
-            "core/cmb/HD.csv": "749e4295192d74bc74962b74a37197d84c5fa4726f7c54ee41b926f2a2b3ff8e",
-            "core/cmb/S4.csv": "19a054ffc3e342b02d62909a33aa034b68b6f9e6119b2ac0b1d08fd800b39021",
-            "core/cmb/SO.csv": "6021cde65fabc30f96e2e6af119ff04c9e67bb46f914a28ab0a1b9d57920fc48",
-            "core/cmb/late-ksz.csv": "904c53ad788dcbee91fe532a81af40c5aa1ba6ac38b760f810487e487157ed26",
-            "core/cmb/lensing.csv": "cbd1e1dd021de16961d32cf8912c0cf08bf254de6690e6ea1b21a866d18cd7af",
-            "core/cmb/reio-ksz.csv": "f75e2e5d38a7dd6f52ab51b09bf8ff1609054941ca85cc7a3e82b02b752ed47d",
-            "QLFmodel/qc/qlf_z2.0.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-            "QLFmodel/qc/qlf_z2.2.txt": "0d5c49d47ef2590b266c884724faa63ef2c59e60b7a8a4ccd84f1409b465faca",
-            "QLFmodel/qc/qlf_z2.4.txt": "d8da8dc02ee0864016088d113e3ecf3101677b7ba8721e08da555c82a1a3ed8c",
-            "QLFmodel/qc/qlf_z2.6.txt": "e6d675889ea8e773b6e3d896c67063c947b47b321efa327a093ba5084c5acdf0",
-            "QLFmodel/qc/qlf_z2.8.txt": "d2b0215906987a5627b479eac7dedef46c0dd1f8572fa073299f07ed658c9318",
-            "QLFmodel/qc/qlf_z2.txt": "a38ad093f5acc6a8f33c5fc0ec2ac2c79788ce6be5d8d7de6a2758a62a0c7028",
-            "QLFmodel/qc/qlf_z3.0.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-            "QLFmodel/qc/qlf_z3.2.txt": "f24ceb838e511fc711cd67b273c66bb5c6ff2d4079dfce5f45f5443d19f61ee9",
-            "QLFmodel/qc/qlf_z3.4.txt": "0a3a51fd140fece4137ff3b20a0ce346549bfe47c8d67305df8613be735e829c",
-            "QLFmodel/qc/qlf_z3.6.txt": "40c04e5f9331423340b6e02e0c150f3ab64881b060ca914a978c90dc057a9dde",
-            "QLFmodel/qc/qlf_z3.8.txt": "517959f8df59c2281b9d13982a8b61164a0973f95edae83da530777c35c1ee94",
-            "QLFmodel/qc/qlf_z3.txt": "64fcd9aa7c4b3bd4caba9c6ab809318046554a3e4dfd4455d7f52436a1665d36",
-            "QLFmodel/qc/qlf_z4.0.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-            "QLFmodel/qc/qlf_z4.2.txt": "3a23e2773ae94ac0e4c5cfd80f8295bdebbdd698fe3709c9b44475493c0c3780",
-            "QLFmodel/qc/qlf_z4.4.txt": "f81b1834586cb083cc81ac9b1306c9e3e56b0b2cd5c7ede8a9cd2040db33edb5",
-            "QLFmodel/qc/qlf_z4.6.txt": "01ecaf486d0665020bb074b97a34f20cc3f08993951be7faae7ff7742db2e981",
-            "QLFmodel/qc/qlf_z4.8.txt": "e8661f6cdf6a513df034081f308d451e649c40332e64b9f52cefcec5c8b8740a",
-            "QLFmodel/qc/qlf_z4.txt": "c507274b00aad4e671567da573f5df38bbe7cc519eb873f76575f89d97a71daf",
-            "QLFmodel/qc/qlf_z5.0.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-            "QLFmodel/qc/qlf_z5.2.txt": "ea7f9a7bade1d90a70b8eefe98392c3c606712b95757020e082f58c6398c13e0",
-            "QLFmodel/qc/qlf_z5.4.txt": "66e11204feda90f1b31743f3dd967cd62290794e1965345f926db204d6254fcf",
-            "QLFmodel/qc/qlf_z5.6.txt": "c4cc1829c78167af4aaf1b635de455270efabc094aa14d12b3a2211133d59193",
-            "QLFmodel/qc/qlf_z5.8.txt": "bce2b685d104e4714fcb6cc7a36d9b53333d7e546c2226439de71a8345eb5d24",
-            "QLFmodel/qc/qlf_z5.txt": "5cef3fe4bffecbb227aa3894f86cbe269fc42552d1bc8381ad8a8cec6770ec77",
-            "QLFmodel/qc/qlf_z6.0.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-            "QLFmodel/qc/qlf_z6.txt": "bea9871b5f99fd5f3d1095a58c619b4aa91915ee5ac4070a66dd039eb5f78ef4",
-            "QLFmodel/data_files/Nb_tq_4_Me_12.0_C_2_alpha_2.3.csv": "35fd2e5179e602caea5130b94bbe890f881bdd1b25fc704d25cc69d21dde4c69",
-            "test_notebooks/paper figures.ipynb": "5870aa285629bc37bea642182943bccf7b12672e11b7e8117d76706f3ce12b12",
-            "forecasts/paper/benchmark_bubble_figures.py": "2cfbcdcfc4d5a0a383de5d573852dd3e55777f64a4cb0adb3908087536a890e1",
-            "forecasts/paper/lifetime_benchmark.py": "f934cbbc928ccb796be00c9f0b41b31fcdad2a952bcb6b653d8ed234898e1b41",
-            "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-            "QLFmodel/data_files/Nb_tq_5_Me_12.0_C_2_alpha_2.3.csv": "d190080305ffec2cb80cfc84420360abbc39709217b8b0393c4b664d4be7cc59",
-            "QLFmodel/data_files/Nb_tq_7_Me_12.0_C_2_alpha_2.3.csv": "43595fa2ca4a39e5debb962eba3445f31b20b37ba81d2d229740459f607e404e"
-          },
-          "outputs": {
-            "weighted_phibol.pdf": "033b50fc22b7c5802551ab694855c6583f955785a138c6062324140bc4c624aa",
-            "NbV.pdf": "f55304c59dcf0f5ba0630f24d028372e1181121a7e8e50351794a566c29f702e",
-            "pbR.pdf": "2480cb28bf91c5101ce4d3160ea17b7e1abb3beedc7e634750ebba49132f7412"
-          },
-          "execution": "selected_notebook_cells",
-          "notebook_cells": [
-            0,
-            1,
-            2,
-            4,
-            6,
-            14,
-            15,
-            16
-          ],
-          "numerical_resolution": {
-            "radius_pdf_dV_mpc3": 0.25,
-            "radius_pdf_nV": 16777216
-          },
-          "evidence_sha256": {
-            "output/forecasts/fiducial_tq5/bubble_figures.json": "ebcceb2fb1cbe6ea264a8fde2f89b8779960d7fc5e389d3fe74e5ca54e5ee463"
-          }
-        }
-      ],
-      "preserved_outputs": [
-        "SNR.pdf",
-        "SNR_MM_CMB_HD_allowed_histories_tq6.pdf",
-        "SNR_MM_CMB_HD_vary_tq.pdf",
-        "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf",
-        "SNR_VRO_CMB_SO_vary_tq.pdf",
-        "front_thickness_vs_redshift.pdf",
-        "fz.pdf",
-        "pge_MM_CMB_HD_0.pdf",
-        "pge_MM_CMB_HD_combined.pdf",
-        "pge_VRO_CMB_SO_combined.pdf",
-        "pge_VRO_SO_0.pdf",
-        "pge_reion_VRO_CMB_SO.pdf",
-        "pge_reion_mm_cmb_hd.pdf",
-        "pge_sorini_gas.pdf",
-        "pge_z_MM_CMB_HD.pdf",
-        "pge_z_VRO_CMB_SO.pdf",
-        "phibol.pdf",
-        "window_functions_vs_alpha.pdf"
-      ],
-      "retired_outputs": {},
-      "historical_provenance": {
-        "cmb_noise_policy": "Use the established analytic channel-noise model. The supplied HD/S4/SO post-component-separation noise curves are intentionally not used.",
-        "environment": {
-          "packages": {
-            "astropy": "6.0.0",
-            "camb": "1.5.4",
-            "hmf": "3.4.4",
-            "matplotlib": "3.8.0",
-            "numpy": "1.26.4",
-            "scipy": "1.12.0"
-          },
-          "python": "3.11.7"
-        },
-        "generated_at_utc": "2026-11-05T08:30:38.729813+00:00",
-        "generated_outputs": {
-          "NbV.pdf": {
-            "bytes": 20043,
-            "sha256": "88f4fe9240d6203b9e5940b40c389ab3ad072b01a2f4a550d2a57202488423bb"
-          },
-          "SNR.pdf": {
-            "bytes": 51587,
-            "sha256": "28898a9b3447d4d45c7bc073ed0bdcad0c27b790734a9f989f27e82fc71a2753"
-          },
-          "SNR_MM_CMB_HD_allowed_histories_tq6.pdf": {
-            "bytes": 26898,
-            "sha256": "766b186cb695e254079620d759c4ac7de6fb600164fb25aaa9bc2164c9538984"
-          },
-          "SNR_MM_CMB_HD_vary_tq.pdf": {
-            "bytes": 25868,
-            "sha256": "9a02f81ea7ea76397b7c0f47f888d9bb2d200151a2bf71aea3b77b5e9fe6e865"
-          },
-          "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf": {
-            "bytes": 25648,
-            "sha256": "bb39afa1c48514f4e94f3e8c51ebcd3bcd4f75fef4fd05e458842673dfee7836"
-          },
-          "SNR_VRO_CMB_SO_vary_tq.pdf": {
-            "bytes": 24608,
-            "sha256": "0ecd4adaedfbb3e8fca2e583231727ef4e9181cf6d414a102f69f105aa73a760"
-          },
-          "front_thickness_vs_redshift.pdf": {
-            "bytes": 12366,
-            "sha256": "bd20283983a89184ca2f7aede448ca3eed948a2b65530d4ce66879c9384effdd"
-          },
-          "fz.pdf": {
-            "bytes": 14718,
-            "sha256": "7537ab9e9b27f610d3db5e1e99cacc18334e8123f5fb3c6430a9572a0d96ec21"
-          },
-          "pbR.pdf": {
-            "bytes": 19548,
-            "sha256": "a90987a8400ca198516ce0d2afb1da02a49599120374cf1731f015b860039d1b"
-          },
-          "pge_MM_CMB_HD_0.pdf": {
-            "bytes": 16558,
-            "sha256": "5539b7cf90918707684da90951a93cf789ae9edebd79b9ac9cc6a5b5618b7a31"
-          },
-          "pge_MM_CMB_HD_combined.pdf": {
-            "bytes": 17713,
-            "sha256": "863c628cb7189b1b515265a4683a1bb2914817b868519e6b8e6d30f15d11fec4"
-          },
-          "pge_VRO_CMB_SO_combined.pdf": {
-            "bytes": 18611,
-            "sha256": "e2e058b5dc988f1a7ce03f8ea69225263c08af4c1e8af1fa12d9138f7a0d6214"
-          },
-          "pge_VRO_SO_0.pdf": {
-            "bytes": 16320,
-            "sha256": "ab232dae576b7f6f356fe2a66e04d7d7409b38641f670aec2d0d7ae1d440a8e6"
-          },
-          "pge_reion_VRO_CMB_SO.pdf": {
-            "bytes": 16708,
-            "sha256": "dd8595caa1fbde943691eb1046c306314c11a147da77248cd133855c3928d5da"
-          },
-          "pge_reion_mm_cmb_hd.pdf": {
-            "bytes": 17039,
-            "sha256": "1c6649f7fda90904e9a891aeffb8794f497e5484def767fd6177e2d281e2de0d"
-          },
-          "pge_sorini_gas.pdf": {
-            "bytes": 18542,
-            "sha256": "14744c7a7e9940ae7c3280e099175d4b697f8dfbc72c5f8a867e9a8f7b8f1992"
-          },
-          "pge_z_MM_CMB_HD.pdf": {
-            "bytes": 15659,
-            "sha256": "6470b129b9ed12ae60a9b09bddabefc8133ff70121923267fb706ef32ef5f12b"
-          },
-          "pge_z_VRO_CMB_SO.pdf": {
-            "bytes": 15730,
-            "sha256": "55c6a11b8a315176098c50f65fd2ed0ab7b81057a8b377b3a794960587f10468"
-          },
-          "phibol.pdf": {
-            "bytes": 18325,
-            "sha256": "9dadcec05159ce1cef9b4647e93e071ad0c2b1d0d5b7f35532799419ddb71dc4"
-          },
-          "weighted_phibol.pdf": {
-            "bytes": 20439,
-            "sha256": "fe4e8967f4bb734cf6b66b036de943e0f5fa90dc7a6f17c23733060a6a362492"
-          },
-          "window_functions_vs_alpha.pdf": {
-            "bytes": 16396,
-            "sha256": "4058a456d16840ec9a0ae1efb85eb68966e52add2c1f29b87276b7db1679f4cc"
-          }
-        },
-        "generator": "test_notebooks/generate_manifest.py",
-        "git_head": "2be12960f7417a6c574a03ce333a8932ac7f252d",
-        "legacy_unmanaged_pdfs": [
-          "xe_hist.pdf"
-        ],
-        "notebook_execution": {
-          "code_cells": 25,
-          "errors": [],
-          "executed_code_cells": 25,
-          "path": "test_notebooks/paper figures.ipynb"
-        },
-        "schema_version": 1,
-        "sources": {
-          "QLFmodel/bubble_pdf.py": "fb38aa36d8c83cf8885b8f1047daa796f4e3cc5805688c44d4a4db1ff214e8fe",
-          "QLFmodel/bubble_pdf_cache.py": "3fd3bc7b825236023a4d1bb1c5b397563ac0772cc6a2cec6a5194cfcc6be3de3",
-          "QLFmodel/bubble_profiles.py": "ad7d05462f6935537ef925ef692dfd38724f99255add96f94273e937916ace13",
-          "QLFmodel/data_files/generation_manifest.json": "95f4a4982676154f209a3ca5d9ae0d61e0e8fc96155d8e197d992e1b85900781",
-          "QLFmodel/qlf_functions.py": "1fe9c4fda21f57e34d373aec52e767b9591db363f4b2edf960a8cafe8278df09",
-          "QLFmodel/qlf_interpolated.py": "c861b786b3bb49c07637909339d4cb2d463d709b73f42099913d247b54848871",
-          "QLFmodel/regenerate_bubble_data.py": "280abb1b90a67e2ec0a3db48d1644d160fb7447ab969ea41a0c25502e7a6234f",
-          "core/camb_wrapper.py": "4a28477aec0df0bd43505fa97f8e1ba8f98da63d8aa54233f873de5ae79d6a5e",
-          "core/cmb_foregrounds.py": "a154787c65504f8e558cb76d780c61a06b88e0d9f4161782d7a4946858e58b0e",
-          "core/cosmology.py": "ca5aa5158168bdd4bc22232b979b5a9d5d85faac31896b3011046721b679794d",
-          "core/gasprofile.py": "b7bf2fb5db5b86dd2131e5a28c83639c6043e407b82dc1766a8d878ba4233abb",
-          "core/hmf_wrapper.py": "61164cace3305c8715d91c896c974d475b182b46095474fa3b0f39bc8eaa682a",
-          "core/hotinli_radio.py": "dedad550d1e065fa7dd5c4abcabf7d3040df297a4eac0afd4e8cc5564b887a61",
-          "core/kszfunctions.py": "ccc7f5415b23d3f6435e3af5942b1a59adb47930238093fabfa3617ab0fa72fa",
-          "core/mass_integrals.py": "fc4fe9f7d52cc2e5c185f6ab373dd8b1c9c713aea8b1e06eacdac4572c42173c",
-          "core/my_units.py": "b6e0cf0c8ec71c150a5b56a113183d3349d214c75aed97fa63bf95feded7e6b9",
-          "core/notebook_cache.py": "38fd08b7f56d2ebad2937238a2e60f960c86b3c223bd3c781bf0b73bc46e8e52",
-          "core/preamble.py": "ad42d440f91fa77220e9c40671f8aa8f078d32c949d5d91754e9447888416ebb",
-          "core/redshift_ordering.py": "eb6abf5751e1c5ed756e64406eb994bfa9c51dd12ee919d68ae962a7e471c021",
-          "core/survey_inputs.py": "d1e9be35818edb669040f65092f64461e1c335d039e8c30c3cb43f04c5435b04",
-          "core/surveyclass.py": "9e8b25ecc227d56427ce61bf388b2613ede22f0aa5d1dc78c4da0eb8eb9f6564",
-          "core/uv_luminosity_function.py": "ac4ace7f18ad18e818ca8368d42de370e0fff79907d6397094d0239142b85177",
-          "forecasts/figures/bandpower_plotting.py": "f1ec5a50f6043b7e1d82b75eaae441ffcc602ec0fbb59536756287792fb125f3",
-          "forecasts/figures/plotstyle.py": "fe5eb3048261ded13eef881144faef84ff8fac70a7b9ff844e7ce9ac68b0131c",
-          "forecasts/figures/sorini_gas_figure.py": "7c2169569bfa609ec58f16887e1572f396114495d838f9cd38274abbd874c9e7",
-          "test_notebooks/generate_manifest.py": "7f68b1e2a182d060e223147d26def751bc6bd5282ee35ec2be6a2c2c86d539f7",
-          "test_notebooks/paper figures.ipynb": "dcfa345661cb0777c515787a6aa00826b3b527725e701b5694de32b41f262832"
-        }
-      },
-      "generated_outputs": {
-        "NbV.pdf": {
-          "sha256": "f55304c59dcf0f5ba0630f24d028372e1181121a7e8e50351794a566c29f702e",
-          "bytes": 17294
-        },
-        "SNR.pdf": {
-          "bytes": 51587,
-          "sha256": "28898a9b3447d4d45c7bc073ed0bdcad0c27b790734a9f989f27e82fc71a2753"
-        },
-        "SNR_MM_CMB_HD_allowed_histories_tq6.pdf": {
-          "bytes": 26898,
-          "sha256": "766b186cb695e254079620d759c4ac7de6fb600164fb25aaa9bc2164c9538984"
-        },
-        "SNR_MM_CMB_HD_vary_tq.pdf": {
-          "bytes": 25868,
-          "sha256": "9a02f81ea7ea76397b7c0f47f888d9bb2d200151a2bf71aea3b77b5e9fe6e865"
-        },
-        "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf": {
-          "bytes": 25648,
-          "sha256": "bb39afa1c48514f4e94f3e8c51ebcd3bcd4f75fef4fd05e458842673dfee7836"
-        },
-        "SNR_VRO_CMB_SO_vary_tq.pdf": {
-          "bytes": 24608,
-          "sha256": "0ecd4adaedfbb3e8fca2e583231727ef4e9181cf6d414a102f69f105aa73a760"
-        },
-        "front_thickness_vs_redshift.pdf": {
-          "bytes": 12366,
-          "sha256": "bd20283983a89184ca2f7aede448ca3eed948a2b65530d4ce66879c9384effdd"
-        },
-        "fz.pdf": {
-          "bytes": 14718,
-          "sha256": "7537ab9e9b27f610d3db5e1e99cacc18334e8123f5fb3c6430a9572a0d96ec21"
-        },
-        "pbR.pdf": {
-          "sha256": "2480cb28bf91c5101ce4d3160ea17b7e1abb3beedc7e634750ebba49132f7412",
-          "bytes": 19739
-        },
-        "pge_MM_CMB_HD_0.pdf": {
-          "bytes": 16558,
-          "sha256": "5539b7cf90918707684da90951a93cf789ae9edebd79b9ac9cc6a5b5618b7a31"
-        },
-        "pge_MM_CMB_HD_combined.pdf": {
-          "bytes": 17713,
-          "sha256": "863c628cb7189b1b515265a4683a1bb2914817b868519e6b8e6d30f15d11fec4"
-        },
-        "pge_VRO_CMB_SO_combined.pdf": {
-          "bytes": 18611,
-          "sha256": "e2e058b5dc988f1a7ce03f8ea69225263c08af4c1e8af1fa12d9138f7a0d6214"
-        },
-        "pge_VRO_SO_0.pdf": {
-          "bytes": 16320,
-          "sha256": "ab232dae576b7f6f356fe2a66e04d7d7409b38641f670aec2d0d7ae1d440a8e6"
-        },
-        "pge_reion_VRO_CMB_SO.pdf": {
-          "bytes": 16708,
-          "sha256": "dd8595caa1fbde943691eb1046c306314c11a147da77248cd133855c3928d5da"
-        },
-        "pge_reion_mm_cmb_hd.pdf": {
-          "bytes": 17039,
-          "sha256": "1c6649f7fda90904e9a891aeffb8794f497e5484def767fd6177e2d281e2de0d"
-        },
-        "pge_sorini_gas.pdf": {
-          "bytes": 18542,
-          "sha256": "14744c7a7e9940ae7c3280e099175d4b697f8dfbc72c5f8a867e9a8f7b8f1992"
-        },
-        "pge_z_MM_CMB_HD.pdf": {
-          "bytes": 15659,
-          "sha256": "6470b129b9ed12ae60a9b09bddabefc8133ff70121923267fb706ef32ef5f12b"
-        },
-        "pge_z_VRO_CMB_SO.pdf": {
-          "bytes": 15730,
-          "sha256": "55c6a11b8a315176098c50f65fd2ed0ab7b81057a8b377b3a794960587f10468"
-        },
-        "phibol.pdf": {
-          "bytes": 18325,
-          "sha256": "9dadcec05159ce1cef9b4647e93e071ad0c2b1d0d5b7f35532799419ddb71dc4"
-        },
-        "weighted_phibol.pdf": {
-          "sha256": "033b50fc22b7c5802551ab694855c6583f955785a138c6062324140bc4c624aa",
-          "bytes": 20434
-        },
-        "window_functions_vs_alpha.pdf": {
-          "bytes": 16396,
-          "sha256": "4058a456d16840ec9a0ae1efb85eb68966e52add2c1f29b87276b7db1679f4cc"
-        }
-      },
-      "legacy_unmanaged_pdfs": [
-        "xe_hist.pdf"
-      ]
-    },
-    "generated_outputs": {
-      "NbV.pdf": {
-        "sha256": "d2f22e1b18fa63483333748185c15f612e3686f3f0c2e040dd215a9cceed30fa",
-        "bytes": 17294
-      },
-      "SNR.pdf": {
-        "bytes": 51587,
-        "sha256": "28898a9b3447d4d45c7bc073ed0bdcad0c27b790734a9f989f27e82fc71a2753"
-      },
-      "SNR_MM_CMB_HD_allowed_histories_tq6.pdf": {
-        "bytes": 26898,
-        "sha256": "766b186cb695e254079620d759c4ac7de6fb600164fb25aaa9bc2164c9538984"
-      },
-      "SNR_MM_CMB_HD_vary_tq.pdf": {
-        "bytes": 25868,
-        "sha256": "9a02f81ea7ea76397b7c0f47f888d9bb2d200151a2bf71aea3b77b5e9fe6e865"
-      },
-      "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf": {
-        "bytes": 25648,
-        "sha256": "bb39afa1c48514f4e94f3e8c51ebcd3bcd4f75fef4fd05e458842673dfee7836"
-      },
-      "SNR_VRO_CMB_SO_vary_tq.pdf": {
-        "bytes": 24608,
-        "sha256": "0ecd4adaedfbb3e8fca2e583231727ef4e9181cf6d414a102f69f105aa73a760"
-      },
-      "front_thickness_vs_redshift.pdf": {
-        "bytes": 12366,
-        "sha256": "bd20283983a89184ca2f7aede448ca3eed948a2b65530d4ce66879c9384effdd"
-      },
-      "fz.pdf": {
-        "bytes": 14718,
-        "sha256": "7537ab9e9b27f610d3db5e1e99cacc18334e8123f5fb3c6430a9572a0d96ec21"
-      },
-      "pbR.pdf": {
-        "sha256": "73d2e09b4814d454a00e84998f4f727e375932ef1ff55998c394a790b30d5395",
-        "bytes": 19739
-      },
-      "pge_MM_CMB_HD_0.pdf": {
-        "bytes": 16558,
-        "sha256": "5539b7cf90918707684da90951a93cf789ae9edebd79b9ac9cc6a5b5618b7a31"
-      },
-      "pge_MM_CMB_HD_combined.pdf": {
-        "bytes": 17713,
-        "sha256": "863c628cb7189b1b515265a4683a1bb2914817b868519e6b8e6d30f15d11fec4"
-      },
-      "pge_VRO_CMB_SO_combined.pdf": {
-        "bytes": 18611,
-        "sha256": "e2e058b5dc988f1a7ce03f8ea69225263c08af4c1e8af1fa12d9138f7a0d6214"
-      },
-      "pge_VRO_SO_0.pdf": {
-        "bytes": 16320,
-        "sha256": "ab232dae576b7f6f356fe2a66e04d7d7409b38641f670aec2d0d7ae1d440a8e6"
-      },
-      "pge_reion_VRO_CMB_SO.pdf": {
-        "bytes": 16708,
-        "sha256": "dd8595caa1fbde943691eb1046c306314c11a147da77248cd133855c3928d5da"
-      },
-      "pge_reion_mm_cmb_hd.pdf": {
-        "bytes": 17039,
-        "sha256": "1c6649f7fda90904e9a891aeffb8794f497e5484def767fd6177e2d281e2de0d"
-      },
-      "pge_sorini_gas.pdf": {
-        "bytes": 18542,
-        "sha256": "14744c7a7e9940ae7c3280e099175d4b697f8dfbc72c5f8a867e9a8f7b8f1992"
-      },
-      "pge_z_MM_CMB_HD.pdf": {
-        "bytes": 15659,
-        "sha256": "6470b129b9ed12ae60a9b09bddabefc8133ff70121923267fb706ef32ef5f12b"
-      },
-      "pge_z_VRO_CMB_SO.pdf": {
-        "bytes": 15730,
-        "sha256": "55c6a11b8a315176098c50f65fd2ed0ab7b81057a8b377b3a794960587f10468"
-      },
-      "phibol.pdf": {
-        "bytes": 18325,
-        "sha256": "9dadcec05159ce1cef9b4647e93e071ad0c2b1d0d5b7f35532799419ddb71dc4"
-      },
-      "weighted_phibol.pdf": {
-        "sha256": "3c3ad3c8200266400b1b2973b4905281f61bb0a1016ebe799f755cfb61230c05",
-        "bytes": 20434
-      },
-      "window_functions_vs_alpha.pdf": {
-        "bytes": 16396,
-        "sha256": "4058a456d16840ec9a0ae1efb85eb68966e52add2c1f29b87276b7db1679f4cc"
-      }
-    },
-    "legacy_unmanaged_pdfs": [
-      "xe_hist.pdf"
-    ]
-  },
-  "generated_outputs": {
-    "NbV.pdf": {
-      "sha256": "c6581fda659a093bbbdd38f1a639a35073281ad5ef1dd32808acc212ab7f9f6e",
-      "bytes": 17294
-    },
-    "SNR.pdf": {
-      "bytes": 51587,
-      "sha256": "28898a9b3447d4d45c7bc073ed0bdcad0c27b790734a9f989f27e82fc71a2753"
-    },
-    "SNR_MM_CMB_HD_allowed_histories_tq6.pdf": {
-      "bytes": 26898,
-      "sha256": "766b186cb695e254079620d759c4ac7de6fb600164fb25aaa9bc2164c9538984"
-    },
-    "SNR_MM_CMB_HD_vary_tq.pdf": {
-      "bytes": 25868,
-      "sha256": "9a02f81ea7ea76397b7c0f47f888d9bb2d200151a2bf71aea3b77b5e9fe6e865"
-    },
-    "SNR_VRO_CMB_SO_allowed_histories_tq6.pdf": {
-      "bytes": 25648,
-      "sha256": "bb39afa1c48514f4e94f3e8c51ebcd3bcd4f75fef4fd05e458842673dfee7836"
-    },
-    "SNR_VRO_CMB_SO_vary_tq.pdf": {
-      "bytes": 24608,
-      "sha256": "0ecd4adaedfbb3e8fca2e583231727ef4e9181cf6d414a102f69f105aa73a760"
-    },
-    "front_thickness_vs_redshift.pdf": {
-      "bytes": 12366,
-      "sha256": "bd20283983a89184ca2f7aede448ca3eed948a2b65530d4ce66879c9384effdd"
-    },
-    "fz.pdf": {
-      "bytes": 14718,
-      "sha256": "7537ab9e9b27f610d3db5e1e99cacc18334e8123f5fb3c6430a9572a0d96ec21"
-    },
-    "pbR.pdf": {
-      "sha256": "3ea2c94481a9ac5c55d97dd24fc413fedb1375cacd737a4c8d3c528520e88140",
-      "bytes": 19739
-    },
-    "pge_MM_CMB_HD_0.pdf": {
-      "bytes": 16558,
-      "sha256": "5539b7cf90918707684da90951a93cf789ae9edebd79b9ac9cc6a5b5618b7a31"
-    },
-    "pge_MM_CMB_HD_combined.pdf": {
-      "bytes": 17713,
-      "sha256": "863c628cb7189b1b515265a4683a1bb2914817b868519e6b8e6d30f15d11fec4"
-    },
-    "pge_VRO_CMB_SO_combined.pdf": {
-      "bytes": 18611,
-      "sha256": "e2e058b5dc988f1a7ce03f8ea69225263c08af4c1e8af1fa12d9138f7a0d6214"
-    },
-    "pge_VRO_SO_0.pdf": {
-      "bytes": 16320,
-      "sha256": "ab232dae576b7f6f356fe2a66e04d7d7409b38641f670aec2d0d7ae1d440a8e6"
-    },
-    "pge_reion_VRO_CMB_SO.pdf": {
-      "bytes": 16708,
-      "sha256": "dd8595caa1fbde943691eb1046c306314c11a147da77248cd133855c3928d5da"
-    },
-    "pge_reion_mm_cmb_hd.pdf": {
-      "bytes": 17039,
-      "sha256": "1c6649f7fda90904e9a891aeffb8794f497e5484def767fd6177e2d281e2de0d"
-    },
-    "pge_sorini_gas.pdf": {
-      "bytes": 18542,
-      "sha256": "14744c7a7e9940ae7c3280e099175d4b697f8dfbc72c5f8a867e9a8f7b8f1992"
-    },
-    "pge_z_MM_CMB_HD.pdf": {
-      "bytes": 15659,
-      "sha256": "6470b129b9ed12ae60a9b09bddabefc8133ff70121923267fb706ef32ef5f12b"
-    },
-    "pge_z_VRO_CMB_SO.pdf": {
-      "bytes": 15730,
-      "sha256": "55c6a11b8a315176098c50f65fd2ed0ab7b81057a8b377b3a794960587f10468"
-    },
-    "phibol.pdf": {
-      "bytes": 18325,
-      "sha256": "9dadcec05159ce1cef9b4647e93e071ad0c2b1d0d5b7f35532799419ddb71dc4"
-    },
-    "weighted_phibol.pdf": {
-      "sha256": "46ef0228217f41cc2d5f4190a68792de9fd39adc3490b6758b37a4021cf97a85",
-      "bytes": 20434
-    },
-    "window_functions_vs_alpha.pdf": {
-      "bytes": 16396,
-      "sha256": "4058a456d16840ec9a0ae1efb85eb68966e52add2c1f29b87276b7db1679f4cc"
-    }
-  },
-  "legacy_unmanaged_pdfs": [
-    "xe_hist.pdf"
-  ]
+    "forecasts/figures/sorini_gas_figure.py": "7c2169569bfa609ec58f16887e1572f396114495d838f9cd38274abbd874c9e7",
+    "test_notebooks/generate_manifest.py": "9ae2d03f665122483415b9f89f47b99e4ebbea9f5760cca1ca44de2b0af499ce",
+    "test_notebooks/paper figures.ipynb": "30e4e47d1dd88f66dc635d293ba1e469090be96a294d0faf69b9cace1208a17f"
+  }
 }

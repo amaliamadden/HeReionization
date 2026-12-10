@@ -1,4 +1,6 @@
-# Helium reionization and the kSZ effect
+# Morphology of Helium Reionization via the kSZ Effect
+
+**Amalia Madden and Kendrick Smith**
 
 This project models how quasars ionize helium in the early universe. It predicts how well galaxy surveys and measurements of the cosmic microwave background (CMB) could see the resulting signal through the kinetic Sunyaev–Zel'dovich (kSZ) effect.
 

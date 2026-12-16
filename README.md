@@ -28,7 +28,7 @@ Open a notebook in `test_notebooks/`:
 
 The paper forecast combines the helium signal with ordinary gas, survey noise and foregrounds. The [forecast guide](forecasts/README.md) explains the calculations and how to run them.
 
-Browse the [saved forecast results](output/forecasts/README.md) for power spectra and signal-to-noise plots. Each forecast keeps its earlier saved results in a `reference/` subfolder; notebook plots live in [test_notebooks/figures/](test_notebooks/figures/). The current paper uses a 100,000-year quasar lifetime. The [forecast guide](forecasts/README.md) explains how to regenerate it and which additional local inputs are required.
+Browse the [saved forecast results](output/forecasts/README.md) for power spectra and signal-to-noise plots. Each forecast keeps its earlier saved results in a `reference/` subfolder; notebook plots live in [test_notebooks/figures/](test_notebooks/figures/). The [forecast guide](forecasts/README.md) explains how to regenerate it and which additional local inputs are required.
 
 ## Project folders
 
